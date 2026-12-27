@@ -38,6 +38,10 @@ class CountryFlagResolver {
     'sm': 'sm',
     'my': 'my',
     'pt': 'pt',
+    'tr': 'tr',
+    'fi': 'fi',
+    'nz': 'nz',
+    'za': 'za',
   };
 
   /// Urutan keyword spesifik terlebih dahulu agar tidak salah cocok
@@ -189,6 +193,11 @@ class CountryFlagResolver {
     ('portuguese', 'pt'),
     ('portim', 'pt'),
     ('algarve', 'pt'),
+    // Turkey
+    ('turkey', 'tr'),
+    ('turki', 'tr'),
+    ('turkish', 'tr'),
+    ('alanya', 'tr'),
   ];
 
   /// Mengembalikan kode ISO-2 lowercase (mis. `'id'`, `'gb'`, `'it'`) atau `null`.

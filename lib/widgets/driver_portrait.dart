@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import '../core/theme/app_theme.dart';
 import '../services/portrait_service.dart';
+import '../services/wikimedia_headers.dart';
 
 /// Widget potret pembalap/legenda (`BoxFit.cover`, `Alignment.topCenter`)
 /// dengan fallback otomatis ke avatar gradien PitWall (nomor balap / inisial)
@@ -130,6 +131,7 @@ class _DriverPortraitState extends State<DriverPortrait> {
             if (url != null && url.isNotEmpty) {
               return Image.network(
                 url,
+                headers: isWikimediaUrl(url) ? kWikimediaHeaders : null,
                 fit: BoxFit.cover,
                 alignment: Alignment.topCenter,
                 errorBuilder: (_, _, _) => _buildFallback(),

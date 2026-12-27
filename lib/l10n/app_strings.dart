@@ -114,6 +114,16 @@ class AppStrings {
       ? 'Sumber Data: OpenF1 Telemetry, Jolpica F1 API, Wikimedia Commons, Official Motorsport RSS & YouTube Highlights.'
       : 'Data Sources: OpenF1 Telemetry, Jolpica F1 API, Wikimedia Commons, Official Motorsport RSS & YouTube Highlights.';
 
+  // Off-Season Banner
+  String get offSeasonBadge =>
+      isId ? 'MUSIM 2026 SELESAI • OFF-SEASON' : '2026 SEASON COMPLETE • OFF-SEASON';
+  String get seeYouIn2027 => 'SEE YOU IN 2027';
+  String get offSeasonSubtitle => isId
+      ? 'Musim 2026 telah berakhir. Cek klasemen akhir atau kilas balik hasil balapan di bawah.'
+      : '2026 season has concluded. Explore final standings or race recaps below.';
+  String get finalStandings2026 =>
+      isId ? 'Klasemen Akhir 2026' : 'Final Standings 2026';
+
   // Edit Profile
   String get editProfileHeader => isId ? 'EDIT PROFIL' : 'EDIT PROFILE';
   String get saveChanges => isId ? 'Simpan Perubahan' : 'Save Changes';

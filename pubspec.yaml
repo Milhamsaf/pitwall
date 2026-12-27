@@ -67,6 +67,8 @@ flutter:
 
   assets:
     - assets/branding/
+    - assets/logos/F1/
+    - assets/logos/Motogp/
 
 flutter_launcher_icons:
   android: true

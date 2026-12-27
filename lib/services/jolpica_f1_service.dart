@@ -14,6 +14,104 @@ class _CacheEntry<T> {
   bool isValid(Duration ttl) => DateTime.now().difference(fetchedAt) < ttl;
 }
 
+class JolpicaDriverMeta {
+  final String driverId;
+  final String permanentNumber;
+  final String dateOfBirth;
+  final String nationality;
+
+  const JolpicaDriverMeta({
+    required this.driverId,
+    required this.permanentNumber,
+    required this.dateOfBirth,
+    required this.nationality,
+  });
+}
+
+class JolpicaDriverRaceResult {
+  final String round;
+  final String raceName;
+  final String positionText;
+  final String gapOrStatus;
+  final String points;
+  final String grid;
+  final bool isWin;
+  final bool isPodium;
+  final bool isFastestLap;
+
+  const JolpicaDriverRaceResult({
+    required this.round,
+    required this.raceName,
+    required this.positionText,
+    required this.gapOrStatus,
+    required this.points,
+    required this.grid,
+    required this.isWin,
+    required this.isPodium,
+    required this.isFastestLap,
+  });
+}
+
+class JolpicaDriverSeasonStats {
+  final String driverId;
+  final String permanentNumber;
+  final String dateOfBirth;
+  final String nationality;
+  final int podiums;
+  final int poles;
+  final int fastestLaps;
+  final List<JolpicaDriverRaceResult> recentResults;
+  final List<JolpicaDriverRaceResult> allResults;
+
+  const JolpicaDriverSeasonStats({
+    required this.driverId,
+    required this.permanentNumber,
+    required this.dateOfBirth,
+    required this.nationality,
+    required this.podiums,
+    required this.poles,
+    required this.fastestLaps,
+    required this.recentResults,
+    required this.allResults,
+  });
+}
+
+class JolpicaClassificationRow {
+  final int position;
+  final String positionText;
+  final String code;
+  final String driverName;
+  final String teamName;
+  final int teamColorValue;
+  final String gap;
+  final String points;
+
+  const JolpicaClassificationRow({
+    required this.position,
+    required this.positionText,
+    required this.code,
+    required this.driverName,
+    required this.teamName,
+    required this.teamColorValue,
+    required this.gap,
+    required this.points,
+  });
+}
+
+class JolpicaRaceClassification {
+  final int round;
+  final String raceName;
+  final String circuitName;
+  final List<JolpicaClassificationRow> rows;
+
+  const JolpicaRaceClassification({
+    required this.round,
+    required this.raceName,
+    required this.circuitName,
+    required this.rows,
+  });
+}
+
 class JolpicaNextRace {
   final RaceEvent event;
   final DateTime? raceDateTimeUtc;
@@ -54,6 +152,11 @@ class JolpicaF1Service {
   _CacheEntry<JolpicaNextRace?>? _nextRaceCache;
   _CacheEntry<List<StandingEntry>>? _driverStandingsCache;
   _CacheEntry<List<StandingEntry>>? _constructorStandingsCache;
+  final Map<String, JolpicaDriverMeta> _driverMetaByKey = {};
+  final Map<String, _CacheEntry<JolpicaDriverSeasonStats>> _driverStatsCache =
+      {};
+  final Map<String, _CacheEntry<JolpicaRaceClassification>>
+      _raceClassificationCache = {};
 
   /// Mengambil jadwal musim aktif F1 (`current.json`).
   Future<List<RaceEvent>> getCurrentSchedule({bool forceRefresh = false}) async {
@@ -196,6 +299,11 @@ class JolpicaF1Service {
         final winsNum = int.tryParse(item['wins']?.toString() ?? '') ?? 0;
 
         final driver = item['Driver'] as Map<String, dynamic>? ?? const {};
+        final driverId = (driver['driverId'] as String?)?.trim() ?? '';
+        final permanentNumber =
+            (driver['permanentNumber']?.toString() ?? '').trim();
+        final dateOfBirth = (driver['dateOfBirth'] as String?)?.trim() ?? '';
+        final nationality = (driver['nationality'] as String?)?.trim() ?? '';
         final givenName = (driver['givenName'] as String?)?.trim() ?? '';
         final familyName = (driver['familyName'] as String?)?.trim() ?? '';
         final fullName = '$givenName $familyName'.trim().toUpperCase();
@@ -203,6 +311,24 @@ class JolpicaF1Service {
         final code = rawCode.isNotEmpty
             ? rawCode.toUpperCase()
             : _fallbackCode(familyName.isNotEmpty ? familyName : fullName);
+
+        if (driverId.isNotEmpty) {
+          final meta = JolpicaDriverMeta(
+            driverId: driverId,
+            permanentNumber: permanentNumber,
+            dateOfBirth: dateOfBirth,
+            nationality: nationality,
+          );
+          if (fullName.isNotEmpty) {
+            _driverMetaByKey[fullName.toLowerCase()] = meta;
+          }
+          if (code.isNotEmpty) {
+            _driverMetaByKey['code:${code.toLowerCase()}'] = meta;
+          }
+          if (familyName.isNotEmpty) {
+            _driverMetaByKey['last:${familyName.toLowerCase()}'] = meta;
+          }
+        }
 
         final constructors = item['Constructors'] as List<dynamic>?;
         final teamName = (constructors != null && constructors.isNotEmpty)
@@ -461,6 +587,293 @@ class JolpicaF1Service {
     final hh = wib.hour.toString().padLeft(2, '0');
     final mm = wib.minute.toString().padLeft(2, '0');
     return '$hh:$mm WIB';
+  }
+
+  /// Mengambil statistik musim & 5 hasil balapan terbaru per pembalap F1 dari Jolpica API.
+  Future<JolpicaDriverSeasonStats?> getDriverSeasonStats({
+    required String name,
+    String? code,
+    bool forceRefresh = false,
+  }) async {
+    final normName = name.trim().toLowerCase();
+    final normCode = (code ?? '').trim().toLowerCase();
+
+    // Pastikan standings/meta pernah dimuat jika belum ada di cache
+    if (_driverMetaByKey.isEmpty) {
+      await getDriverStandings();
+    }
+
+    JolpicaDriverMeta? meta = _driverMetaByKey[normName];
+    if (meta == null && normCode.isNotEmpty) {
+      meta = _driverMetaByKey['code:$normCode'];
+    }
+    if (meta == null && normName.isNotEmpty) {
+      final parts = normName.split(RegExp(r'\s+'));
+      if (parts.isNotEmpty) {
+        meta = _driverMetaByKey['last:${parts.last}'];
+      }
+    }
+
+    final driverId = meta?.driverId ?? _guessDriverId(normName);
+    if (driverId.isEmpty) return null;
+
+    if (!forceRefresh) {
+      final cached = _driverStatsCache[driverId];
+      if (cached != null && cached.isValid(_cacheTtl)) {
+        return cached.data;
+      }
+    }
+
+    final encodedId = Uri.encodeComponent(driverId);
+    final json =
+        await _getJson('$_baseUrl/current/drivers/$encodedId/results.json');
+
+    var dob = meta?.dateOfBirth ?? '';
+    var nationality = meta?.nationality ?? '';
+    var number = meta?.permanentNumber ?? '';
+    var podiums = 0;
+    var poles = 0;
+    var fastestLaps = 0;
+    final allResults = <JolpicaDriverRaceResult>[];
+
+    if (json != null) {
+      try {
+        final mrData = json['MRData'] as Map<String, dynamic>?;
+        final raceTable = mrData?['RaceTable'] as Map<String, dynamic>?;
+        final rawRaces = raceTable?['Races'] as List<dynamic>? ?? const [];
+
+        for (final rawRace in rawRaces) {
+          if (rawRace is! Map<String, dynamic>) continue;
+          final roundStr = (rawRace['round']?.toString() ?? '').trim();
+          final roundNum = int.tryParse(roundStr) ?? (allResults.length + 1);
+          final roundCode = 'R${roundNum.toString().padLeft(2, '0')}';
+          final raceName =
+              ((rawRace['raceName'] as String?) ?? 'Grand Prix').trim();
+          final results = rawRace['Results'] as List<dynamic>? ?? const [];
+          if (results.isEmpty) continue;
+          final r = results.first as Map<String, dynamic>;
+
+          final dObj = r['Driver'] as Map<String, dynamic>?;
+          if (dObj != null) {
+            if (dob.isEmpty) {
+              dob = (dObj['dateOfBirth'] as String?)?.trim() ?? '';
+            }
+            if (nationality.isEmpty) {
+              nationality = (dObj['nationality'] as String?)?.trim() ?? '';
+            }
+            if (number.isEmpty) {
+              number = (dObj['permanentNumber']?.toString() ?? '').trim();
+            }
+          }
+
+          final posNum = int.tryParse(r['position']?.toString() ?? '');
+          final posTextRaw = (r['positionText']?.toString() ?? '').trim();
+          final posLabel = posNum != null
+              ? 'P$posNum'
+              : (posTextRaw.isNotEmpty ? posTextRaw : '—');
+          final ptsVal = _parsePoints(r['points']);
+          final gridStr = (r['grid']?.toString() ?? '').trim();
+
+          final timeObj = r['Time'] as Map<String, dynamic>?;
+          final rawGap = (timeObj?['time'] as String?)?.trim() ?? '';
+          final rawStatus = (r['status'] as String?)?.trim() ?? '';
+          final String gapOrStatus;
+          if (posNum == 1) {
+            gapOrStatus = 'WINNER';
+          } else if (rawGap.isNotEmpty) {
+            gapOrStatus = rawGap;
+          } else if (rawStatus.isNotEmpty && rawStatus != 'Finished') {
+            gapOrStatus = rawStatus.contains('Lap') ? rawStatus : 'DNF';
+          } else {
+            gapOrStatus = '—';
+          }
+
+          final fl = r['FastestLap'] as Map<String, dynamic>?;
+          final isFl = (fl?['rank']?.toString() ?? '').trim() == '1';
+          final isWin = posNum == 1;
+          final isPodium = posNum != null && posNum >= 1 && posNum <= 3;
+
+          if (isPodium) podiums++;
+          if (gridStr == '1') poles++;
+          if (isFl) fastestLaps++;
+
+          allResults.add(
+            JolpicaDriverRaceResult(
+              round: roundCode,
+              raceName: raceName.replaceAll(' Grand Prix', ' GP'),
+              positionText: posLabel,
+              gapOrStatus: gapOrStatus,
+              points: '+${_formatPoints(ptsVal)} PTS',
+              grid: gridStr,
+              isWin: isWin,
+              isPodium: isPodium,
+              isFastestLap: isFl,
+            ),
+          );
+        }
+      } catch (e) {
+        if (kDebugMode) {
+          debugPrint('[JolpicaF1Service] Failed parsing driver results: $e');
+        }
+      }
+    }
+
+    // Jika hasil musim berjalan kosong dan biodata belum lengkap, cek info driver langsung
+    if (allResults.isEmpty && (dob.isEmpty || nationality.isEmpty)) {
+      final infoJson = await _getJson('$_baseUrl/drivers/$encodedId.json');
+      try {
+        final drivers = (infoJson?['MRData']?['DriverTable']?['Drivers']
+                as List<dynamic>?) ??
+            const [];
+        if (drivers.isNotEmpty) {
+          final dObj = drivers.first as Map<String, dynamic>;
+          if (dob.isEmpty) {
+            dob = (dObj['dateOfBirth'] as String?)?.trim() ?? '';
+          }
+          if (nationality.isEmpty) {
+            nationality = (dObj['nationality'] as String?)?.trim() ?? '';
+          }
+          if (number.isEmpty) {
+            number = (dObj['permanentNumber']?.toString() ?? '').trim();
+          }
+        }
+      } catch (_) {}
+    }
+
+    final recent5 = allResults.reversed.take(5).toList();
+    final stats = JolpicaDriverSeasonStats(
+      driverId: driverId,
+      permanentNumber: number,
+      dateOfBirth: dob,
+      nationality: nationality,
+      podiums: podiums,
+      poles: poles,
+      fastestLaps: fastestLaps,
+      recentResults: recent5,
+      allResults: allResults,
+    );
+
+    _driverStatsCache[driverId] = _CacheEntry(
+      data: stats,
+      fetchedAt: DateTime.now(),
+    );
+    return stats;
+  }
+
+  /// Mengambil klasemen hasil balapan & Gap asli per ronde F1 (`current/<round>/results.json`
+  /// atau `current/last/results.json` jika `round == null`).
+  Future<JolpicaRaceClassification?> getRaceResultsByRound({
+    int? round,
+    bool forceRefresh = false,
+  }) async {
+    final cacheKey = round != null ? 'round_$round' : 'last';
+    if (!forceRefresh) {
+      final cached = _raceClassificationCache[cacheKey];
+      if (cached != null && cached.isValid(_cacheTtl)) {
+        return cached.data;
+      }
+    }
+
+    final url = round != null
+        ? '$_baseUrl/current/$round/results.json'
+        : '$_baseUrl/current/last/results.json';
+    final json = await _getJson(url);
+    if (json == null) return null;
+
+    try {
+      final races =
+          (json['MRData']?['RaceTable']?['Races'] as List<dynamic>?) ??
+              const [];
+      if (races.isEmpty) return null;
+
+      final race = races.first as Map<String, dynamic>;
+      final roundNum = int.tryParse(race['round']?.toString() ?? '') ?? (round ?? 1);
+      final raceName = ((race['raceName'] as String?) ?? 'Grand Prix').trim();
+      final circuitName =
+          ((race['Circuit']?['circuitName'] as String?) ?? '').trim();
+      final rawResults = race['Results'] as List<dynamic>? ?? const [];
+
+      final rows = <JolpicaClassificationRow>[];
+      for (var i = 0; i < rawResults.length; i++) {
+        final item = rawResults[i] as Map<String, dynamic>;
+        final posNum = int.tryParse(item['position']?.toString() ?? '') ?? (i + 1);
+        final posTextRaw = (item['positionText']?.toString() ?? '$posNum').trim();
+        final driver = item['Driver'] as Map<String, dynamic>? ?? const {};
+        final given = (driver['givenName'] as String?)?.trim() ?? '';
+        final family = (driver['familyName'] as String?)?.trim() ?? '';
+        final fullName = '$given $family'.trim();
+        final rawCode = (driver['code'] as String?)?.trim() ?? '';
+        final code = rawCode.isNotEmpty
+            ? rawCode.toUpperCase()
+            : _fallbackCode(family.isNotEmpty ? family : fullName);
+
+        final constructor =
+            item['Constructor'] as Map<String, dynamic>? ?? const {};
+        final teamName =
+            (constructor['name'] as String?)?.trim() ?? 'Formula 1';
+
+        final timeObj = item['Time'] as Map<String, dynamic>?;
+        final rawTime = (timeObj?['time'] as String?)?.trim() ?? '';
+        final rawStatus = (item['status'] as String?)?.trim() ?? '';
+        final String gap;
+        if (posNum == 1) {
+          gap = 'LEADER';
+        } else if (rawTime.isNotEmpty) {
+          gap = rawTime;
+        } else if (rawStatus.isNotEmpty && rawStatus != 'Finished') {
+          gap = rawStatus.contains('Lap') ? rawStatus : 'DNF';
+        } else {
+          gap = 'DNF';
+        }
+
+        final ptsVal = _parsePoints(item['points']);
+        rows.add(
+          JolpicaClassificationRow(
+            position: posNum,
+            positionText: posTextRaw,
+            code: code,
+            driverName: fullName.isNotEmpty ? fullName : code,
+            teamName: teamName,
+            teamColorValue: teamColorHex(teamName),
+            gap: gap,
+            points: '+${_formatPoints(ptsVal)}',
+          ),
+        );
+      }
+
+      final result = JolpicaRaceClassification(
+        round: roundNum,
+        raceName: raceName,
+        circuitName: circuitName,
+        rows: rows,
+      );
+      _raceClassificationCache[cacheKey] = _CacheEntry(
+        data: result,
+        fetchedAt: DateTime.now(),
+      );
+      return result;
+    } catch (e) {
+      if (kDebugMode) {
+        debugPrint('[JolpicaF1Service] Failed parsing round classification: $e');
+      }
+      return null;
+    }
+  }
+
+  static String _guessDriverId(String normalizedName) {
+    final cleaned = normalizedName
+        .replaceAll('é', 'e')
+        .replaceAll('á', 'a')
+        .replaceAll('ü', 'u')
+        .replaceAll('ö', 'o')
+        .replaceAll('ñ', 'n')
+        .trim();
+    if (cleaned.isEmpty) return '';
+    if (cleaned.contains('verstappen')) return 'max_verstappen';
+    if (cleaned.contains('sainz')) return 'sainz';
+    if (cleaned.contains('perez')) return 'perez';
+    final parts = cleaned.split(RegExp(r'\s+'));
+    return parts.isNotEmpty ? parts.last : cleaned;
   }
 
   static String _formatCity(String locality, String country) {

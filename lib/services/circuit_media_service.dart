@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:convert';
 import 'package:flutter/foundation.dart';
 import 'package:http/http.dart' as http;
+import 'wikimedia_headers.dart';
 
 /// Service pemuat gambar peta/foto sirkuit asli dari Wikipedia (aman CORS Web & Android).
 ///
@@ -55,7 +56,9 @@ class CircuitMediaService {
 
   Future<String?> _fetchFromRestSummary(String url) async {
     try {
-      final response = await http.get(Uri.parse(url)).timeout(_timeout);
+      final response = await http
+          .get(Uri.parse(url), headers: kWikimediaHeaders)
+          .timeout(_timeout);
       if (response.statusCode != 200) return null;
       final decoded = jsonDecode(response.body);
       if (decoded is! Map<String, dynamic>) return null;
@@ -63,12 +66,12 @@ class CircuitMediaService {
       final thumb = decoded['thumbnail'];
       if (thumb is Map<String, dynamic>) {
         final src = ((thumb['source'] as String?) ?? '').trim();
-        if (src.startsWith('http')) return src;
+        if (isBitmapImageUrl(src)) return src;
       }
       final original = decoded['originalimage'];
       if (original is Map<String, dynamic>) {
         final src = ((original['source'] as String?) ?? '').trim();
-        if (src.startsWith('http')) return src;
+        if (isBitmapImageUrl(src)) return src;
       }
     } on TimeoutException {
       if (kDebugMode) {
@@ -84,7 +87,9 @@ class CircuitMediaService {
 
   Future<String?> _fetchFromMediaWiki(String url) async {
     try {
-      final response = await http.get(Uri.parse(url)).timeout(_timeout);
+      final response = await http
+          .get(Uri.parse(url), headers: kWikimediaHeaders)
+          .timeout(_timeout);
       if (response.statusCode != 200) return null;
       final decoded = jsonDecode(response.body);
       if (decoded is! Map<String, dynamic>) return null;
@@ -97,7 +102,7 @@ class CircuitMediaService {
           final thumb = value['thumbnail'];
           if (thumb is Map<String, dynamic>) {
             final src = ((thumb['source'] as String?) ?? '').trim();
-            if (src.startsWith('http')) return src;
+            if (isBitmapImageUrl(src)) return src;
           }
         }
       }

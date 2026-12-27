@@ -773,23 +773,23 @@ class MotorsportProfiles {
       wikiTitle: 'Jack_Miller_(motorcyclist)',
     ),
     DriverCharacterProfile(
-      name: 'Miguel Oliveira',
-      code: 'OLI',
-      number: '88',
-      nationality: 'Portugal',
+      name: 'Toprak Razgatlıoğlu',
+      code: 'RAZ',
+      number: '7',
+      nationality: 'Turki',
       series: 'motogp',
-      nickname: 'Falcão',
+      nickname: 'El Turco',
       summary:
-          'Pemenang lima seri MotoGP asal Portugal yang elegan, cerdas, dan sangat mematikan saat balapan hujan.',
+          'Juara dunia Superbike tiga kali asal Turki yang melakukan debut sensasional di kelas utama MotoGP 2026 bersama Prima Pramac Yamaha.',
       strengths: [
-        'Salah satu pembalap terbaik di kondisi hujan deras',
-        'Pembacaan momen overtake di tikungan terakhir',
-        'Gaya balap tenang dan minim gerakan berlebih',
+        'Teknik pengereman ekstrem dan stoppie ikonik jelang apex',
+        'Keberanian duel jarak dekat roda-ke-roda di tikungan lambat',
+        'Adaptasi cepat terhadap ban Michelin dan aerodinamika MotoGP',
       ],
       drivingStyle:
-          'Sangat halus pada input rem dan gas sehingga mampu menemukan traksi saat permukaan aspal sangat licin.',
-      styleTags: ['Rain Master', 'Smooth Precision', 'Calm Closer'],
-      wikiTitle: 'Miguel_Oliveira_(motorcyclist)',
+          'Sangat agresif saat late braking dengan kontrol bagian depan luar biasa untuk memotong jalur lawan dari sisi dalam.',
+      styleTags: ['Extreme Braker', '2026 Rookie', 'Stoppie Master'],
+      wikiTitle: 'Toprak_Razgatlıoğlu',
     ),
     DriverCharacterProfile(
       name: 'Joan Mir',
@@ -887,23 +887,23 @@ class MotorsportProfiles {
       wikiTitle: 'Fermín_Aldeguer',
     ),
     DriverCharacterProfile(
-      name: 'Somkiat Chantra',
-      code: 'CHA',
-      number: '35',
-      nationality: 'Thailand',
+      name: 'Diogo Moreira',
+      code: 'MOR',
+      number: '11',
+      nationality: 'Brasil',
       series: 'motogp',
-      nickname: 'Kong',
+      nickname: 'Moreira 11',
       summary:
-          'Pembalap sejarah pertama Thailand di kelas utama MotoGP yang penuh semangat dan kuat di sirkuit berkarakter mengalir.',
+          'Juara dunia Moto2 yang promosi ke MotoGP 2026 bersama LCR Honda dan langsung menyabet gelar Rookie of the Year 2026.',
       strengths: [
-        'Ritme mantap pada sirkuit teknis berkecepatan menengah',
-        'Determinasi tinggi saat bertarung di grup',
-        'Dukungan penuh dan performa kuat di seri Asia',
+        'Rookie terbaik MotoGP 2026 dengan konsistensi poin impresif',
+        'Ketenangan luar biasa dalam mengelola ban sepanjang balapan',
+        'Cepat beradaptasi di sirkuit teknis maupun berkecepatan tinggi',
       ],
       drivingStyle:
-          'Mengandalkan garis halus dan keberanian di tikungan cepat untuk menjaga momentum keluar tikungan.',
-      styleTags: ['Asian Trailblazer', 'Flowing Pace', 'Determined'],
-      wikiTitle: 'Somkiat_Chantra',
+          'Halus, terukur, dan lincah saat transisi tikungan cepat dengan kontrol gas sangat presisi saat keluar apex.',
+      styleTags: ['2026 Rookie of the Year', 'Smooth Pace', 'Rising Star'],
+      wikiTitle: 'Diogo_Moreira_(motorcyclist)',
     ),
     DriverCharacterProfile(
       name: 'Raúl Fernández',
@@ -963,10 +963,12 @@ class MotorsportProfiles {
         .replaceAll('á', 'a')
         .replaceAll('é', 'e')
         .replaceAll('í', 'i')
+        .replaceAll('ı', 'i')
         .replaceAll('ó', 'o')
         .replaceAll('ú', 'u')
         .replaceAll('ü', 'u')
         .replaceAll('ñ', 'n')
+        .replaceAll('ğ', 'g')
         .trim();
   }
 

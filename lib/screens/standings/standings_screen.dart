@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import '../../core/theme/app_theme.dart';
 import '../../data/motorsport_profiles.dart';
+import '../../data/team_catalog.dart';
 import '../../models/standing_entry.dart';
 import '../../services/firebase_bootstrap.dart';
 import '../../services/firestore_service.dart';
@@ -11,6 +12,7 @@ import '../../widgets/driver_portrait.dart';
 import '../../widgets/series_toggle.dart';
 import '../../widgets/team_logo_badge.dart';
 import 'legend_detail_screen.dart';
+import 'team_detail_screen.dart';
 
 class StandingsScreen extends StatefulWidget {
   final VoidCallback? onOpenProfile;
@@ -34,10 +36,19 @@ class _StandingsScreenState extends State<StandingsScreen> {
   late final Future<List<StandingEntry>> _f1DriversFuture;
   late final Future<List<StandingEntry>> _f1ConstructorsFuture;
 
+  List<Map<String, dynamic>> _latestF1Drivers = const [];
+
   @override
   void initState() {
     super.initState();
     _f1DriversFuture = JolpicaF1Service.instance.getDriverStandings();
+    _f1DriversFuture.then((list) {
+      if (mounted && list.isNotEmpty) {
+        setState(() {
+          _latestF1Drivers = list.map((e) => e.toCardMap()).toList();
+        });
+      }
+    });
     _f1ConstructorsFuture = JolpicaF1Service.instance.getConstructorStandings();
   }
 
@@ -110,65 +121,445 @@ class _StandingsScreenState extends State<StandingsScreen> {
     },
   ];
 
+  /// Klasemen akhir resmi MotoGP 2026 (22 Riders).
   final _motoRiders = const [
     {
       'pos': '01',
-      'name': 'FRANCESCO BAGNAIA',
-      'subtitle': 'Ducati Lenovo Team',
-      'pts': '162',
-      'gap': 'LEADER',
-      'stats': '4 Wins · 6 Podiums',
-      'color': Color(0xFFFF6B00),
-    },
-    {
-      'pos': '02',
+      'code': 'MAR',
       'name': 'MARC MÁRQUEZ',
       'subtitle': 'Ducati Lenovo Team',
-      'pts': '149',
-      'gap': '-13 PTS',
-      'stats': '3 Wins · 5 Podiums',
-      'color': Color(0xFFFF6B00),
-    },
-    {
-      'pos': '03',
-      'name': 'JORGE MARTÍN',
-      'subtitle': 'Aprilia Racing',
-      'pts': '121',
-      'gap': '-41 PTS',
-      'stats': '1 Win · 4 Podiums',
-      'color': Color(0xFF9CA3AF),
-    },
-  ];
-
-  final _motoTeams = const [
-    {
-      'pos': '01',
-      'name': 'DUCATI LENOVO TEAM',
-      'subtitle': 'Bagnaia · Márquez',
-      'pts': '311',
+      'pts': '459',
       'gap': 'LEADER',
-      'stats': '7 Wins · 11 Podiums',
-      'color': Color(0xFFFF6B00),
+      'stats': '2026 Champion · 9 Wins · 15 Podiums',
+      'wins': 9,
+      'podiums': 15,
+      'color': Color(0xFFCC0000),
     },
     {
       'pos': '02',
-      'name': 'APRILIA RACING',
-      'subtitle': 'Martín · Bezzecchi',
-      'pts': '194',
-      'gap': '-117 PTS',
-      'stats': '1 Win · 5 Podiums',
+      'code': 'BEZ',
+      'name': 'MARCO BEZZECCHI',
+      'subtitle': 'Aprilia Racing',
+      'pts': '419',
+      'gap': '-40 PTS',
+      'stats': '5 Wins · 13 Podiums',
+      'wins': 5,
+      'podiums': 13,
       'color': Color(0xFF9CA3AF),
     },
     {
       'pos': '03',
-      'name': 'RED BULL KTM FACTORY',
-      'subtitle': 'Binder · Acosta',
-      'pts': '168',
-      'gap': '-143 PTS',
+      'code': 'MRT',
+      'name': 'JORGE MARTÍN',
+      'subtitle': 'Aprilia Racing',
+      'pts': '416',
+      'gap': '-43 PTS',
+      'stats': '4 Wins · 14 Podiums',
+      'wins': 4,
+      'podiums': 14,
+      'color': Color(0xFF9CA3AF),
+    },
+    {
+      'pos': '04',
+      'code': 'ACO',
+      'name': 'PEDRO ACOSTA',
+      'subtitle': 'Red Bull KTM Factory Racing',
+      'pts': '334',
+      'gap': '-125 PTS',
+      'stats': '2 Wins · 9 Podiums',
+      'wins': 2,
+      'podiums': 9,
+      'color': Color(0xFFFF6600),
+    },
+    {
+      'pos': '05',
+      'code': 'OGU',
+      'name': 'AI OGURA',
+      'subtitle': 'Trackhouse MotoGP Team',
+      'pts': '325',
+      'gap': '-134 PTS',
+      'stats': '1 Win · 8 Podiums',
+      'wins': 1,
+      'podiums': 8,
+      'color': Color(0xFF2563EB),
+    },
+    {
+      'pos': '06',
+      'code': 'DIG',
+      'name': 'FABIO DI GIANNANTONIO',
+      'subtitle': 'Pertamina Enduro VR46',
+      'pts': '310',
+      'gap': '-149 PTS',
+      'stats': '1 Win · 7 Podiums',
+      'wins': 1,
+      'podiums': 7,
+      'color': Color(0xFFCCFF00),
+    },
+    {
+      'pos': '07',
+      'code': 'FER',
+      'name': 'RAÚL FERNÁNDEZ',
+      'subtitle': 'Trackhouse MotoGP Team',
+      'pts': '308',
+      'gap': '-151 PTS',
+      'stats': '0 Wins · 6 Podiums',
+      'wins': 0,
+      'podiums': 6,
+      'color': Color(0xFF2563EB),
+    },
+    {
+      'pos': '08',
+      'code': 'AM73',
+      'name': 'ÁLEX MÁRQUEZ',
+      'subtitle': 'Gresini Racing MotoGP',
+      'pts': '208',
+      'gap': '-251 PTS',
       'stats': '0 Wins · 3 Podiums',
+      'wins': 0,
+      'podiums': 3,
+      'color': Color(0xFF56B4E9),
+    },
+    {
+      'pos': '09',
+      'code': 'BAG',
+      'name': 'FRANCESCO BAGNAIA',
+      'subtitle': 'Ducati Lenovo Team',
+      'pts': '173',
+      'gap': '-286 PTS',
+      'stats': '0 Wins · 2 Podiums',
+      'wins': 0,
+      'podiums': 2,
+      'color': Color(0xFFCC0000),
+    },
+    {
+      'pos': '10',
+      'code': 'BAS',
+      'name': 'ENEA BASTIANINI',
+      'subtitle': 'Red Bull KTM Tech3',
+      'pts': '167',
+      'gap': '-292 PTS',
+      'stats': '0 Wins · 2 Podiums',
+      'wins': 0,
+      'podiums': 2,
+      'color': Color(0xFFFF8C42),
+    },
+    {
+      'pos': '11',
+      'code': 'ALD',
+      'name': 'FERMÍN ALDEGUER',
+      'subtitle': 'Gresini Racing MotoGP',
+      'pts': '148',
+      'gap': '-311 PTS',
+      'stats': '0 Wins · 1 Podium',
+      'wins': 0,
+      'podiums': 1,
+      'color': Color(0xFF56B4E9),
+    },
+    {
+      'pos': '12',
+      'code': 'BIN',
+      'name': 'BRAD BINDER',
+      'subtitle': 'Red Bull KTM Factory Racing',
+      'pts': '129',
+      'gap': '-330 PTS',
+      'stats': '0 Wins · 1 Podium',
+      'wins': 0,
+      'podiums': 1,
+      'color': Color(0xFFFF6600),
+    },
+    {
+      'pos': '13',
+      'code': 'MRN',
+      'name': 'LUCA MARINI',
+      'subtitle': 'Honda HRC Castrol',
+      'pts': '125',
+      'gap': '-334 PTS',
+      'stats': '0 Wins · 1 Podium',
+      'wins': 0,
+      'podiums': 1,
+      'color': Color(0xFFE10600),
+    },
+    {
+      'pos': '14',
+      'code': 'QUA',
+      'name': 'FABIO QUARTARARO',
+      'subtitle': 'Monster Energy Yamaha MotoGP',
+      'pts': '87',
+      'gap': '-372 PTS',
+      'stats': '0 Wins · 0 Podiums',
+      'wins': 0,
+      'podiums': 0,
+      'color': Color(0xFF1D63FF),
+    },
+    {
+      'pos': '15',
+      'code': 'MOR',
+      'name': 'DIOGO MOREIRA',
+      'subtitle': 'LCR Honda',
+      'pts': '82',
+      'gap': '-377 PTS',
+      'stats': '2026 Rookie of the Year',
+      'wins': 0,
+      'podiums': 0,
+      'color': Color(0xFF10B981),
+    },
+    {
+      'pos': '16',
+      'code': 'FMO',
+      'name': 'FRANCO MORBIDELLI',
+      'subtitle': 'Pertamina Enduro VR46',
+      'pts': '78',
+      'gap': '-381 PTS',
+      'stats': '0 Wins · 0 Podiums',
+      'wins': 0,
+      'podiums': 0,
+      'color': Color(0xFFCCFF00),
+    },
+    {
+      'pos': '17',
+      'code': 'ZAR',
+      'name': 'JOHANN ZARCO',
+      'subtitle': 'LCR Honda',
+      'pts': '74',
+      'gap': '-385 PTS',
+      'stats': '0 Wins · 0 Podiums',
+      'wins': 0,
+      'podiums': 0,
+      'color': Color(0xFF10B981),
+    },
+    {
+      'pos': '18',
+      'code': 'MIR',
+      'name': 'JOAN MIR',
+      'subtitle': 'Honda HRC Castrol',
+      'pts': '68',
+      'gap': '-391 PTS',
+      'stats': '0 Wins · 0 Podiums',
+      'wins': 0,
+      'podiums': 0,
+      'color': Color(0xFFE10600),
+    },
+    {
+      'pos': '19',
+      'code': 'MIL',
+      'name': 'JACK MILLER',
+      'subtitle': 'Prima Pramac Yamaha',
+      'pts': '64',
+      'gap': '-395 PTS',
+      'stats': '0 Wins · 0 Podiums',
+      'wins': 0,
+      'podiums': 0,
+      'color': Color(0xFF7C3AED),
+    },
+    {
+      'pos': '20',
+      'code': 'RIN',
+      'name': 'ÁLEX RINS',
+      'subtitle': 'Monster Energy Yamaha MotoGP',
+      'pts': '58',
+      'gap': '-401 PTS',
+      'stats': '0 Wins · 0 Podiums',
+      'wins': 0,
+      'podiums': 0,
+      'color': Color(0xFF1D63FF),
+    },
+    {
+      'pos': '21',
+      'code': 'RAZ',
+      'name': 'TOPRAK RAZGATLIOĞLU',
+      'subtitle': 'Prima Pramac Yamaha',
+      'pts': '54',
+      'gap': '-405 PTS',
+      'stats': '2026 Rookie · 0 Wins',
+      'wins': 0,
+      'podiums': 0,
+      'color': Color(0xFF7C3AED),
+    },
+    {
+      'pos': '22',
+      'code': 'VIN',
+      'name': 'MAVERICK VIÑALES',
+      'subtitle': 'Red Bull KTM Tech3',
+      'pts': '51',
+      'gap': '-408 PTS',
+      'stats': '0 Wins · 0 Podiums',
+      'wins': 0,
+      'podiums': 0,
       'color': Color(0xFFFF8C42),
     },
   ];
+
+  /// Klasemen akhir resmi Tim MotoGP 2026 (11 Teams).
+  final _motoTeams = const [
+    {
+      'pos': '01',
+      'name': 'APRILIA RACING',
+      'subtitle': 'Bezzecchi · Martín',
+      'pts': '835',
+      'gap': 'LEADER',
+      'stats': '2026 Teams Champion · 9 Wins',
+      'color': Color(0xFF9CA3AF),
+    },
+    {
+      'pos': '02',
+      'name': 'TRACKHOUSE MOTOGP TEAM',
+      'subtitle': 'Ogura · R. Fernández',
+      'pts': '633',
+      'gap': '-202 PTS',
+      'stats': '1 Win · 14 Podiums',
+      'color': Color(0xFF2563EB),
+    },
+    {
+      'pos': '03',
+      'name': 'DUCATI LENOVO TEAM',
+      'subtitle': 'M. Márquez · Bagnaia',
+      'pts': '632',
+      'gap': '-203 PTS',
+      'stats': '9 Wins · 17 Podiums',
+      'color': Color(0xFFCC0000),
+    },
+    {
+      'pos': '04',
+      'name': 'RED BULL KTM FACTORY RACING',
+      'subtitle': 'Acosta · Binder',
+      'pts': '463',
+      'gap': '-372 PTS',
+      'stats': '2 Wins · 10 Podiums',
+      'color': Color(0xFFFF6600),
+    },
+    {
+      'pos': '05',
+      'name': 'PERTAMINA ENDURO VR46',
+      'subtitle': 'Di Giannantonio · Morbidelli',
+      'pts': '388',
+      'gap': '-447 PTS',
+      'stats': '1 Win · 7 Podiums',
+      'color': Color(0xFFCCFF00),
+    },
+    {
+      'pos': '06',
+      'name': 'GRESINI RACING MOTOGP',
+      'subtitle': 'Á. Márquez · Aldeguer',
+      'pts': '356',
+      'gap': '-479 PTS',
+      'stats': '0 Wins · 4 Podiums',
+      'color': Color(0xFF56B4E9),
+    },
+    {
+      'pos': '07',
+      'name': 'RED BULL KTM TECH3',
+      'subtitle': 'Bastianini · Viñales',
+      'pts': '218',
+      'gap': '-617 PTS',
+      'stats': '0 Wins · 2 Podiums',
+      'color': Color(0xFFFF8C42),
+    },
+    {
+      'pos': '08',
+      'name': 'HONDA HRC CASTROL',
+      'subtitle': 'Marini · Mir',
+      'pts': '193',
+      'gap': '-642 PTS',
+      'stats': '0 Wins · 1 Podium',
+      'color': Color(0xFFE10600),
+    },
+    {
+      'pos': '09',
+      'name': 'LCR HONDA',
+      'subtitle': 'Moreira · Zarco',
+      'pts': '156',
+      'gap': '-679 PTS',
+      'stats': 'Rookie of the Year Team',
+      'color': Color(0xFF10B981),
+    },
+    {
+      'pos': '10',
+      'name': 'MONSTER ENERGY YAMAHA MOTOGP',
+      'subtitle': 'Quartararo · Rins',
+      'pts': '145',
+      'gap': '-690 PTS',
+      'stats': '0 Wins · 0 Podiums',
+      'color': Color(0xFF1D63FF),
+    },
+    {
+      'pos': '11',
+      'name': 'PRIMA PRAMAC YAMAHA',
+      'subtitle': 'Miller · Razgatlıoğlu',
+      'pts': '118',
+      'gap': '-717 PTS',
+      'stats': '0 Wins · 0 Podiums',
+      'color': Color(0xFF7C3AED),
+    },
+  ];
+
+  List<Map<String, dynamic>> _currentSeriesDrivers() {
+    if (_isF1Selected) {
+      return _latestF1Drivers.isNotEmpty ? _latestF1Drivers : _f1Drivers;
+    }
+    return _motoRiders;
+  }
+
+  void _openDriverByChip({
+    required String chipName,
+    required String teamName,
+    required Color teamColor,
+  }) {
+    final driversPool = _currentSeriesDrivers();
+    final normChip = chipName.trim().toLowerCase();
+    final isMoto = !_isF1Selected;
+
+    // Cari kecocokan nama di daftar klasemen seri aktif terlebih dahulu
+    Map<String, dynamic>? matched;
+    for (final d in driversPool) {
+      final dName = ((d['name'] as String?) ?? '').trim().toLowerCase();
+      if (dName == normChip || dName.contains(normChip)) {
+        matched = d;
+        break;
+      }
+      final chipLast = normChip.split(' ').last;
+      if (chipLast.length >= 4 && dName.contains(chipLast)) {
+        matched = d;
+        break;
+      }
+    }
+
+    if (matched != null) {
+      widget.onOpenDetail?.call({
+        ...matched,
+        'isMotoGP': isMoto,
+        'series': isMoto ? 'motogp' : 'f1',
+      });
+      return;
+    }
+
+    // Fallback ke katalog profil pembalap
+    final profile = MotorsportProfiles.findDriver(chipName);
+    widget.onOpenDetail?.call({
+      'pos': '—',
+      'code': profile?.code ?? '',
+      'name': (profile?.name ?? chipName).toUpperCase(),
+      'subtitle': teamName,
+      'pts': '0',
+      'gap': '—',
+      'wins': 0,
+      'podiums': 0,
+      'color': teamColor,
+      'isMotoGP': isMoto,
+      'series': isMoto ? 'motogp' : 'f1',
+    });
+  }
+
+  void _openTeamDetail(Map<String, dynamic> teamItem) {
+    Navigator.of(context).push(
+      MaterialPageRoute(
+        builder: (_) => TeamDetailScreen(
+          entry: teamItem,
+          isMotoGP: !_isF1Selected,
+          allDrivers: _currentSeriesDrivers(),
+        ),
+      ),
+    );
+  }
 
   Widget _buildStandingsList(List<Map<String, dynamic>> items) {
     final isTeamTab = _activeTab == _StandingsTab.teams;
@@ -178,6 +569,22 @@ class _StandingsScreenState extends State<StandingsScreen> {
       separatorBuilder: (_, _) => const SizedBox(height: 12),
       itemBuilder: (context, index) {
         final item = items[index];
+        final itemName = item['name'] as String;
+        final itemSubtitle = item['subtitle'] as String;
+        final itemColor = item['color'] as Color;
+        final isMoto = !_isF1Selected;
+        final teamInfo = isTeamTab
+            ? TeamCatalog.findTeam(itemName, isMotoGP: isMoto)
+            : null;
+        final driverChips = isTeamTab
+            ? (teamInfo?.riders2026 ??
+                itemSubtitle
+                    .split('·')
+                    .map((s) => s.trim())
+                    .where((s) => s.isNotEmpty)
+                    .toList())
+            : const <String>[];
+
         return Center(
           child: ConstrainedBox(
             constraints: const BoxConstraints(
@@ -185,15 +592,32 @@ class _StandingsScreenState extends State<StandingsScreen> {
             ),
             child: _StandingCard(
               pos: item['pos'] as String,
-              name: item['name'] as String,
-              subtitle: item['subtitle'] as String,
+              name: itemName,
+              subtitle: itemSubtitle,
               pts: item['pts'] as String,
               gap: item['gap'] as String,
               stats: item['stats'] as String,
-              stripeColor: item['color'] as Color,
+              stripeColor: itemColor,
               isLeader: index == 0,
               isTeamCard: isTeamTab,
-              onDetailTap: () => widget.onOpenDetail?.call(item),
+              isMotoGP: isMoto,
+              driverChips: driverChips,
+              onDriverChipTap: (chipName) => _openDriverByChip(
+                chipName: chipName,
+                teamName: itemName,
+                teamColor: itemColor,
+              ),
+              onDetailTap: () {
+                if (isTeamTab) {
+                  _openTeamDetail(item);
+                } else {
+                  widget.onOpenDetail?.call({
+                    ...item,
+                    'isMotoGP': !_isF1Selected,
+                    'series': _isF1Selected ? 'f1' : 'motogp',
+                  });
+                }
+              },
             ),
           ),
         );
@@ -221,7 +645,13 @@ class _StandingsScreenState extends State<StandingsScreen> {
           );
         }
         final remote = snapshot.data;
-        final items = (remote != null && remote.isNotEmpty)
+        // Cegah koleksi Firestore lama (seed 2025 yang hanya berisi 3 dokumen)
+        // menimpa klasemen resmi akhir musim 2026 lengkap (22 riders / 11 teams).
+        final minFullCount = categoryKey == 'drivers' ? 15 : 10;
+        final isComplete2026Remote = remote != null &&
+            remote.length >= minFullCount &&
+            (seriesKey != 'motogp' || remote.first.pts == '459' || remote.first.pts == '835');
+        final items = isComplete2026Remote
             ? remote.map((e) => e.toCardMap()).toList()
             : fallbackItems;
         return _buildStandingsList(items);
@@ -537,6 +967,9 @@ class _StandingCard extends StatelessWidget {
   final Color stripeColor;
   final bool isLeader;
   final bool isTeamCard;
+  final bool isMotoGP;
+  final List<String> driverChips;
+  final ValueChanged<String>? onDriverChipTap;
   final VoidCallback? onDetailTap;
 
   const _StandingCard({
@@ -549,8 +982,23 @@ class _StandingCard extends StatelessWidget {
     required this.stripeColor,
     required this.isLeader,
     this.isTeamCard = false,
+    this.isMotoGP = false,
+    this.driverChips = const [],
+    this.onDriverChipTap,
     this.onDetailTap,
   });
+
+  String _shortChipLabel(String fullName) {
+    final parts = fullName.trim().split(RegExp(r'\s+'));
+    if (parts.length <= 1) return fullName;
+    if (parts.last.toLowerCase() == 'márquez' ||
+        parts.last.toLowerCase() == 'marquez' ||
+        parts.last.toLowerCase() == 'fernández' ||
+        parts.last.toLowerCase() == 'fernandez') {
+      return '${parts.first[0]}. ${parts.last}';
+    }
+    return parts.last;
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -561,7 +1009,9 @@ class _StandingCard extends StatelessWidget {
         borderRadius: BorderRadius.circular(20),
         side: const BorderSide(color: AppColors.border),
       ),
-      child: Stack(
+      child: InkWell(
+        onTap: onDetailTap,
+        child: Stack(
         children: [
           // Slanted team-color stripe on the right (Stitch -skew-x-12 style)
           Positioned(
@@ -602,6 +1052,7 @@ class _StandingCard extends StatelessWidget {
                     if (isTeamCard) ...[
                       TeamLogoBadge(
                         teamName: name,
+                        isMotoGP: isMotoGP,
                         fallbackColor: stripeColor,
                         size: 40,
                         borderRadius: 10,
@@ -624,8 +1075,52 @@ class _StandingCard extends StatelessWidget {
                               height: 1.15,
                             ),
                           ),
-                          const SizedBox(height: 3),
-                          if (isTeamCard)
+                          const SizedBox(height: 5),
+                          if (isTeamCard && driverChips.isNotEmpty)
+                            Wrap(
+                              spacing: 6,
+                              runSpacing: 6,
+                              children: driverChips.map((chipName) {
+                                return Material(
+                                  color: AppColors.surfaceElevated,
+                                  clipBehavior: Clip.antiAlias,
+                                  shape: RoundedRectangleBorder(
+                                    borderRadius: BorderRadius.circular(999),
+                                    side: BorderSide(
+                                      color: stripeColor.withValues(alpha: 0.4),
+                                    ),
+                                  ),
+                                  child: InkWell(
+                                    onTap: () => onDriverChipTap?.call(chipName),
+                                    child: Padding(
+                                      padding: const EdgeInsets.symmetric(
+                                        horizontal: 8,
+                                        vertical: 3,
+                                      ),
+                                      child: Row(
+                                        mainAxisSize: MainAxisSize.min,
+                                        children: [
+                                          Text(
+                                            _shortChipLabel(chipName),
+                                            style: AppTextStyles.labelSm(
+                                              color: AppColors.textPrimary,
+                                              fontWeight: FontWeight.w600,
+                                            ).copyWith(fontSize: 10.5),
+                                          ),
+                                          const SizedBox(width: 3),
+                                          const Icon(
+                                            Icons.north_east_rounded,
+                                            size: 11,
+                                            color: AppColors.onPrimaryContainer,
+                                          ),
+                                        ],
+                                      ),
+                                    ),
+                                  ),
+                                );
+                              }).toList(),
+                            )
+                          else if (isTeamCard)
                             Text(
                               subtitle,
                               maxLines: 1,
@@ -639,6 +1134,7 @@ class _StandingCard extends StatelessWidget {
                               children: [
                                 TeamLogoBadge(
                                   teamName: subtitle,
+                                  isMotoGP: isMotoGP,
                                   fallbackColor: stripeColor,
                                   size: 18,
                                   borderRadius: 5,
@@ -759,6 +1255,7 @@ class _StandingCard extends StatelessWidget {
             ),
           ),
         ],
+      ),
       ),
     );
   }

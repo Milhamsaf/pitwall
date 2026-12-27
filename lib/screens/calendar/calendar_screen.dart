@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import '../../core/theme/app_theme.dart';
 import '../../data/circuit_catalog.dart';
+import '../../data/motogp_schedule.dart';
 import '../../models/race_event.dart';
 import '../../services/firebase_bootstrap.dart';
 import '../../services/firestore_service.dart';
@@ -95,272 +96,26 @@ class _CalendarScreenState extends State<CalendarScreen> {
     },
   ];
 
-  final _motoSchedule = const [
-    {
-      'round': 'ROUND 01',
-      'name': 'Thailand Grand Prix',
-      'countryCode': 'th',
-      'city': 'Buriram, Thailand',
-      'circuit': "Chang Int'l Circuit",
-      'circuitId': 'buriram',
-      'date': '28 FEB–02 MAR',
-      'time': '15:00 WIB',
-      'sprintTime': '15:00 WIB',
-      'status': 'COMPLETED',
-    },
-    {
-      'round': 'ROUND 02',
-      'name': 'Argentine Grand Prix',
-      'countryCode': 'ar',
-      'city': 'Santiago del Estero, Argentina',
-      'circuit': 'Autódromo Termas de Río Hondo',
-      'circuitId': 'termas',
-      'date': '14–16 MAR',
-      'time': '01:00 WIB',
-      'sprintTime': '01:00 WIB',
-      'status': 'COMPLETED',
-    },
-    {
-      'round': 'ROUND 03',
-      'name': 'Grand Prix of the Americas',
-      'countryCode': 'us',
-      'city': 'Austin, USA',
-      'circuit': 'Circuit of the Americas',
-      'circuitId': 'cota',
-      'date': '28–30 MAR',
-      'time': '02:00 WIB',
-      'sprintTime': '03:00 WIB',
-      'status': 'NEXT',
-    },
-    {
-      'round': 'ROUND 04',
-      'name': 'Qatar Grand Prix',
-      'countryCode': 'qa',
-      'city': 'Lusail, Qatar',
-      'circuit': 'Lusail International Circuit',
-      'circuitId': 'lusail',
-      'date': '11–13 APR',
-      'time': '00:00 WIB',
-      'sprintTime': '00:00 WIB',
-      'status': 'UPCOMING',
-    },
-    {
-      'round': 'ROUND 05',
-      'name': 'Spanish Grand Prix',
-      'countryCode': 'es',
-      'city': 'Jerez de la Frontera, Spain',
-      'circuit': 'Circuito de Jerez-Ángel Nieto',
-      'circuitId': 'jerez',
-      'date': '25–27 APR',
-      'time': '19:00 WIB',
-      'sprintTime': '20:00 WIB',
-      'status': 'UPCOMING',
-    },
-    {
-      'round': 'ROUND 06',
-      'name': 'French Grand Prix',
-      'countryCode': 'fr',
-      'city': 'Le Mans, France',
-      'circuit': 'Circuit Bugatti (Le Mans)',
-      'circuitId': 'le_mans',
-      'date': '09–11 MAY',
-      'time': '19:00 WIB',
-      'sprintTime': '20:00 WIB',
-      'status': 'UPCOMING',
-    },
-    {
-      'round': 'ROUND 07',
-      'name': 'British Grand Prix',
-      'countryCode': 'gb',
-      'city': 'Northamptonshire, UK',
-      'circuit': 'Silverstone Circuit',
-      'circuitId': 'silverstone',
-      'date': '23–25 MAY',
-      'time': '19:00 WIB',
-      'sprintTime': '22:00 WIB',
-      'status': 'UPCOMING',
-    },
-    {
-      'round': 'ROUND 08',
-      'name': 'Aragon Grand Prix',
-      'countryCode': 'es',
-      'city': 'Alcañiz, Spain',
-      'circuit': 'MotorLand Aragón',
-      'circuitId': 'aragon',
-      'date': '06–08 JUN',
-      'time': '19:00 WIB',
-      'sprintTime': '20:00 WIB',
-      'status': 'UPCOMING',
-    },
-    {
-      'round': 'ROUND 09',
-      'name': 'Italian Grand Prix',
-      'countryCode': 'it',
-      'city': 'Scarperia, Italy',
-      'circuit': 'Autodromo Internazionale del Mugello',
-      'circuitId': 'mugello',
-      'date': '20–22 JUN',
-      'time': '19:00 WIB',
-      'sprintTime': '20:00 WIB',
-      'status': 'UPCOMING',
-    },
-    {
-      'round': 'ROUND 10',
-      'name': 'Dutch TT',
-      'countryCode': 'nl',
-      'city': 'Assen, Netherlands',
-      'circuit': 'TT Circuit Assen',
-      'circuitId': 'assen',
-      'date': '27–29 JUN',
-      'time': '19:00 WIB',
-      'sprintTime': '20:00 WIB',
-      'status': 'UPCOMING',
-    },
-    {
-      'round': 'ROUND 11',
-      'name': 'German Grand Prix',
-      'countryCode': 'de',
-      'city': 'Hohenstein-Ernstthal, Germany',
-      'circuit': 'Sachsenring',
-      'circuitId': 'sachsenring',
-      'date': '11–13 JUL',
-      'time': '19:00 WIB',
-      'sprintTime': '20:00 WIB',
-      'status': 'UPCOMING',
-    },
-    {
-      'round': 'ROUND 12',
-      'name': 'Czech Grand Prix',
-      'countryCode': 'cz',
-      'city': 'Brno, Czech Republic',
-      'circuit': 'Automotodrom Brno',
-      'circuitId': 'brno',
-      'date': '18–20 JUL',
-      'time': '19:00 WIB',
-      'sprintTime': '20:00 WIB',
-      'status': 'UPCOMING',
-    },
-    {
-      'round': 'ROUND 13',
-      'name': 'Austrian Grand Prix',
-      'countryCode': 'at',
-      'city': 'Spielberg, Austria',
-      'circuit': 'Red Bull Ring',
-      'circuitId': 'red_bull_ring',
-      'date': '15–17 AUG',
-      'time': '19:00 WIB',
-      'sprintTime': '20:00 WIB',
-      'status': 'UPCOMING',
-    },
-    {
-      'round': 'ROUND 14',
-      'name': 'Hungarian Grand Prix',
-      'countryCode': 'hu',
-      'city': 'Balatonfőkajár, Hungary',
-      'circuit': 'Balaton Park Circuit',
-      'circuitId': 'balaton_park',
-      'date': '22–24 AUG',
-      'time': '19:00 WIB',
-      'sprintTime': '20:00 WIB',
-      'status': 'UPCOMING',
-    },
-    {
-      'round': 'ROUND 15',
-      'name': 'Catalan Grand Prix',
-      'countryCode': 'es',
-      'city': 'Montmeló, Spain',
-      'circuit': 'Circuit de Barcelona-Catalunya',
-      'circuitId': 'barcelona',
-      'date': '05–07 SEP',
-      'time': '19:00 WIB',
-      'sprintTime': '20:00 WIB',
-      'status': 'UPCOMING',
-    },
-    {
-      'round': 'ROUND 16',
-      'name': 'San Marino Grand Prix',
-      'countryCode': 'sm',
-      'city': 'Misano Adriatico, San Marino',
-      'circuit': 'Misano World Circuit Marco Simoncelli',
-      'circuitId': 'misano',
-      'date': '12–14 SEP',
-      'time': '19:00 WIB',
-      'sprintTime': '20:00 WIB',
-      'status': 'UPCOMING',
-    },
-    {
-      'round': 'ROUND 17',
-      'name': 'Japanese Grand Prix',
-      'countryCode': 'jp',
-      'city': 'Motegi, Japan',
-      'circuit': 'Mobility Resort Motegi',
-      'circuitId': 'motegi',
-      'date': '26–28 SEP',
-      'time': '12:00 WIB',
-      'sprintTime': '13:00 WIB',
-      'status': 'UPCOMING',
-    },
-    {
-      'round': 'ROUND 18',
-      'name': 'Indonesian Grand Prix',
-      'countryCode': 'id',
-      'city': 'Lombok, Indonesia',
-      'circuit': 'Pertamina Mandalika Circuit',
-      'circuitId': 'mandalika',
-      'date': '03–05 OCT',
-      'time': '14:00 WIB',
-      'sprintTime': '14:00 WIB',
-      'status': 'UPCOMING',
-    },
-    {
-      'round': 'ROUND 19',
-      'name': 'Australian Grand Prix',
-      'countryCode': 'au',
-      'city': 'Victoria, Australia',
-      'circuit': 'Phillip Island Grand Prix Circuit',
-      'circuitId': 'phillip_island',
-      'date': '17–19 OCT',
-      'time': '10:00 WIB',
-      'sprintTime': '11:00 WIB',
-      'status': 'UPCOMING',
-    },
-    {
-      'round': 'ROUND 20',
-      'name': 'Malaysian Grand Prix',
-      'countryCode': 'my',
-      'city': 'Selangor, Malaysia',
-      'circuit': 'Petronas Sepang International Circuit',
-      'circuitId': 'sepang',
-      'date': '24–26 OCT',
-      'time': '14:00 WIB',
-      'sprintTime': '14:00 WIB',
-      'status': 'UPCOMING',
-    },
-    {
-      'round': 'ROUND 21',
-      'name': 'Portuguese Grand Prix',
-      'countryCode': 'pt',
-      'city': 'Portimão, Portugal',
-      'circuit': 'Autódromo Internacional do Algarve',
-      'circuitId': 'portimao',
-      'date': '07–09 NOV',
-      'time': '20:00 WIB',
-      'sprintTime': '22:00 WIB',
-      'status': 'UPCOMING',
-    },
-    {
-      'round': 'ROUND 22',
-      'name': 'Valencia Grand Prix',
-      'countryCode': 'es',
-      'city': 'Cheste, Valencia, Spain',
-      'circuit': 'Circuit Ricardo Tormo',
-      'circuitId': 'valencia',
-      'date': '14–16 NOV',
-      'time': '20:00 WIB',
-      'sprintTime': '21:00 WIB',
-      'status': 'UPCOMING',
-    },
-  ];
+  /// Kalender MotoGP dinamis dari Single Source of Truth (`MotoGpSchedule`)
+  /// sehingga status (`COMPLETED`, `LIVE`, `NEXT`, `UPCOMING`) selalu sinkron
+  /// dengan `DateTime.now()`, `HomeScreen`, dan `RaceScreen`.
+  List<Map<String, String>> _buildDynamicMotoSchedule() {
+    final now = DateTime.now();
+    return MotoGpSchedule.allRounds.map((r) {
+      return <String, String>{
+        'round': r.roundLabel,
+        'name': r.grandPrixName,
+        'countryCode': r.countryCode,
+        'city': r.city,
+        'circuit': r.circuitName,
+        'circuitId': r.circuitId,
+        'date': r.formattedWeekendDate,
+        'time': r.raceTimeWib,
+        'sprintTime': r.sprintTimeWib,
+        'status': MotoGpSchedule.statusForRound(r, now),
+      };
+    }).toList();
+  }
 
   /// Memecah string tanggal seperti `'14–16 MAR'` atau `'28 FEB–02 MAR'`
   /// menjadi pasangan (hari, bulan) untuk kolom tanggal kartu kalender.
@@ -653,10 +408,13 @@ class _CalendarScreenState extends State<CalendarScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final fallbackSchedule = _isF1Selected ? _f1Schedule : _motoSchedule;
+    final fallbackSchedule =
+        _isF1Selected ? _f1Schedule : _buildDynamicMotoSchedule();
     final activeAccent =
         _isF1Selected ? AppColors.f1Red : AppColors.motoGpOrange;
     final seriesKey = _isF1Selected ? 'f1' : 'motogp';
+    final isMotoSeasonDone =
+        !_isF1Selected && _isScheduleTab && MotoGpSchedule.isSeasonCompleted();
 
     return SafeArea(
       child: Column(
@@ -835,6 +593,51 @@ class _CalendarScreenState extends State<CalendarScreen> {
               ),
             ),
           ),
+
+          // Season Completed Banner (jika semua seri MotoGP musim berjalan sudah selesai)
+          if (isMotoSeasonDone)
+            Center(
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(
+                  maxWidth: AppTheme.maxContentWidth,
+                ),
+                child: Padding(
+                  padding: const EdgeInsets.fromLTRB(16, 0, 16, 10),
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 14,
+                      vertical: 10,
+                    ),
+                    decoration: BoxDecoration(
+                      color: AppColors.success.withValues(alpha: 0.12),
+                      borderRadius: BorderRadius.circular(14),
+                      border: Border.all(
+                        color: AppColors.success.withValues(alpha: 0.4),
+                      ),
+                    ),
+                    child: Row(
+                      children: [
+                        const Icon(
+                          Icons.emoji_events_rounded,
+                          color: AppColors.metallicGold,
+                          size: 18,
+                        ),
+                        const SizedBox(width: 8),
+                        Expanded(
+                          child: Text(
+                            'SEASON COMPLETED • Ketuk seri mana saja untuk melihat hasil & gap sirkuit',
+                            style: AppTextStyles.labelSm(
+                              color: AppColors.textPrimary,
+                              fontWeight: FontWeight.w600,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+            ),
 
           // 4. Schedule List OR Dedicated Circuits Track Guide
           Expanded(
@@ -1078,9 +881,10 @@ class _RaceCalendarCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final isCompleted = status == 'COMPLETED';
-    final statusLabel = isNext
-        ? 'NEXT RACE'
-        : (isCompleted ? 'COMPLETED' : 'UPCOMING');
+    final isLive = status == 'LIVE';
+    final statusLabel = isLive
+        ? 'LIVE'
+        : (isNext ? 'NEXT RACE' : (isCompleted ? 'COMPLETED' : 'UPCOMING'));
 
     return Material(
       color: AppColors.surface,

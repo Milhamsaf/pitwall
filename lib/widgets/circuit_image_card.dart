@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import '../core/theme/app_theme.dart';
 import '../data/circuit_catalog.dart';
 import '../services/circuit_media_service.dart';
+import '../services/wikimedia_headers.dart';
 import 'circuit_layout_painter.dart';
 
 /// Widget visual sirkuit yang memuat peta/foto sirkuit asli dari Wikipedia REST API
@@ -80,6 +81,7 @@ class _CircuitVisualState extends State<CircuitVisual> {
     final isCompact = widget.height < 90;
     final img = Image.network(
       url,
+      headers: isWikimediaUrl(url) ? kWikimediaHeaders : null,
       fit: BoxFit.contain,
       loadingBuilder: (context, child, loadingProgress) {
         if (loadingProgress == null) {

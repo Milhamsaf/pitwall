@@ -915,8 +915,10 @@ class _ProfileScreenState extends State<ProfileScreen> {
         MotorsportProfiles.findDriver(prefs.favoriteF1Driver);
     final favMotoDriverProfile =
         MotorsportProfiles.findDriver(prefs.favoriteMotoRider);
-    final favF1TeamInfo = TeamCatalog.findTeam(prefs.favoriteF1Team);
-    final favMotoTeamInfo = TeamCatalog.findTeam(prefs.favoriteMotoTeam);
+    final favF1TeamInfo =
+        TeamCatalog.findTeam(prefs.favoriteF1Team, isMotoGP: false);
+    final favMotoTeamInfo =
+        TeamCatalog.findTeam(prefs.favoriteMotoTeam, isMotoGP: true);
 
     return Scaffold(
       backgroundColor: palette.background,
@@ -1226,6 +1228,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                                   child: _GarageTeamSlot(
                                     badge: 'F1 TEAM',
                                     teamName: prefs.favoriteF1Team,
+                                    isMotoGP: false,
                                     teamCode: favF1TeamInfo?.code ?? 'F1',
                                     teamColor: favF1TeamInfo != null
                                         ? Color(favF1TeamInfo.colorValue)
@@ -1274,6 +1277,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                                   child: _GarageTeamSlot(
                                     badge: 'MOTOGP TEAM',
                                     teamName: prefs.favoriteMotoTeam,
+                                    isMotoGP: true,
                                     teamCode: favMotoTeamInfo?.code ?? 'MGP',
                                     teamColor: favMotoTeamInfo != null
                                         ? Color(favMotoTeamInfo.colorValue)
@@ -1829,6 +1833,7 @@ class _GarageDriverSlot extends StatelessWidget {
 class _GarageTeamSlot extends StatelessWidget {
   final String badge;
   final String teamName;
+  final bool isMotoGP;
   final String teamCode;
   final Color teamColor;
   final Color accentColor;
@@ -1839,6 +1844,7 @@ class _GarageTeamSlot extends StatelessWidget {
   const _GarageTeamSlot({
     required this.badge,
     required this.teamName,
+    required this.isMotoGP,
     required this.teamCode,
     required this.teamColor,
     required this.accentColor,
@@ -1907,6 +1913,7 @@ class _GarageTeamSlot extends StatelessWidget {
                     children: [
                       TeamLogoBadge(
                         teamName: teamName,
+                        isMotoGP: isMotoGP,
                         fallbackColor: teamColor,
                         size: 40,
                         borderRadius: 10,
@@ -2256,6 +2263,7 @@ class _TeamPickerSheetState extends State<_TeamPickerSheet> {
                         onTap: () => Navigator.of(context).pop(team),
                         leading: TeamLogoBadge(
                           teamName: team.name,
+                          isMotoGP: team.series == 'motogp',
                           fallbackColor: teamColor,
                           size: 38,
                           borderRadius: 10,
