@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "213665185641",
+    "project_id": "pitwall-app-9988d",
+    "storage_bucket": "pitwall-app-9988d.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:213665185641:android:2e344c729e75b24bccc7f8",
+        "android_client_info": {
+          "package_name": "com.example.pitwall"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyCFmKn0RXY9x78ns6pw4X2kBu873BeoGqU"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

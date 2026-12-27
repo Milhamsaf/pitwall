@@ -1,0 +1,39 @@
+{
+  "flutter": {
+    "platforms": {
+      "android": {
+        "default": {
+          "projectId": "pitwall-app-9988d",
+          "appId": "1:213665185641:android:2e344c729e75b24bccc7f8",
+          "fileOutput": "android/app/google-services.json"
+        }
+      },
+      "dart": {
+        "lib/firebase_options.dart": {
+          "projectId": "pitwall-app-9988d",
+          "configurations": {
+            "android": "1:213665185641:android:2e344c729e75b24bccc7f8",
+            "ios": "1:213665185641:ios:7c7394146e7a777cccc7f8",
+            "macos": "1:213665185641:ios:7c7394146e7a777cccc7f8",
+            "web": "1:213665185641:web:fb0ffb22d42291c5ccc7f8",
+            "windows": "1:213665185641:web:bb44e938ed24643fccc7f8"
+          }
+        }
+      }
+    }
+  },
+  "hosting": {
+    "public": "build/web",
+    "ignore": [
+      "firebase.json",
+      "**/.*",
+      "**/node_modules/**"
+    ],
+    "rewrites": [
+      {
+        "source": "**",
+        "destination": "/index.html"
+      }
+    ]
+  }
+}
