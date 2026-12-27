@@ -1,9 +1,9 @@
 import 'package:flutter/foundation.dart';
+import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import '../../core/theme/app_theme.dart';
 import '../../data/circuit_catalog.dart';
-import '../../data/motogp_schedule.dart';
 import '../../data/motorsport_profiles.dart';
 import '../../data/team_catalog.dart';
 import '../../l10n/app_strings.dart';
@@ -16,23 +16,28 @@ import '../../services/jolpica_f1_service.dart';
 import '../../services/motorsport_news_service.dart';
 import '../../services/user_preferences_service.dart';
 import '../../widgets/circuit_image_card.dart';
-import '../../widgets/country_flag.dart';
 import '../../widgets/driver_portrait.dart';
 import '../../widgets/pitwall_logo.dart';
 import '../../widgets/series_toggle.dart';
 import '../../widgets/team_logo_badge.dart';
+import '../../widgets/user_avatar_badge.dart';
+import '../hub/series_hub_screen.dart';
 import '../news/article_detail_screen.dart';
 import '../news/paddock_news_screen.dart';
+import '../standings/driver_detail_screen.dart';
+import '../standings/team_detail_screen.dart';
 
 class HomeScreen extends StatefulWidget {
   final VoidCallback? onOpenStandings;
   final VoidCallback? onOpenRace;
+  final VoidCallback? onOpenHub;
   final VoidCallback? onOpenProfile;
 
   const HomeScreen({
     super.key,
     this.onOpenStandings,
     this.onOpenRace,
+    this.onOpenHub,
     this.onOpenProfile,
   });
 
@@ -42,14 +47,12 @@ class HomeScreen extends StatefulWidget {
 
 class _HomeScreenState extends State<HomeScreen> {
   bool _isF1Selected = true;
-  late final Future<JolpicaNextRace?> _f1NextRaceFuture;
   late final Future<List<StandingEntry>> _f1StandingsFuture;
   late final Future<List<NewsArticle>> _newsFuture;
 
   @override
   void initState() {
     super.initState();
-    _f1NextRaceFuture = JolpicaF1Service.instance.getNextRace();
     _f1StandingsFuture = JolpicaF1Service.instance.getDriverStandings();
     _newsFuture = MotorsportNewsService.instance.getArticles(limit: 3);
   }
@@ -367,93 +370,34 @@ class _HomeScreenState extends State<HomeScreen> {
   }
 
   Widget _buildHeroSection() {
-    final now = DateTime.now();
-    final isMotoOffSeason = MotoGpSchedule.isSeasonCompleted(now);
+    return FutureBuilder<List<StandingEntry>>(
+      future: _f1StandingsFuture,
+      builder: (context, f1Snap) {
+        final f1Leader = (f1Snap.data != null && f1Snap.data!.isNotEmpty)
+            ? f1Snap.data!.first
+            : null;
+        final f1Summary = f1Leader != null
+            ? '${f1Leader.name} (${f1Leader.pts} PTS)'
+            : 'Max Verstappen (437 PTS)';
 
-    return FutureBuilder<JolpicaNextRace?>(
-      future: _f1NextRaceFuture,
-      builder: (context, nextSnap) {
-        final next = nextSnap.data;
-        final event = next?.event;
-        final isF1OffSeason = (next?.raceDateTimeUtc == null &&
-                now.isAfter(DateTime.utc(2026, 12, 8))) ||
-            (event != null && event.status == 'COMPLETED');
-
-        // Saat kedua seri sedang off-season (musim 2026 selesai), tampilkan
-        // 1 Hero Card utama yang lebar & elegan — tidak lagi kartu kembar repetitif.
-        if (isF1OffSeason && isMotoOffSeason) {
-          return FutureBuilder<List<StandingEntry>>(
-            future: _f1StandingsFuture,
-            builder: (context, f1Snap) {
-              final f1Leader = (f1Snap.data != null && f1Snap.data!.isNotEmpty)
-                  ? f1Snap.data!.first
-                  : null;
-              final f1Summary = f1Leader != null
-                  ? '${f1Leader.name} • ${f1Leader.subtitle} (${f1Leader.pts} PTS)'
-                  : 'Max Verstappen • Oracle Red Bull Racing';
-
-              return _OffSeasonRecapHeroCard(
-                f1Summary: f1Summary,
-                motoSummary: 'Marc Márquez • Ducati Lenovo (459 PTS)',
-                onOpenArchive: widget.onOpenRace,
-                onOpenStandings: widget.onOpenStandings,
-              );
-            },
-          );
-        }
-
-        // Saat musim aktif, tampilkan kartu kembar UP NEXT dengan countdown
-        final shortCircuit = event != null
-            ? event.circuit.split(',').first.trim()
-            : 'Albert Park';
-        final motoRound = MotoGpSchedule.nextOrLatestRound(now);
-
-        return IntrinsicHeight(
-          child: Row(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Expanded(
-                child: _UpNextCard(
-                  badge: event != null ? 'F1 • ${event.round}' : 'F1 • ROUND 01',
-                  city: (event != null && event.city.isNotEmpty)
-                      ? event.city
-                      : 'Melbourne, AU',
-                  circuit: shortCircuit.isNotEmpty ? shortCircuit : 'Albert Park',
-                  time: event != null ? 'SUN • ${event.time}' : 'SUN • 11:00 WIB',
-                  countdown: next?.countdownLabel ?? 'RACE WEEK',
-                  accentColor: AppColors.f1Red,
-                  badgeBgColor: AppColors.f1RedContainer,
-                  badgeTextColor: AppColors.onF1RedContainer,
-                  countdownTextColor: AppColors.onF1Red,
-                  circuitInfo: CircuitCatalog.resolve(
-                    event != null
-                        ? '${event.name} ${event.circuit}'
-                        : 'Albert Park',
+        return _HomeHighlightBannerCarousel(
+          f1Summary: f1Summary,
+          motoSummary: 'Marc Márquez (459 PTS)',
+          onOpenRace: widget.onOpenRace,
+          onOpenStandings: widget.onOpenStandings,
+          onOpenHub: widget.onOpenHub ??
+              () {
+                Navigator.of(context).push(
+                  MaterialPageRoute(
+                    builder: (_) => SeriesHubScreen(
+                      onOpenRace: widget.onOpenRace,
+                      onOpenStandings: widget.onOpenStandings,
+                      onOpenProfile: widget.onOpenProfile,
+                    ),
                   ),
-                  onTap: widget.onOpenRace,
-                ),
-              ),
-              const SizedBox(width: 12),
-              Expanded(
-                child: _UpNextCard(
-                  badge: 'MOTOGP • ${motoRound.roundLabel}',
-                  city: motoRound.city,
-                  circuit: motoRound.circuitName,
-                  time: 'SUN • ${motoRound.raceTimeWib}',
-                  countdown: MotoGpSchedule.countdownLabel(motoRound, now),
-                  accentColor: AppColors.motoGpOrange,
-                  badgeBgColor: AppColors.motoGpOrangeContainer,
-                  badgeTextColor: AppColors.onMotoGpOrangeContainer,
-                  countdownTextColor: AppColors.onMotoGpOrange,
-                  circuitInfo: CircuitCatalog.resolve(
-                    motoRound.circuitName,
-                    circuitId: motoRound.circuitId,
-                  ),
-                  onTap: widget.onOpenRace,
-                ),
-              ),
-            ],
-          ),
+                );
+              },
+          onOpenProfile: widget.onOpenProfile,
         );
       },
     );
@@ -611,27 +555,12 @@ class _HomeScreenState extends State<HomeScreen> {
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
                       const PitWallLogo(iconSize: 24, fontSize: 19),
-                      Material(
-                        color: AppColors.surfaceElevated,
-                        shape: CircleBorder(
-                          side: BorderSide(
-                            color: AppColors.primary.withValues(alpha: 0.65),
-                            width: 1.5,
-                          ),
-                        ),
-                        clipBehavior: Clip.antiAlias,
-                        child: InkWell(
-                          onTap: widget.onOpenProfile,
-                          child: const SizedBox(
-                            width: 36,
-                            height: 36,
-                            child: Icon(
-                              Icons.person_rounded,
-                              color: AppColors.textPrimary,
-                              size: 20,
-                            ),
-                          ),
-                        ),
+                      UserAvatarBadge(
+                        size: 36,
+                        borderColor: _isF1Selected
+                            ? AppColors.f1Red
+                            : AppColors.motoGpOrange,
+                        onTap: widget.onOpenProfile,
                       ),
                     ],
                   ),
@@ -660,13 +589,6 @@ class _HomeScreenState extends State<HomeScreen> {
 
                         // 3. My Garage Quick Strip
                         _buildMyGarageQuickStrip(),
-
-                        const SizedBox(height: 16),
-
-                        // 3b. Follow Favorites Carousel (4-Slide PageView + Dot Indicator)
-                        _FollowFavoritesCarousel(
-                          onManageGarage: widget.onOpenProfile,
-                        ),
 
                         const SizedBox(height: 24),
 
@@ -721,6 +643,13 @@ class _HomeScreenState extends State<HomeScreen> {
                             fallbackStandings,
                           ),
 
+                        const SizedBox(height: 22),
+
+                        // 4b. Disarankan untuk Anda / Suggested for You (Selalu tampil permanen & offline-first)
+                        _FollowFavoritesCarousel(
+                          onManageGarage: widget.onOpenProfile,
+                        ),
+
                         const SizedBox(height: 24),
 
                         // 5. Section: PADDOCK NEWS
@@ -772,6 +701,18 @@ class _HomeScreenState extends State<HomeScreen> {
   }
 }
 
+class _CarouselDragBehavior extends MaterialScrollBehavior {
+  const _CarouselDragBehavior();
+
+  @override
+  Set<PointerDeviceKind> get dragDevices => const {
+        PointerDeviceKind.touch,
+        PointerDeviceKind.mouse,
+        PointerDeviceKind.trackpad,
+        PointerDeviceKind.stylus,
+      };
+}
+
 class _FollowFavoritesCarousel extends StatefulWidget {
   final VoidCallback? onManageGarage;
 
@@ -787,10 +728,10 @@ class _FollowFavoritesCarouselState extends State<_FollowFavoritesCarousel> {
   int _pageIndex = 0;
 
   static const _slideTitles = [
-    'Top F1 Teams',
-    'Top F1 Drivers',
-    'Top MotoGP Teams',
-    'Top MotoGP Riders',
+    'F1 Teams',
+    'F1 Drivers',
+    'MotoGP Teams',
+    'MotoGP Riders',
   ];
 
   static const _topF1Teams = [
@@ -827,6 +768,16 @@ class _FollowFavoritesCarouselState extends State<_FollowFavoritesCarousel> {
     super.dispose();
   }
 
+  void _goToPage(int target) {
+    final clamped = target.clamp(0, 3);
+    if (clamped == _pageIndex) return;
+    _pageController.animateToPage(
+      clamped,
+      duration: const Duration(milliseconds: 260),
+      curve: Curves.easeOutCubic,
+    );
+  }
+
   Future<void> _selectFavorite({
     required int slide,
     required String value,
@@ -849,12 +800,68 @@ class _FollowFavoritesCarouselState extends State<_FollowFavoritesCarousel> {
     );
   }
 
+  void _openTeamDetail(String teamName, {required bool isMotoGP}) {
+    final team = TeamCatalog.findTeam(teamName, isMotoGP: isMotoGP);
+    Navigator.of(context).push(
+      MaterialPageRoute(
+        builder: (_) => TeamDetailScreen(
+          entry: {
+            'pos': '01',
+            'name': (team?.name ?? teamName).toUpperCase(),
+            'subtitle': team?.riders2026.join(' · ') ?? '',
+            'pts': '—',
+            'gap': '2026 Grid',
+            'stats': team?.worldTitles ?? '',
+            'color': team != null
+                ? Color(team.colorValue)
+                : (isMotoGP ? AppColors.motoGpOrange : AppColors.f1Red),
+          },
+          isMotoGP: isMotoGP,
+        ),
+      ),
+    );
+  }
+
+  void _openDriverDetail(String driverName, {required bool isF1}) {
+    final profile = MotorsportProfiles.findDriver(driverName);
+    final team = TeamCatalog.allTeams.where((t) {
+      if (t.series != (isF1 ? 'f1' : 'motogp')) return false;
+      return t.riders2026.any(
+        (r) => r.toLowerCase() == driverName.toLowerCase(),
+      );
+    }).firstOrNull;
+
+    Navigator.of(context).push(
+      MaterialPageRoute(
+        builder: (_) => DriverDetailScreen(
+          entry: {
+            'pos': '—',
+            'code': profile?.code ?? '',
+            'name': (profile?.name ?? driverName).toUpperCase(),
+            'subtitle': team?.name ?? (isF1 ? 'Formula 1' : 'MotoGP'),
+            'pts': '—',
+            'gap': '2026 Grid',
+            'wins': 0,
+            'podiums': 0,
+            'color': team != null
+                ? Color(team.colorValue)
+                : (isF1 ? AppColors.f1Red : AppColors.motoGpOrange),
+            'isMotoGP': !isF1,
+            'series': isF1 ? 'f1' : 'motogp',
+          },
+        ),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     return ValueListenableBuilder<PitWallPreferences>(
       valueListenable: UserPreferencesService.instance.notifier,
       builder: (context, prefs, _) {
         final strings = AppStrings.of(prefs.language);
+        final activeAccent =
+            _pageIndex < 2 ? AppColors.f1Red : AppColors.motoGpOrange;
 
         return Container(
           padding: const EdgeInsets.fromLTRB(14, 14, 14, 12),
@@ -866,91 +873,137 @@ class _FollowFavoritesCarouselState extends State<_FollowFavoritesCarousel> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
+              // Header: Star Icon + Title + Active Slide Label + Mouse Nav Arrows
               Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
-                  Text(
-                    strings.recommendedForYou,
-                    style: AppTextStyles.labelSm(
-                      color: AppColors.textSecondary,
-                      fontWeight: FontWeight.w700,
-                    ).copyWith(letterSpacing: 0.7),
+                  Icon(
+                    Icons.auto_awesome_rounded,
+                    color: AppColors.metallicGold,
+                    size: 16,
                   ),
-                  Text(
-                    _slideTitles[_pageIndex],
-                    style: AppTextStyles.telemetrySm(
-                      color: _pageIndex < 2
-                          ? AppColors.f1Red
-                          : AppColors.motoGpOrange,
-                    ).copyWith(fontSize: 10.5, fontWeight: FontWeight.w600),
+                  const SizedBox(width: 7),
+                  Expanded(
+                    child: Text(
+                      strings.recommendedForYou,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: AppTextStyles.titleMd(
+                        color: AppColors.textPrimary,
+                      ),
+                    ),
+                  ),
+                  Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 8,
+                      vertical: 3,
+                    ),
+                    decoration: BoxDecoration(
+                      color: activeAccent.withValues(alpha: 0.16),
+                      borderRadius: BorderRadius.circular(999),
+                      border: Border.all(
+                        color: activeAccent.withValues(alpha: 0.45),
+                      ),
+                    ),
+                    child: Text(
+                      _slideTitles[_pageIndex],
+                      style: AppTextStyles.telemetrySm(
+                        color: AppColors.textPrimary,
+                      ).copyWith(fontSize: 9.5, fontWeight: FontWeight.w700),
+                    ),
+                  ),
+                  const SizedBox(width: 4),
+                  _MiniArrowBtn(
+                    icon: Icons.chevron_left_rounded,
+                    enabled: _pageIndex > 0,
+                    onTap: () => _goToPage(_pageIndex - 1),
+                  ),
+                  _MiniArrowBtn(
+                    icon: Icons.chevron_right_rounded,
+                    enabled: _pageIndex < 3,
+                    onTap: () => _goToPage(_pageIndex + 1),
                   ),
                 ],
               ),
-              const SizedBox(height: 10),
+              const SizedBox(height: 12),
+
+              // 4-Slide PageView (Mouse + Touch swipe supported)
               SizedBox(
-                height: 220,
-                child: PageView(
-                  controller: _pageController,
-                  onPageChanged: (i) => setState(() => _pageIndex = i),
-                  children: [
-                    _buildTeamSlide(
-                      items: _topF1Teams,
-                      isMotoGP: false,
-                      selectedValue: prefs.favoriteF1Team,
-                      slideIndex: 0,
-                    ),
-                    _buildDriverSlide(
-                      items: _topF1Drivers,
-                      isF1: true,
-                      selectedValue: prefs.favoriteF1Driver,
-                      slideIndex: 1,
-                    ),
-                    _buildTeamSlide(
-                      items: _topMotoTeams,
-                      isMotoGP: true,
-                      selectedValue: prefs.favoriteMotoTeam,
-                      slideIndex: 2,
-                    ),
-                    _buildDriverSlide(
-                      items: _topMotoRiders,
-                      isF1: false,
-                      selectedValue: prefs.favoriteMotoRider,
-                      slideIndex: 3,
-                    ),
-                  ],
+                height: 238,
+                child: ScrollConfiguration(
+                  behavior: const _CarouselDragBehavior(),
+                  child: PageView(
+                    controller: _pageController,
+                    onPageChanged: (i) => setState(() => _pageIndex = i),
+                    children: [
+                      _buildTeamSlide(
+                        items: _topF1Teams,
+                        isMotoGP: false,
+                        selectedValue: prefs.favoriteF1Team,
+                        slideIndex: 0,
+                      ),
+                      _buildDriverSlide(
+                        items: _topF1Drivers,
+                        isF1: true,
+                        selectedValue: prefs.favoriteF1Driver,
+                        slideIndex: 1,
+                      ),
+                      _buildTeamSlide(
+                        items: _topMotoTeams,
+                        isMotoGP: true,
+                        selectedValue: prefs.favoriteMotoTeam,
+                        slideIndex: 2,
+                      ),
+                      _buildDriverSlide(
+                        items: _topMotoRiders,
+                        isF1: false,
+                        selectedValue: prefs.favoriteMotoRider,
+                        slideIndex: 3,
+                      ),
+                    ],
+                  ),
                 ),
               ),
-              const SizedBox(height: 8),
+
+              const SizedBox(height: 10),
+
+              // Footer: Dot Indicator + Personalize My Garage link
               Row(
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
                   Row(
                     children: List.generate(4, (i) {
                       final active = i == _pageIndex;
-                      return AnimatedContainer(
-                        duration: const Duration(milliseconds: 180),
-                        margin: const EdgeInsets.only(right: 5),
-                        width: active ? 18 : 6,
-                        height: 6,
-                        decoration: BoxDecoration(
-                          color: active
-                              ? (i < 2
-                                  ? AppColors.f1Red
-                                  : AppColors.motoGpOrange)
-                              : AppColors.border,
-                          borderRadius: BorderRadius.circular(999),
+                      return GestureDetector(
+                        onTap: () => _goToPage(i),
+                        child: AnimatedContainer(
+                          duration: const Duration(milliseconds: 180),
+                          margin: const EdgeInsets.only(right: 5),
+                          width: active ? 20 : 6,
+                          height: 6,
+                          decoration: BoxDecoration(
+                            color: active
+                                ? (i < 2
+                                    ? AppColors.f1Red
+                                    : AppColors.motoGpOrange)
+                                : AppColors.border,
+                            borderRadius: BorderRadius.circular(999),
+                          ),
                         ),
                       );
                     }),
                   ),
-                  GestureDetector(
-                    onTap: widget.onManageGarage,
-                    child: Text(
-                      strings.manageInMyGarage,
-                      style: AppTextStyles.labelSm(
-                        color: AppColors.onPrimaryContainer,
-                        fontWeight: FontWeight.w600,
-                      ).copyWith(fontSize: 10.5),
+                  Flexible(
+                    child: GestureDetector(
+                      onTap: widget.onManageGarage,
+                      child: Text(
+                        strings.manageInMyGarage,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: AppTextStyles.labelSm(
+                          color: AppColors.onPrimaryContainer,
+                          fontWeight: FontWeight.w600,
+                        ).copyWith(fontSize: 10.5),
+                      ),
                     ),
                   ),
                 ],
@@ -982,7 +1035,9 @@ class _FollowFavoritesCarouselState extends State<_FollowFavoritesCarousel> {
           ),
           title: teamName,
           isSelected: isSelected,
-          onTap: () => _selectFavorite(slide: slideIndex, value: teamName),
+          onOpenDetail: () => _openTeamDetail(teamName, isMotoGP: isMotoGP),
+          onToggleFavorite: () =>
+              _selectFavorite(slide: slideIndex, value: teamName),
         );
       }).toList(),
     );
@@ -1015,9 +1070,39 @@ class _FollowFavoritesCarouselState extends State<_FollowFavoritesCarousel> {
               ? '$driverName • #${profile.number}'
               : driverName,
           isSelected: isSelected,
-          onTap: () => _selectFavorite(slide: slideIndex, value: driverName),
+          onOpenDetail: () => _openDriverDetail(driverName, isF1: isF1),
+          onToggleFavorite: () =>
+              _selectFavorite(slide: slideIndex, value: driverName),
         );
       }).toList(),
+    );
+  }
+}
+
+class _MiniArrowBtn extends StatelessWidget {
+  final IconData icon;
+  final bool enabled;
+  final VoidCallback onTap;
+
+  const _MiniArrowBtn({
+    required this.icon,
+    required this.enabled,
+    required this.onTap,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return InkWell(
+      onTap: enabled ? onTap : null,
+      borderRadius: BorderRadius.circular(999),
+      child: Padding(
+        padding: const EdgeInsets.all(2),
+        child: Icon(
+          icon,
+          size: 18,
+          color: enabled ? AppColors.textPrimary : AppColors.border,
+        ),
+      ),
     );
   }
 }
@@ -1026,13 +1111,15 @@ class _FavoritePillRow extends StatelessWidget {
   final Widget leading;
   final String title;
   final bool isSelected;
-  final VoidCallback onTap;
+  final VoidCallback onOpenDetail;
+  final VoidCallback onToggleFavorite;
 
   const _FavoritePillRow({
     required this.leading,
     required this.title,
     required this.isSelected,
-    required this.onTap,
+    required this.onOpenDetail,
+    required this.onToggleFavorite,
   });
 
   @override
@@ -1051,7 +1138,7 @@ class _FavoritePillRow extends StatelessWidget {
         ),
       ),
       child: InkWell(
-        onTap: onTap,
+        onTap: onOpenDetail,
         child: Padding(
           padding: const EdgeInsets.fromLTRB(8, 7, 10, 7),
           child: Row(
@@ -1069,22 +1156,26 @@ class _FavoritePillRow extends StatelessWidget {
                 ),
               ),
               const SizedBox(width: 8),
-              Container(
-                width: 26,
-                height: 26,
-                decoration: BoxDecoration(
-                  shape: BoxShape.circle,
-                  color: isSelected
-                      ? AppColors.success
-                      : AppColors.surfaceElevated,
-                  border: Border.all(
-                    color: isSelected ? AppColors.success : AppColors.border,
+              InkWell(
+                onTap: onToggleFavorite,
+                borderRadius: BorderRadius.circular(999),
+                child: Container(
+                  width: 28,
+                  height: 28,
+                  decoration: BoxDecoration(
+                    shape: BoxShape.circle,
+                    color: isSelected
+                        ? AppColors.success
+                        : AppColors.surfaceElevated,
+                    border: Border.all(
+                      color: isSelected ? AppColors.success : AppColors.border,
+                    ),
                   ),
-                ),
-                child: Icon(
-                  isSelected ? Icons.check_rounded : Icons.add_rounded,
-                  size: 16,
-                  color: Colors.white,
+                  child: Icon(
+                    isSelected ? Icons.check_rounded : Icons.add_rounded,
+                    size: 16,
+                    color: Colors.white,
+                  ),
                 ),
               ),
             ],
@@ -1095,217 +1186,1308 @@ class _FavoritePillRow extends StatelessWidget {
   }
 }
 
-class _OffSeasonRecapHeroCard extends StatelessWidget {
+class _HomeHighlightBannerCarousel extends StatefulWidget {
   final String f1Summary;
   final String motoSummary;
-  final VoidCallback? onOpenArchive;
+  final VoidCallback? onOpenRace;
   final VoidCallback? onOpenStandings;
+  final VoidCallback? onOpenHub;
+  final VoidCallback? onOpenProfile;
 
-  const _OffSeasonRecapHeroCard({
+  const _HomeHighlightBannerCarousel({
     required this.f1Summary,
     required this.motoSummary,
-    this.onOpenArchive,
+    this.onOpenRace,
     this.onOpenStandings,
+    this.onOpenHub,
+    this.onOpenProfile,
+  });
+
+  @override
+  State<_HomeHighlightBannerCarousel> createState() =>
+      _HomeHighlightBannerCarouselState();
+}
+
+class _HomeHighlightBannerCarouselState
+    extends State<_HomeHighlightBannerCarousel>
+    with SingleTickerProviderStateMixin {
+  static const int _slideCount = 5;
+  static const Duration _autoSlideDuration = Duration(seconds: 5);
+
+  late final PageController _pageController;
+  late final AnimationController _progressController;
+  int _currentIndex = 0;
+  bool _isUserInteracting = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _pageController = PageController();
+    _progressController = AnimationController(
+      vsync: this,
+      duration: _autoSlideDuration,
+    )..addStatusListener((status) {
+        if (status == AnimationStatus.completed &&
+            mounted &&
+            !_isUserInteracting) {
+          final next = (_currentIndex + 1) % _slideCount;
+          _pageController.animateToPage(
+            next,
+            duration: const Duration(milliseconds: 420),
+            curve: Curves.easeOutCubic,
+          );
+        }
+      });
+    _progressController.forward();
+  }
+
+  @override
+  void dispose() {
+    _progressController.dispose();
+    _pageController.dispose();
+    super.dispose();
+  }
+
+  void _pauseAutoSlide() {
+    _isUserInteracting = true;
+    _progressController.stop();
+  }
+
+  void _resumeAutoSlide() {
+    if (!mounted) return;
+    _isUserInteracting = false;
+    if (_progressController.value >= 1.0) {
+      _progressController.forward(from: 0.0);
+    } else {
+      _progressController.forward();
+    }
+  }
+
+  void _onPageChanged(int index) {
+    setState(() => _currentIndex = index);
+    _progressController.value = 0.0;
+    if (!_isUserInteracting) {
+      _progressController.forward(from: 0.0);
+    }
+  }
+
+  void _jumpToSlide(int index) {
+    if (index == _currentIndex) return;
+    _pageController.animateToPage(
+      index,
+      duration: const Duration(milliseconds: 320),
+      curve: Curves.easeOutCubic,
+    );
+  }
+
+  Color _accentForSlide(int index) {
+    switch (index) {
+      case 0:
+        return AppColors.f1Red;
+      case 1:
+        return AppColors.f1Red;
+      case 2:
+        return AppColors.motoGpOrange;
+      case 3:
+        return AppColors.metallicGold;
+      default:
+        return AppColors.f1Red;
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return ValueListenableBuilder<PitWallPreferences>(
+      valueListenable: UserPreferencesService.instance.notifier,
+      builder: (context, prefs, _) {
+        final strings = AppStrings.of(prefs.language);
+        final activeAccent = _accentForSlide(_currentIndex);
+
+        return Listener(
+          onPointerDown: (_) => _pauseAutoSlide(),
+          onPointerUp: (_) => _resumeAutoSlide(),
+          onPointerCancel: (_) => _resumeAutoSlide(),
+          child: Container(
+            height: 186,
+            decoration: BoxDecoration(
+              color: AppColors.surface,
+              borderRadius: BorderRadius.circular(20),
+              border: Border.all(
+                color: Colors.white.withValues(alpha: 0.14),
+                width: 1.1,
+              ),
+              boxShadow: [
+                BoxShadow(
+                  color: Colors.black.withValues(alpha: 0.34),
+                  blurRadius: 18,
+                  offset: const Offset(0, 8),
+                ),
+                BoxShadow(
+                  color: activeAccent.withValues(alpha: 0.10),
+                  blurRadius: 20,
+                  spreadRadius: -4,
+                  offset: const Offset(0, 4),
+                ),
+              ],
+            ),
+            child: ClipRRect(
+              borderRadius: BorderRadius.circular(19),
+              child: Stack(
+                children: [
+                  // 5-Slide Swipeable PageView (Touch + Mouse Drag)
+                  Positioned.fill(
+                    child: ScrollConfiguration(
+                      behavior: const _CarouselDragBehavior(),
+                      child: PageView.builder(
+                        controller: _pageController,
+                        itemCount: _slideCount,
+                        onPageChanged: _onPageChanged,
+                        itemBuilder: (context, index) {
+                          switch (index) {
+                            case 0:
+                              return _buildSlide1Recap(strings);
+                            case 1:
+                              return _buildSlide2RaceCenter(strings);
+                            case 2:
+                              return _buildSlide3SeriesHub(strings);
+                            case 3:
+                              return _buildSlide4MyGarage(strings, prefs);
+                            default:
+                              return _buildSlide5FastFacts(strings);
+                          }
+                        },
+                      ),
+                    ),
+                  ),
+
+                  // Soft Top Edge Highlight Rim
+                  Positioned(
+                    top: 3,
+                    left: 0,
+                    right: 0,
+                    child: IgnorePointer(
+                      child: Container(
+                        height: 1,
+                        decoration: BoxDecoration(
+                          gradient: LinearGradient(
+                            colors: [
+                              Colors.white.withValues(alpha: 0.04),
+                              Colors.white.withValues(alpha: 0.22),
+                              Colors.white.withValues(alpha: 0.04),
+                            ],
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+
+                  // Thin Animated Progress Bar at Top Edge
+                  Positioned(
+                    top: 0,
+                    left: 0,
+                    right: 0,
+                    child: Container(
+                      height: 3,
+                      color: Colors.white.withValues(alpha: 0.10),
+                      child: AnimatedBuilder(
+                        animation: _progressController,
+                        builder: (context, _) {
+                          return FractionallySizedBox(
+                            alignment: Alignment.centerLeft,
+                            widthFactor:
+                                _progressController.value.clamp(0.0, 1.0),
+                            child: Container(
+                              decoration: BoxDecoration(
+                                gradient: LinearGradient(
+                                  colors: [
+                                    activeAccent,
+                                    AppColors.motoGpOrange,
+                                  ],
+                                ),
+                              ),
+                            ),
+                          );
+                        },
+                      ),
+                    ),
+                  ),
+
+                  // Bottom-Center Dot Indicators
+                  Positioned(
+                    left: 0,
+                    right: 0,
+                    bottom: 8,
+                    child: Row(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: List.generate(_slideCount, (i) {
+                        final active = i == _currentIndex;
+                        return GestureDetector(
+                          onTap: () => _jumpToSlide(i),
+                          behavior: HitTestBehavior.opaque,
+                          child: Padding(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 3,
+                              vertical: 2,
+                            ),
+                            child: AnimatedContainer(
+                              duration: const Duration(milliseconds: 220),
+                              width: active ? 18 : 5,
+                              height: 5,
+                              decoration: BoxDecoration(
+                                color: active
+                                    ? activeAccent
+                                    : Colors.white.withValues(alpha: 0.34),
+                                borderRadius: BorderRadius.circular(999),
+                              ),
+                            ),
+                          ),
+                        );
+                      }),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        );
+      },
+    );
+  }
+
+  /// Slide 1: 2026 Season Recap (Champion Duo Portraits + Team Badges on right)
+  Widget _buildSlide1Recap(AppStrings strings) {
+    final antonelliProfile =
+        MotorsportProfiles.findDriver('Andrea Kimi Antonelli') ??
+            MotorsportProfiles.findDriver('Kimi Antonelli');
+    final marquezProfile = MotorsportProfiles.findDriver('Marc Márquez');
+
+    return _BannerDecoratedSurface(
+      gradientColors: [
+        AppColors.f1Red.withValues(alpha: 0.24),
+        AppColors.surface,
+        AppColors.motoGpOrange.withValues(alpha: 0.22),
+      ],
+      spotlightColor: AppColors.metallicGold,
+      stripeColor: AppColors.f1Red,
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(14, 13, 12, 24),
+        child: Row(
+          children: [
+            // Left ~58%: Recap text + 2 compact CTA buttons
+            Expanded(
+              flex: 58,
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  _BannerPillBadge(
+                    text: strings.bannerRecapBadge,
+                    textColor: AppColors.metallicGold,
+                  ),
+                  const SizedBox(height: 5),
+                  Text(
+                    strings.seeYouIn2027,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: GoogleFonts.rajdhani(
+                      color: AppColors.textPrimary,
+                      fontSize: 21,
+                      fontWeight: FontWeight.w700,
+                      letterSpacing: 0.6,
+                      height: 1.0,
+                    ),
+                  ),
+                  const SizedBox(height: 7),
+                  _CompactRecapRow(
+                    badge: 'F1',
+                    badgeColor: AppColors.f1Red,
+                    summary: widget.f1Summary,
+                  ),
+                  const SizedBox(height: 4),
+                  _CompactRecapRow(
+                    badge: 'MGP',
+                    badgeColor: AppColors.motoGpOrange,
+                    summary: widget.motoSummary,
+                  ),
+                  const Spacer(),
+                  Row(
+                    children: [
+                      Flexible(
+                        child: _CompactBannerButton(
+                          label: strings.bannerFinalStandingsBtn,
+                          icon: Icons.emoji_events_rounded,
+                          filled: true,
+                          accentColor: AppColors.f1Red,
+                          onTap: widget.onOpenStandings,
+                        ),
+                      ),
+                      const SizedBox(width: 6),
+                      Flexible(
+                        child: _CompactBannerButton(
+                          label: strings.bannerArchiveBtn,
+                          icon: Icons.history_rounded,
+                          filled: false,
+                          accentColor: AppColors.textPrimary,
+                          onTap: widget.onOpenRace,
+                        ),
+                      ),
+                    ],
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(width: 8),
+            // Right ~42%: Sharp Overlapping Champion Portraits + Local Team Badges
+            Expanded(
+              flex: 42,
+              child: Column(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  SizedBox(
+                    width: 126,
+                    height: 98,
+                    child: Stack(
+                      clipBehavior: Clip.none,
+                      alignment: Alignment.center,
+                      children: [
+                        // Golden aura halo behind champion portraits
+                        Container(
+                          width: 96,
+                          height: 96,
+                          decoration: BoxDecoration(
+                            shape: BoxShape.circle,
+                            gradient: RadialGradient(
+                              colors: [
+                                AppColors.metallicGold.withValues(alpha: 0.34),
+                                Colors.transparent,
+                              ],
+                            ),
+                          ),
+                        ),
+                        // Left Champion: Andrea Kimi Antonelli (F1 + Mercedes)
+                        Positioned(
+                          left: 2,
+                          top: 4,
+                          child: Stack(
+                            clipBehavior: Clip.none,
+                            children: [
+                              Container(
+                                padding: const EdgeInsets.all(2.5),
+                                decoration: BoxDecoration(
+                                  shape: BoxShape.circle,
+                                  color: AppColors.surface,
+                                  border: Border.all(
+                                    color: AppColors.f1Red,
+                                    width: 2.2,
+                                  ),
+                                  boxShadow: [
+                                    BoxShadow(
+                                      color: AppColors.f1Red
+                                          .withValues(alpha: 0.35),
+                                      blurRadius: 10,
+                                    ),
+                                  ],
+                                ),
+                                child: DriverPortrait(
+                                  name: 'Andrea Kimi Antonelli',
+                                  code: antonelliProfile?.code ?? 'ANT',
+                                  number: antonelliProfile?.number ?? '12',
+                                  wikiTitle: antonelliProfile?.wikiTitle ??
+                                      'Andrea_Kimi_Antonelli',
+                                  isF1: true,
+                                  accentColor: AppColors.f1Red,
+                                  size: 62,
+                                ),
+                              ),
+                              const Positioned(
+                                left: -3,
+                                bottom: -3,
+                                child: TeamLogoBadge(
+                                  teamName: 'Mercedes-AMG PETRONAS',
+                                  isMotoGP: false,
+                                  size: 22,
+                                  borderRadius: 7,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                        // Right Champion: Marc Márquez (MotoGP + Ducati)
+                        Positioned(
+                          right: 2,
+                          bottom: 2,
+                          child: Stack(
+                            clipBehavior: Clip.none,
+                            children: [
+                              Container(
+                                padding: const EdgeInsets.all(2.5),
+                                decoration: BoxDecoration(
+                                  shape: BoxShape.circle,
+                                  color: AppColors.surface,
+                                  border: Border.all(
+                                    color: AppColors.motoGpOrange,
+                                    width: 2.2,
+                                  ),
+                                  boxShadow: [
+                                    BoxShadow(
+                                      color: AppColors.motoGpOrange
+                                          .withValues(alpha: 0.35),
+                                      blurRadius: 10,
+                                    ),
+                                  ],
+                                ),
+                                child: DriverPortrait(
+                                  name: 'Marc Márquez',
+                                  code: marquezProfile?.code ?? 'MM93',
+                                  number: marquezProfile?.number ?? '93',
+                                  wikiTitle: marquezProfile?.wikiTitle ??
+                                      'Marc_Márquez',
+                                  isF1: false,
+                                  accentColor: AppColors.motoGpOrange,
+                                  size: 64,
+                                ),
+                              ),
+                              const Positioned(
+                                right: -3,
+                                bottom: -3,
+                                child: TeamLogoBadge(
+                                  teamName: 'Ducati Lenovo Team',
+                                  isMotoGP: true,
+                                  size: 22,
+                                  borderRadius: 7,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(height: 6),
+                  Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 8,
+                      vertical: 2.5,
+                    ),
+                    decoration: BoxDecoration(
+                      color: AppColors.metallicGold.withValues(alpha: 0.18),
+                      borderRadius: BorderRadius.circular(999),
+                      border: Border.all(
+                        color: AppColors.metallicGold.withValues(alpha: 0.6),
+                      ),
+                    ),
+                    child: Text(
+                      '2026 CHAMPIONS',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: AppTextStyles.telemetrySm(
+                        color: AppColors.metallicGold,
+                      ).copyWith(
+                        fontSize: 8.2,
+                        fontWeight: FontWeight.w700,
+                        letterSpacing: 0.5,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  /// Slide 2: Live Race Center & Track Incidents (Tilted CircuitVisual + 2 Chips)
+  Widget _buildSlide2RaceCenter(AppStrings strings) {
+    final circuit =
+        CircuitCatalog.byId['suzuka'] ?? CircuitCatalog.defaultCircuit;
+    return _HighlightSlideFrame(
+      gradientColors: [
+        AppColors.f1Red.withValues(alpha: 0.24),
+        AppColors.surface,
+        const Color(0xFF132445),
+      ],
+      spotlightColor: AppColors.f1Red,
+      stripeColor: AppColors.f1Red,
+      badgeText: 'RACE CENTER • TELEMETRY',
+      badgeColor: AppColors.f1Red,
+      title: strings.bannerRaceTitle,
+      subtitle: strings.bannerRaceSubtitle,
+      ctaLabel: strings.bannerRaceCta,
+      ctaColor: AppColors.f1Red,
+      onTap: widget.onOpenRace,
+      rightVisual: Column(
+        mainAxisAlignment: MainAxisAlignment.center,
+        children: [
+          Transform.rotate(
+            angle: -0.07, // ~ -4 degrees
+            child: Container(
+              width: 118,
+              padding: const EdgeInsets.all(4),
+              decoration: BoxDecoration(
+                color: AppColors.surfaceElevated,
+                borderRadius: BorderRadius.circular(15),
+                border: Border.all(
+                  color: Colors.white.withValues(alpha: 0.22),
+                ),
+                boxShadow: [
+                  BoxShadow(
+                    color: Colors.black.withValues(alpha: 0.38),
+                    blurRadius: 12,
+                    offset: const Offset(0, 6),
+                  ),
+                ],
+              ),
+              child: CircuitVisual(
+                circuit: circuit,
+                accentColor: AppColors.f1Red,
+                height: 76,
+                borderRadius: 11,
+              ),
+            ),
+          ),
+          const SizedBox(height: 8),
+          Wrap(
+            spacing: 4,
+            runSpacing: 4,
+            alignment: WrapAlignment.center,
+            children: [
+              _MiniTelemetryChip(
+                label: 'SAFETY CAR',
+                color: AppColors.metallicGold,
+              ),
+              const _MiniTelemetryChip(
+                label: 'FASTEST LAP',
+                color: Color(0xFFA855F7),
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+
+  /// Slide 3: Explore Series Hub (Tilted Dark Glass Capsule with 6 Local Team Logos)
+  Widget _buildSlide3SeriesHub(AppStrings strings) {
+    return _HighlightSlideFrame(
+      gradientColors: [
+        AppColors.motoGpOrange.withValues(alpha: 0.22),
+        AppColors.surface,
+        const Color(0xFF102242),
+      ],
+      spotlightColor: AppColors.motoGpOrange,
+      stripeColor: AppColors.motoGpOrange,
+      badgeText: 'SERIES HUB • 2026',
+      badgeColor: AppColors.motoGpOrange,
+      title: strings.bannerHubTitle,
+      subtitle: strings.bannerHubSubtitle,
+      ctaLabel: strings.bannerHubCta,
+      ctaColor: AppColors.motoGpOrange,
+      onTap: widget.onOpenHub,
+      rightVisual: Transform.rotate(
+        angle: 0.055,
+        child: Container(
+          width: 122,
+          padding: const EdgeInsets.all(8),
+          decoration: BoxDecoration(
+            color: AppColors.surfaceLow.withValues(alpha: 0.90),
+            borderRadius: BorderRadius.circular(18),
+            border: Border.all(
+              color: Colors.white.withValues(alpha: 0.16),
+            ),
+            boxShadow: [
+              BoxShadow(
+                color: Colors.black.withValues(alpha: 0.36),
+                blurRadius: 14,
+                offset: const Offset(0, 6),
+              ),
+            ],
+          ),
+          child: const Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  TeamLogoBadge(
+                    teamName: 'McLaren Formula 1 Team',
+                    isMotoGP: false,
+                    size: 32,
+                    borderRadius: 8,
+                  ),
+                  TeamLogoBadge(
+                    teamName: 'Scuderia Ferrari HP',
+                    isMotoGP: false,
+                    size: 32,
+                    borderRadius: 8,
+                  ),
+                  TeamLogoBadge(
+                    teamName: 'Oracle Red Bull Racing',
+                    isMotoGP: false,
+                    size: 32,
+                    borderRadius: 8,
+                  ),
+                ],
+              ),
+              SizedBox(height: 6),
+              Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  TeamLogoBadge(
+                    teamName: 'Ducati Lenovo Team',
+                    isMotoGP: true,
+                    size: 32,
+                    borderRadius: 8,
+                  ),
+                  TeamLogoBadge(
+                    teamName: 'Aprilia Racing',
+                    isMotoGP: true,
+                    size: 32,
+                    borderRadius: 8,
+                  ),
+                  TeamLogoBadge(
+                    teamName: 'Red Bull KTM Factory Racing',
+                    isMotoGP: true,
+                    size: 32,
+                    borderRadius: 8,
+                  ),
+                ],
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  /// Slide 4: Personalize My Garage (Glassmorphism Paddock Pass Preview Card)
+  Widget _buildSlide4MyGarage(AppStrings strings, PitWallPreferences prefs) {
+    final f1Profile = MotorsportProfiles.findDriver(prefs.favoriteF1Driver);
+    final motoProfile = MotorsportProfiles.findDriver(prefs.favoriteMotoRider);
+
+    return _HighlightSlideFrame(
+      gradientColors: [
+        AppColors.metallicGold.withValues(alpha: 0.18),
+        AppColors.surface,
+        AppColors.f1Red.withValues(alpha: 0.16),
+      ],
+      spotlightColor: AppColors.metallicGold,
+      stripeColor: AppColors.metallicGold,
+      badgeText: 'MY GARAGE • PROFILE',
+      badgeColor: AppColors.metallicGold,
+      title: strings.bannerGarageTitle,
+      subtitle: strings.bannerGarageSubtitle,
+      ctaLabel: strings.bannerGarageCta,
+      ctaColor: AppColors.metallicGold,
+      ctaTextColor: const Color(0xFF0A0F1C),
+      onTap: widget.onOpenProfile,
+      rightVisual: Transform.rotate(
+        angle: -0.035,
+        child: Container(
+          width: 124,
+          decoration: BoxDecoration(
+            color: AppColors.surfaceLow.withValues(alpha: 0.88),
+            borderRadius: BorderRadius.circular(15),
+            border: Border.all(
+              color: Colors.white.withValues(alpha: 0.18),
+            ),
+            boxShadow: [
+              BoxShadow(
+                color: Colors.black.withValues(alpha: 0.38),
+                blurRadius: 14,
+                offset: const Offset(0, 6),
+              ),
+            ],
+          ),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              // Top Paddock Pass Strip
+              Container(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 8,
+                  vertical: 4,
+                ),
+                decoration: BoxDecoration(
+                  borderRadius: const BorderRadius.vertical(
+                    top: Radius.circular(14),
+                  ),
+                  gradient: LinearGradient(
+                    colors: [
+                      AppColors.f1Red.withValues(alpha: 0.85),
+                      AppColors.motoGpOrange.withValues(alpha: 0.85),
+                    ],
+                  ),
+                ),
+                child: Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    Text(
+                      'PADDOCK PASS',
+                      style: AppTextStyles.telemetrySm(
+                        color: Colors.white,
+                      ).copyWith(
+                        fontSize: 7.5,
+                        fontWeight: FontWeight.w700,
+                        letterSpacing: 0.5,
+                      ),
+                    ),
+                    const Icon(
+                      Icons.verified_rounded,
+                      size: 10,
+                      color: Colors.white,
+                    ),
+                  ],
+                ),
+              ),
+              Padding(
+                padding: const EdgeInsets.fromLTRB(8, 7, 8, 8),
+                child: Column(
+                  children: [
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        Container(
+                          padding: const EdgeInsets.all(1.5),
+                          decoration: BoxDecoration(
+                            shape: BoxShape.circle,
+                            border: Border.all(
+                              color: AppColors.f1Red,
+                              width: 1.5,
+                            ),
+                          ),
+                          child: DriverPortrait(
+                            name: prefs.favoriteF1Driver,
+                            code: f1Profile?.code,
+                            number: f1Profile?.number,
+                            wikiTitle: f1Profile?.wikiTitle,
+                            isF1: true,
+                            accentColor: AppColors.f1Red,
+                            size: 36,
+                          ),
+                        ),
+                        const SizedBox(width: 6),
+                        Container(
+                          padding: const EdgeInsets.all(1.5),
+                          decoration: BoxDecoration(
+                            shape: BoxShape.circle,
+                            border: Border.all(
+                              color: AppColors.motoGpOrange,
+                              width: 1.5,
+                            ),
+                          ),
+                          child: DriverPortrait(
+                            name: prefs.favoriteMotoRider,
+                            code: motoProfile?.code,
+                            number: motoProfile?.number,
+                            wikiTitle: motoProfile?.wikiTitle,
+                            isF1: false,
+                            accentColor: AppColors.motoGpOrange,
+                            size: 36,
+                          ),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 6),
+                    Text(
+                      prefs.favoriteF1Driver.split(' ').last,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: AppTextStyles.titleSm(
+                        color: AppColors.textPrimary,
+                      ).copyWith(fontSize: 10.5, height: 1.1),
+                    ),
+                    const SizedBox(height: 5),
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        _MiniTelemetryChip(
+                          label: 'F1',
+                          color: AppColors.f1Red,
+                        ),
+                        const SizedBox(width: 4),
+                        _MiniTelemetryChip(
+                          label: 'MOTOGP',
+                          color: AppColors.motoGpOrange,
+                        ),
+                      ],
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  /// Slide 5: PitWall Fast Facts (Large pitwall_icon.png with Neon Red-Orange Glow)
+  Widget _buildSlide5FastFacts(AppStrings strings) {
+    return _HighlightSlideFrame(
+      gradientColors: [
+        const Color(0xFF0A1429),
+        AppColors.f1Red.withValues(alpha: 0.20),
+        AppColors.motoGpOrange.withValues(alpha: 0.20),
+      ],
+      spotlightColor: AppColors.f1Red,
+      stripeColor: AppColors.motoGpOrange,
+      badgeText: strings.bannerFactsBadge,
+      badgeColor: AppColors.f1Red,
+      title: strings.bannerFactsTitle,
+      subtitle: strings.bannerFactsSubtitle,
+      ctaLabel: strings.bannerFactsCta,
+      ctaColor: AppColors.f1Red,
+      onTap: widget.onOpenStandings,
+      rightVisual: Container(
+        width: 108,
+        height: 108,
+        padding: const EdgeInsets.all(4),
+        decoration: BoxDecoration(
+          borderRadius: BorderRadius.circular(24),
+          gradient: const LinearGradient(
+            begin: Alignment.topLeft,
+            end: Alignment.bottomRight,
+            colors: [AppColors.f1Red, AppColors.motoGpOrange],
+          ),
+          boxShadow: [
+            BoxShadow(
+              color: AppColors.f1Red.withValues(alpha: 0.45),
+              blurRadius: 22,
+              spreadRadius: 1,
+              offset: const Offset(-4, 0),
+            ),
+            BoxShadow(
+              color: AppColors.motoGpOrange.withValues(alpha: 0.40),
+              blurRadius: 22,
+              spreadRadius: 1,
+              offset: const Offset(4, 2),
+            ),
+          ],
+        ),
+        child: ClipRRect(
+          borderRadius: BorderRadius.circular(20),
+          child: Image.asset(
+            'assets/branding/pitwall_icon.png',
+            fit: BoxFit.cover,
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Lapisan latar belakang anti-polos untuk setiap slide banner:
+/// gradien dasar + radial spotlight di sisi kanan + pola racing stripes & checkered flag tipis.
+class _BannerDecoratedSurface extends StatelessWidget {
+  final List<Color> gradientColors;
+  final Color spotlightColor;
+  final Color stripeColor;
+  final Widget child;
+
+  const _BannerDecoratedSurface({
+    required this.gradientColors,
+    required this.spotlightColor,
+    required this.stripeColor,
+    required this.child,
   });
 
   @override
   Widget build(BuildContext context) {
     return Container(
       decoration: BoxDecoration(
-        color: AppColors.surface,
-        borderRadius: BorderRadius.circular(20),
-        border: Border.all(color: AppColors.border),
         gradient: LinearGradient(
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
-          colors: [
-            AppColors.f1Red.withValues(alpha: 0.16),
-            AppColors.surface,
-            AppColors.motoGpOrange.withValues(alpha: 0.14),
-          ],
+          colors: gradientColors,
         ),
       ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
+      child: Stack(
         children: [
-          // Top Dual-Series Accent Strip
-          ClipRRect(
-            borderRadius: const BorderRadius.vertical(top: Radius.circular(19)),
-            child: Container(
-              height: 4,
-              decoration: const BoxDecoration(
-                gradient: LinearGradient(
-                  colors: [AppColors.f1Red, AppColors.motoGpOrange],
+          // Radial spotlight glow behind right-side visual
+          Positioned.fill(
+            child: IgnorePointer(
+              child: DecoratedBox(
+                decoration: BoxDecoration(
+                  gradient: RadialGradient(
+                    center: const Alignment(0.76, 0.02),
+                    radius: 0.72,
+                    colors: [
+                      spotlightColor.withValues(alpha: 0.24),
+                      spotlightColor.withValues(alpha: 0.05),
+                      Colors.transparent,
+                    ],
+                  ),
                 ),
               ),
             ),
           ),
-          Padding(
-            padding: const EdgeInsets.fromLTRB(16, 14, 16, 16),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Container(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 10,
-                    vertical: 3,
-                  ),
-                  decoration: BoxDecoration(
-                    color: AppColors.surfaceElevated,
-                    borderRadius: BorderRadius.circular(999),
-                    border: Border.all(color: AppColors.border),
-                  ),
-                  child: Text(
-                    '2026 SEASON RECAP • OFF-SEASON',
-                    style: AppTextStyles.labelSm(
-                      color: AppColors.metallicGold,
-                      fontWeight: FontWeight.w700,
-                    ).copyWith(fontSize: 9.5, letterSpacing: 0.7),
-                  ),
-                ),
-                const SizedBox(height: 10),
-                Text(
-                  'SEE YOU IN 2027',
-                  style: GoogleFonts.rajdhani(
-                    color: AppColors.textPrimary,
-                    fontSize: 28,
-                    fontWeight: FontWeight.w700,
-                    letterSpacing: 0.8,
-                    height: 1.0,
-                  ),
-                ),
-                const SizedBox(height: 12),
-                // 2 Mini Leader Rows (F1 & MotoGP)
-                _RecapLeaderRow(
-                  seriesBadge: 'F1',
-                  badgeColor: AppColors.f1Red,
-                  summary: f1Summary,
-                ),
-                const SizedBox(height: 6),
-                _RecapLeaderRow(
-                  seriesBadge: 'MGP',
-                  badgeColor: AppColors.motoGpOrange,
-                  summary: motoSummary,
-                ),
-                const SizedBox(height: 14),
-                // 2 Clear Action Buttons
-                Row(
-                  children: [
-                    Expanded(
-                      child: SizedBox(
-                        height: 40,
-                        child: OutlinedButton.icon(
-                          onPressed: onOpenArchive,
-                          icon: const Icon(Icons.history_rounded, size: 16),
-                          label: Text(
-                            '2026 Archive',
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: AppTextStyles.labelMd(
-                              color: AppColors.textPrimary,
-                              fontWeight: FontWeight.w600,
-                            ),
-                          ),
-                          style: OutlinedButton.styleFrom(
-                            backgroundColor: AppColors.surfaceLow,
-                            foregroundColor: AppColors.textPrimary,
-                            side: const BorderSide(color: AppColors.border),
-                            shape: RoundedRectangleBorder(
-                              borderRadius: BorderRadius.circular(999),
-                            ),
-                          ),
-                        ),
-                      ),
-                    ),
-                    const SizedBox(width: 10),
-                    Expanded(
-                      child: SizedBox(
-                        height: 40,
-                        child: ElevatedButton.icon(
-                          onPressed: onOpenStandings,
-                          icon: const Icon(Icons.emoji_events_rounded, size: 16),
-                          label: Text(
-                            'Final Standings',
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: AppTextStyles.labelMd(
-                              color: Colors.white,
-                              fontWeight: FontWeight.w700,
-                            ),
-                          ),
-                          style: ElevatedButton.styleFrom(
-                            backgroundColor: AppColors.f1Red,
-                            foregroundColor: Colors.white,
-                            elevation: 0,
-                            shape: RoundedRectangleBorder(
-                              borderRadius: BorderRadius.circular(999),
-                            ),
-                          ),
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
-              ],
+          // CustomPainter: diagonal racing stripes + tilted checkered flag texture
+          Positioned.fill(
+            child: IgnorePointer(
+              child: CustomPaint(
+                painter: _BannerBackdropPainter(accentColor: stripeColor),
+              ),
             ),
           ),
+          child,
         ],
       ),
     );
   }
 }
 
-class _RecapLeaderRow extends StatelessWidget {
-  final String seriesBadge;
+class _BannerBackdropPainter extends CustomPainter {
+  final Color accentColor;
+
+  const _BannerBackdropPainter({required this.accentColor});
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    // 1. Diagonal racing stripes / speed lines
+    final stripeBandPaint = Paint()
+      ..color = Colors.white.withValues(alpha: 0.035)
+      ..style = PaintingStyle.fill;
+
+    final bandPath = Path()
+      ..moveTo(size.width * 0.42, 0)
+      ..lineTo(size.width * 0.56, 0)
+      ..lineTo(size.width * 0.40, size.height)
+      ..lineTo(size.width * 0.26, size.height)
+      ..close();
+    canvas.drawPath(bandPath, stripeBandPaint);
+
+    final speedLinePaint = Paint()
+      ..color = accentColor.withValues(alpha: 0.14)
+      ..strokeWidth = 1.2
+      ..style = PaintingStyle.stroke;
+
+    for (int i = 0; i < 3; i++) {
+      final dx = size.width * (0.48 + i * 0.035);
+      canvas.drawLine(
+        Offset(dx, 0),
+        Offset(dx - size.height * 0.45, size.height),
+        speedLinePaint,
+      );
+    }
+
+    // 2. Subtle tilted checkered flag pattern at top-right corner
+    canvas.save();
+    canvas.translate(size.width - 78, -6);
+    canvas.rotate(0.18);
+    const cell = 11.0;
+    const cols = 7;
+    const rows = 5;
+    for (int r = 0; r < rows; r++) {
+      for (int c = 0; c < cols; c++) {
+        if ((r + c).isEven) {
+          final fade = (1.0 - (r / rows)) * 0.085;
+          final checkPaint = Paint()
+            ..color = Colors.white.withValues(alpha: fade.clamp(0.02, 0.09));
+          canvas.drawRect(
+            Rect.fromLTWH(c * cell, r * cell, cell, cell),
+            checkPaint,
+          );
+        }
+      }
+    }
+    canvas.restore();
+  }
+
+  @override
+  bool shouldRepaint(covariant _BannerBackdropPainter oldDelegate) {
+    return oldDelegate.accentColor != accentColor;
+  }
+}
+
+class _MiniTelemetryChip extends StatelessWidget {
+  final String label;
+  final Color color;
+
+  const _MiniTelemetryChip({
+    required this.label,
+    required this.color,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+      decoration: BoxDecoration(
+        color: color.withValues(alpha: 0.18),
+        borderRadius: BorderRadius.circular(999),
+        border: Border.all(color: color.withValues(alpha: 0.55)),
+      ),
+      child: Text(
+        label,
+        maxLines: 1,
+        overflow: TextOverflow.ellipsis,
+        style: AppTextStyles.telemetrySm(
+          color: color,
+        ).copyWith(fontSize: 7.4, fontWeight: FontWeight.w700),
+      ),
+    );
+  }
+}
+
+class _HighlightSlideFrame extends StatelessWidget {
+  final List<Color> gradientColors;
+  final Color spotlightColor;
+  final Color stripeColor;
+  final String badgeText;
+  final Color badgeColor;
+  final String title;
+  final String subtitle;
+  final String ctaLabel;
+  final Color ctaColor;
+  final Color ctaTextColor;
+  final Widget rightVisual;
+  final VoidCallback? onTap;
+
+  const _HighlightSlideFrame({
+    required this.gradientColors,
+    required this.spotlightColor,
+    required this.stripeColor,
+    required this.badgeText,
+    required this.badgeColor,
+    required this.title,
+    required this.subtitle,
+    required this.ctaLabel,
+    required this.ctaColor,
+    this.ctaTextColor = Colors.white,
+    required this.rightVisual,
+    this.onTap,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Material(
+      color: Colors.transparent,
+      child: InkWell(
+        onTap: onTap,
+        child: _BannerDecoratedSurface(
+          gradientColors: gradientColors,
+          spotlightColor: spotlightColor,
+          stripeColor: stripeColor,
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(14, 14, 12, 24),
+            child: Row(
+              children: [
+                Expanded(
+                  flex: 58,
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      _BannerPillBadge(
+                        text: badgeText,
+                        textColor: badgeColor,
+                      ),
+                      const SizedBox(height: 6),
+                      Text(
+                        title,
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                        style: GoogleFonts.rajdhani(
+                          color: AppColors.textPrimary,
+                          fontSize: 19,
+                          fontWeight: FontWeight.w700,
+                          height: 1.05,
+                          letterSpacing: 0.3,
+                        ),
+                      ),
+                      const SizedBox(height: 4),
+                      Text(
+                        subtitle,
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                        style: AppTextStyles.bodySm(
+                          color: AppColors.textSecondary,
+                        ).copyWith(fontSize: 11.2, height: 1.25),
+                      ),
+                      const Spacer(),
+                      Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 11,
+                          vertical: 5,
+                        ),
+                        decoration: BoxDecoration(
+                          color: ctaColor,
+                          borderRadius: BorderRadius.circular(999),
+                        ),
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Flexible(
+                              child: Text(
+                                ctaLabel,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: AppTextStyles.labelSm(
+                                  color: ctaTextColor,
+                                  fontWeight: FontWeight.w700,
+                                ).copyWith(fontSize: 10.5),
+                              ),
+                            ),
+                            const SizedBox(width: 4),
+                            Icon(
+                              Icons.arrow_forward_rounded,
+                              size: 13,
+                              color: ctaTextColor,
+                            ),
+                          ],
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(width: 8),
+                Expanded(
+                  flex: 42,
+                  child: Center(child: rightVisual),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _BannerPillBadge extends StatelessWidget {
+  final String text;
+  final Color textColor;
+
+  const _BannerPillBadge({
+    required this.text,
+    required this.textColor,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2.5),
+      decoration: BoxDecoration(
+        color: AppColors.surfaceLow.withValues(alpha: 0.85),
+        borderRadius: BorderRadius.circular(999),
+        border: Border.all(color: textColor.withValues(alpha: 0.45)),
+      ),
+      child: Text(
+        text,
+        maxLines: 1,
+        overflow: TextOverflow.ellipsis,
+        style: AppTextStyles.labelSm(
+          color: textColor,
+          fontWeight: FontWeight.w700,
+        ).copyWith(fontSize: 8.8, letterSpacing: 0.6),
+      ),
+    );
+  }
+}
+
+class _CompactRecapRow extends StatelessWidget {
+  final String badge;
   final Color badgeColor;
   final String summary;
 
-  const _RecapLeaderRow({
-    required this.seriesBadge,
+  const _CompactRecapRow({
+    required this.badge,
     required this.badgeColor,
     required this.summary,
   });
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
-      decoration: BoxDecoration(
-        color: AppColors.surfaceLow.withValues(alpha: 0.85),
-        borderRadius: BorderRadius.circular(10),
-        border: Border.all(color: AppColors.border.withValues(alpha: 0.8)),
-      ),
-      child: Row(
-        children: [
-          Container(
-            width: 34,
-            padding: const EdgeInsets.symmetric(vertical: 2),
-            alignment: Alignment.center,
-            decoration: BoxDecoration(
-              color: badgeColor.withValues(alpha: 0.2),
-              borderRadius: BorderRadius.circular(6),
-              border: Border.all(color: badgeColor.withValues(alpha: 0.55)),
-            ),
-            child: Text(
-              seriesBadge,
-              style: AppTextStyles.labelSm(
-                color: AppColors.textPrimary,
-                fontWeight: FontWeight.w700,
-              ).copyWith(fontSize: 9.5),
-            ),
+    return Row(
+      children: [
+        Container(
+          width: 30,
+          padding: const EdgeInsets.symmetric(vertical: 1.5),
+          alignment: Alignment.center,
+          decoration: BoxDecoration(
+            color: badgeColor.withValues(alpha: 0.22),
+            borderRadius: BorderRadius.circular(5),
+            border: Border.all(color: badgeColor.withValues(alpha: 0.55)),
           ),
-          const SizedBox(width: 9),
-          Expanded(
-            child: Text(
-              summary,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: AppTextStyles.bodySm(
-                color: AppColors.textPrimary,
-              ).copyWith(fontWeight: FontWeight.w500),
-            ),
+          child: Text(
+            badge,
+            style: AppTextStyles.labelSm(
+              color: AppColors.textPrimary,
+              fontWeight: FontWeight.w700,
+            ).copyWith(fontSize: 8.5),
           ),
-        ],
+        ),
+        const SizedBox(width: 8),
+        Expanded(
+          child: Text(
+            summary,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: AppTextStyles.bodySm(
+              color: AppColors.textPrimary,
+            ).copyWith(fontSize: 11.5, fontWeight: FontWeight.w600),
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+class _CompactBannerButton extends StatelessWidget {
+  final String label;
+  final IconData icon;
+  final bool filled;
+  final Color accentColor;
+  final VoidCallback? onTap;
+
+  const _CompactBannerButton({
+    required this.label,
+    required this.icon,
+    required this.filled,
+    required this.accentColor,
+    this.onTap,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Material(
+      color: filled ? accentColor : AppColors.surfaceLow.withValues(alpha: 0.9),
+      borderRadius: BorderRadius.circular(999),
+      clipBehavior: Clip.antiAlias,
+      child: InkWell(
+        onTap: onTap,
+        child: Container(
+          padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 5.5),
+          decoration: filled
+              ? null
+              : BoxDecoration(
+                  borderRadius: BorderRadius.circular(999),
+                  border: Border.all(color: AppColors.border),
+                ),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Icon(
+                icon,
+                size: 12,
+                color: filled ? Colors.white : accentColor,
+              ),
+              const SizedBox(width: 4),
+              Flexible(
+                child: Text(
+                  label,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: AppTextStyles.labelSm(
+                    color: filled ? Colors.white : accentColor,
+                    fontWeight: FontWeight.w700,
+                  ).copyWith(fontSize: 10),
+                ),
+              ),
+            ],
+          ),
+        ),
       ),
     );
   }
@@ -1320,164 +2502,6 @@ class _SectionLabel extends StatelessWidget {
     return Text(
       title,
       style: AppTextStyles.headlineSm(color: AppColors.textPrimary),
-    );
-  }
-}
-
-class _UpNextCard extends StatelessWidget {
-  final String badge;
-  final String city;
-  final String circuit;
-  final String time;
-  final String countdown;
-  final Color accentColor;
-  final Color badgeBgColor;
-  final Color badgeTextColor;
-  final Color countdownTextColor;
-  final CircuitInfo circuitInfo;
-  final VoidCallback? onTap;
-
-  const _UpNextCard({
-    required this.badge,
-    required this.city,
-    required this.circuit,
-    required this.time,
-    required this.countdown,
-    required this.accentColor,
-    required this.badgeBgColor,
-    required this.badgeTextColor,
-    required this.countdownTextColor,
-    required this.circuitInfo,
-    this.onTap,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    return Material(
-      color: AppColors.surface,
-      clipBehavior: Clip.antiAlias,
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(20),
-        side: const BorderSide(color: AppColors.border),
-      ),
-      child: InkWell(
-        onTap: onTap,
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Container(height: 4, color: accentColor),
-            Expanded(
-              child: Padding(
-                padding: const EdgeInsets.fromLTRB(12, 12, 12, 12),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                  children: [
-                    Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Container(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 8,
-                            vertical: 3,
-                          ),
-                          decoration: BoxDecoration(
-                            color: badgeBgColor,
-                            borderRadius: BorderRadius.circular(999),
-                            border: Border.all(
-                              color: accentColor.withValues(alpha: 0.5),
-                            ),
-                          ),
-                          child: Text(
-                            badge,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: AppTextStyles.labelSm(
-                              color: badgeTextColor,
-                              fontWeight: FontWeight.w600,
-                            ).copyWith(fontSize: 10),
-                          ),
-                        ),
-                        const SizedBox(height: 10),
-                        CircuitVisual(
-                          circuit: circuitInfo,
-                          accentColor: accentColor,
-                          height: 68,
-                          borderRadius: 12,
-                          showBottomGradient: true,
-                        ),
-                        const SizedBox(height: 10),
-                        Row(
-                          children: [
-                            CountryFlag(
-                              countryOrQuery: circuitInfo.countryCode.isNotEmpty
-                                  ? circuitInfo.countryCode
-                                  : city,
-                              width: 18,
-                              height: 12,
-                              borderRadius: 3,
-                            ),
-                            const SizedBox(width: 6),
-                            Expanded(
-                              child: Text(
-                                city,
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                                style: AppTextStyles.titleMd(
-                                  color: AppColors.textPrimary,
-                                ),
-                              ),
-                            ),
-                          ],
-                        ),
-                        const SizedBox(height: 2),
-                        Text(
-                          circuit,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: AppTextStyles.bodySm(
-                            color: AppColors.textSecondary,
-                          ),
-                        ),
-                        const SizedBox(height: 3),
-                        Text(
-                          time,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: AppTextStyles.telemetrySm(
-                            color: AppColors.textSecondary,
-                          ),
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: 12),
-                    Container(
-                      width: double.infinity,
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 10,
-                        vertical: 6,
-                      ),
-                      decoration: BoxDecoration(
-                        color: accentColor,
-                        borderRadius: BorderRadius.circular(999),
-                      ),
-                      alignment: Alignment.center,
-                      child: Text(
-                        countdown,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: AppTextStyles.telemetrySm(
-                          color: countdownTextColor,
-                        ).copyWith(fontWeight: FontWeight.w600),
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ),
-          ],
-        ),
-      ),
     );
   }
 }

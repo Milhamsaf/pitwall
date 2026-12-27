@@ -3,6 +3,7 @@ import '../core/theme/app_theme.dart';
 import '../l10n/app_strings.dart';
 import '../services/user_preferences_service.dart';
 import 'calendar/calendar_screen.dart';
+import 'community/community_screen.dart';
 import 'home/home_screen.dart';
 import 'hub/series_hub_screen.dart';
 import 'profile/profile_screen.dart';
@@ -19,6 +20,55 @@ class MainShell extends StatefulWidget {
 
 class _MainShellState extends State<MainShell> {
   int _currentIndex = 0;
+  late final List<Widget> _pages;
+
+  @override
+  void initState() {
+    super.initState();
+    _pages = [
+      HomeScreen(
+        key: const ValueKey('pitwall_home_tab'),
+        onOpenRace: () => setState(() => _currentIndex = 2),
+        onOpenStandings: _openStandings,
+        onOpenHub: () => setState(() => _currentIndex = 4),
+        onOpenProfile: _openProfile,
+      ),
+      CalendarScreen(
+        key: const ValueKey('pitwall_calendar_tab'),
+        onOpenRace: () => setState(() => _currentIndex = 2),
+        onOpenProfile: _openProfile,
+      ),
+      RaceScreen(
+        key: const ValueKey('pitwall_race_tab'),
+        onOpenCalendar: () => setState(() => _currentIndex = 1),
+        onOpenStandings: _openStandings,
+        onOpenProfile: _openProfile,
+      ),
+      CommunityScreen(
+        key: const ValueKey('pitwall_community_tab'),
+        onOpenProfile: _openProfile,
+      ),
+      SeriesHubScreen(
+        key: const ValueKey('pitwall_hub_tab'),
+        onOpenCalendar: () => setState(() => _currentIndex = 1),
+        onOpenRace: () => setState(() => _currentIndex = 2),
+        onOpenStandings: _openStandings,
+        onOpenProfile: _openProfile,
+      ),
+    ];
+  }
+
+  void _openStandings() {
+    Navigator.of(context).push(
+      MaterialPageRoute(
+        builder: (_) => StandingsScreen(
+          showBackButton: true,
+          onOpenProfile: _openProfile,
+          onOpenDetail: _openDriverDetail,
+        ),
+      ),
+    );
+  }
 
   void _openProfile() {
     Navigator.of(context).push(
@@ -31,33 +81,6 @@ class _MainShellState extends State<MainShell> {
       MaterialPageRoute(builder: (_) => DriverDetailScreen(entry: entry)),
     );
   }
-
-  List<Widget> get _pages => [
-        HomeScreen(
-          onOpenRace: () => setState(() => _currentIndex = 2),
-          onOpenStandings: () => setState(() => _currentIndex = 3),
-          onOpenProfile: _openProfile,
-        ),
-        CalendarScreen(
-          onOpenRace: () => setState(() => _currentIndex = 2),
-          onOpenProfile: _openProfile,
-        ),
-        RaceScreen(
-          onOpenCalendar: () => setState(() => _currentIndex = 1),
-          onOpenStandings: () => setState(() => _currentIndex = 3),
-          onOpenProfile: _openProfile,
-        ),
-        StandingsScreen(
-          onOpenProfile: _openProfile,
-          onOpenDetail: _openDriverDetail,
-        ),
-        SeriesHubScreen(
-          onOpenCalendar: () => setState(() => _currentIndex = 1),
-          onOpenRace: () => setState(() => _currentIndex = 2),
-          onOpenStandings: () => setState(() => _currentIndex = 3),
-          onOpenProfile: _openProfile,
-        ),
-      ];
 
   @override
   Widget build(BuildContext context) {
@@ -124,9 +147,9 @@ class _MainShellState extends State<MainShell> {
                           ),
                           Expanded(
                             child: _NavItem(
-                              icon: Icons.leaderboard_outlined,
-                              activeIcon: Icons.leaderboard_rounded,
-                              label: strings.navStandings,
+                              icon: Icons.forum_outlined,
+                              activeIcon: Icons.forum_rounded,
+                              label: strings.navCommunity,
                               isActive: _currentIndex == 3,
                               onTap: () => setState(() => _currentIndex = 3),
                             ),

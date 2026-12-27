@@ -97,6 +97,7 @@ class _LoginScreenState extends State<LoginScreen> {
   late bool _isSignUpMode;
   late int _quoteIndex;
 
+  final _usernameController = TextEditingController();
   final _nameController = TextEditingController();
   final _emailController = TextEditingController();
   final _passwordController = TextEditingController();
@@ -116,6 +117,7 @@ class _LoginScreenState extends State<LoginScreen> {
 
   @override
   void dispose() {
+    _usernameController.dispose();
     _nameController.dispose();
     _emailController.dispose();
     _passwordController.dispose();
@@ -153,17 +155,28 @@ class _LoginScreenState extends State<LoginScreen> {
     FocusScope.of(context).unfocus();
     setState(() => _inlineError = null);
 
-    final email = _emailController.text.trim();
+    final identifier = _emailController.text.trim();
     final password = _passwordController.text;
     final name = _nameController.text.trim();
+    final username = _usernameController.text.trim().toLowerCase();
     final confirm = _confirmPasswordController.text;
 
     if (_isSignUpMode && name.isEmpty) {
       _showMessage('Nama lengkap wajib diisi.');
       return;
     }
-    if (email.isEmpty || !email.contains('@')) {
+    if (_isSignUpMode && !AuthService.isValidUsername(username)) {
+      _showMessage(
+        'Username wajib 3–20 karakter (huruf kecil, angka, atau underscore tanpa spasi).',
+      );
+      return;
+    }
+    if (_isSignUpMode && (identifier.isEmpty || !identifier.contains('@'))) {
       _showMessage('Masukkan alamat email yang valid.');
+      return;
+    }
+    if (!_isSignUpMode && identifier.isEmpty) {
+      _showMessage('Masukkan email atau username Anda.');
       return;
     }
     if (password.length < 6) {
@@ -187,19 +200,21 @@ class _LoginScreenState extends State<LoginScreen> {
       if (_isSignUpMode) {
         final cred = await AuthService.instance.register(
           name: name,
-          email: email,
+          email: identifier,
           password: password,
+          username: username,
         );
         final uid = cred.user?.uid;
         if (uid != null) {
           await UserPreferencesService.instance.update(
             uid: uid,
+            username: username,
             defaultSeries: UserPreferencesService.instance.current.defaultSeries,
           );
         }
       } else {
         final cred = await AuthService.instance.signIn(
-          email: email,
+          email: identifier,
           password: password,
         );
         final uid = cred.user?.uid;
@@ -405,6 +420,13 @@ class _LoginScreenState extends State<LoginScreen> {
 
                         if (_isSignUpMode) ...[
                           _AuthTextField(
+                            controller: _usernameController,
+                            label: 'Username',
+                            hint: 'mis. max_verstappen',
+                            icon: Icons.alternate_email_rounded,
+                          ),
+                          const SizedBox(height: 14),
+                          _AuthTextField(
                             controller: _nameController,
                             label: strings.isId ? 'Nama Lengkap' : 'Full Name',
                             hint: 'Alex Pratama',
@@ -415,9 +437,19 @@ class _LoginScreenState extends State<LoginScreen> {
 
                         _AuthTextField(
                           controller: _emailController,
-                          label: 'Email',
-                          hint: 'you@example.com',
-                          icon: Icons.mail_outline_rounded,
+                          label: _isSignUpMode
+                              ? 'Email'
+                              : (strings.isId
+                                  ? 'Email atau Username'
+                                  : 'Email or Username'),
+                          hint: _isSignUpMode
+                              ? 'you@example.com'
+                              : (strings.isId
+                                  ? 'you@example.com atau username'
+                                  : 'you@example.com or username'),
+                          icon: _isSignUpMode
+                              ? Icons.mail_outline_rounded
+                              : Icons.alternate_email_rounded,
                           keyboardType: TextInputType.emailAddress,
                         ),
                         const SizedBox(height: 14),

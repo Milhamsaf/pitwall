@@ -1,10 +1,14 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'package:url_launcher/url_launcher.dart';
 import '../../core/theme/app_theme.dart';
 import '../../data/driver_biodata.dart';
+import '../../data/driver_socials.dart';
 import '../../data/motorsport_profiles.dart';
 import '../../data/team_catalog.dart';
+import '../../l10n/app_strings.dart';
 import '../../services/jolpica_f1_service.dart';
+import '../../services/user_preferences_service.dart';
 import '../../widgets/country_flag.dart';
 import '../../widgets/driver_portrait.dart';
 import '../../widgets/team_logo_badge.dart';
@@ -23,6 +27,7 @@ class _DriverDetailScreenState extends State<DriverDetailScreen> {
   late final bool _isF1Driver;
   late final DriverCharacterProfile? _profile;
   late final DriverBiodata? _biodata;
+  late final DriverSocialLinks? _socials;
 
   @override
   void initState() {
@@ -33,6 +38,9 @@ class _DriverDetailScreenState extends State<DriverDetailScreen> {
 
     _profile = MotorsportProfiles.findDriver(name, code: code);
     _biodata = DriverBiodataCatalog.find(name);
+    _socials = DriverSocialCatalog.find(
+      _profile?.name ?? name,
+    );
 
     final explicitMoto = widget.entry['isMotoGP'] as bool?;
     final explicitSeries =
@@ -742,6 +750,14 @@ class _DriverDetailScreenState extends State<DriverDetailScreen> {
                                 ),
                               ],
 
+                              if (_socials != null && _socials.hasAny) ...[
+                                const SizedBox(height: 16),
+                                _OfficialSocialsCard(
+                                  socials: _socials,
+                                  accentColor: accentColor,
+                                ),
+                              ],
+
                               const SizedBox(height: 20),
 
                               // RECENT RESULTS (ASLI / JUJUR + SEE ALL)
@@ -1381,4 +1397,211 @@ class _HeroStripePainter extends CustomPainter {
   @override
   bool shouldRepaint(covariant _HeroStripePainter oldDelegate) =>
       oldDelegate.color != color;
+}
+
+class _OfficialSocialsCard extends StatelessWidget {
+  final DriverSocialLinks socials;
+  final Color accentColor;
+
+  const _OfficialSocialsCard({
+    required this.socials,
+    required this.accentColor,
+  });
+
+  Future<void> _openUrl(BuildContext context, String url) async {
+    final uri = Uri.tryParse(url);
+    if (uri == null) return;
+    try {
+      final launched = await launchUrl(
+        uri,
+        mode: LaunchMode.externalApplication,
+      );
+      if (!launched && context.mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text('Tidak dapat membuka $url'),
+            behavior: SnackBarBehavior.floating,
+          ),
+        );
+      }
+    } catch (_) {
+      if (!context.mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text('Tidak dapat membuka $url'),
+          behavior: SnackBarBehavior.floating,
+        ),
+      );
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return ValueListenableBuilder<PitWallPreferences>(
+      valueListenable: UserPreferencesService.instance.notifier,
+      builder: (context, prefs, _) {
+        final strings = AppStrings.of(prefs.language);
+
+        return Container(
+          width: double.infinity,
+          padding: const EdgeInsets.all(16),
+          decoration: BoxDecoration(
+            color: AppColors.surface,
+            borderRadius: BorderRadius.circular(20),
+            border: Border.all(color: AppColors.border),
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                children: [
+                  Container(
+                    width: 3,
+                    height: 13,
+                    decoration: BoxDecoration(
+                      color: accentColor,
+                      borderRadius: BorderRadius.circular(2),
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  Text(
+                    strings.officialSocialMedia,
+                    style: AppTextStyles.labelSm(
+                      color: AppColors.textSecondary,
+                      fontWeight: FontWeight.w700,
+                    ).copyWith(letterSpacing: 0.8),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 12),
+              Wrap(
+                spacing: 8,
+                runSpacing: 8,
+                children: [
+                  if (socials.instagram != null &&
+                      socials.instagram!.isNotEmpty)
+                    _SocialChipButton(
+                      icon: Icons.camera_alt_rounded,
+                      label: 'Instagram',
+                      handle: '@${socials.instagram}',
+                      platformColor: const Color(0xFFE1306C),
+                      onTap: () => _openUrl(
+                        context,
+                        'https://www.instagram.com/${socials.instagram}/',
+                      ),
+                    ),
+                  if (socials.x != null && socials.x!.isNotEmpty)
+                    _SocialChipButton(
+                      icon: Icons.alternate_email_rounded,
+                      label: 'X (Twitter)',
+                      handle: '@${socials.x}',
+                      platformColor: const Color(0xFF94A3B8),
+                      onTap: () => _openUrl(
+                        context,
+                        'https://x.com/${socials.x}',
+                      ),
+                    ),
+                  if (socials.tiktok != null && socials.tiktok!.isNotEmpty)
+                    _SocialChipButton(
+                      icon: Icons.music_note_rounded,
+                      label: 'TikTok',
+                      handle: '@${socials.tiktok}',
+                      platformColor: const Color(0xFF25F4EE),
+                      onTap: () => _openUrl(
+                        context,
+                        'https://www.tiktok.com/@${socials.tiktok}',
+                      ),
+                    ),
+                  if (socials.website != null && socials.website!.isNotEmpty)
+                    _SocialChipButton(
+                      icon: Icons.language_rounded,
+                      label: 'Website',
+                      handle: Uri.tryParse(socials.website!)?.host ?? 'Official',
+                      platformColor: AppColors.metallicGold,
+                      onTap: () => _openUrl(context, socials.website!),
+                    ),
+                ],
+              ),
+            ],
+          ),
+        );
+      },
+    );
+  }
+}
+
+class _SocialChipButton extends StatelessWidget {
+  final IconData icon;
+  final String label;
+  final String handle;
+  final Color platformColor;
+  final VoidCallback onTap;
+
+  const _SocialChipButton({
+    required this.icon,
+    required this.label,
+    required this.handle,
+    required this.platformColor,
+    required this.onTap,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Material(
+      color: AppColors.surfaceLow,
+      borderRadius: BorderRadius.circular(14),
+      clipBehavior: Clip.antiAlias,
+      child: InkWell(
+        onTap: onTap,
+        child: Container(
+          padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 8),
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(14),
+            border: Border.all(
+              color: platformColor.withValues(alpha: 0.45),
+            ),
+          ),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Container(
+                width: 26,
+                height: 26,
+                decoration: BoxDecoration(
+                  color: platformColor.withValues(alpha: 0.16),
+                  borderRadius: BorderRadius.circular(8),
+                ),
+                child: Icon(icon, size: 15, color: platformColor),
+              ),
+              const SizedBox(width: 8),
+              Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    label,
+                    style: AppTextStyles.labelSm(
+                      color: AppColors.textPrimary,
+                      fontWeight: FontWeight.w700,
+                    ).copyWith(fontSize: 11),
+                  ),
+                  Text(
+                    handle,
+                    style: AppTextStyles.telemetrySm(
+                      color: AppColors.textSecondary,
+                    ).copyWith(fontSize: 9.5),
+                  ),
+                ],
+              ),
+              const SizedBox(width: 6),
+              Icon(
+                Icons.open_in_new_rounded,
+                size: 13,
+                color: platformColor,
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
 }

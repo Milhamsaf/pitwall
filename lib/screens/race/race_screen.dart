@@ -14,6 +14,7 @@ import '../../services/youtube_highlights_service.dart';
 import '../../widgets/circuit_image_card.dart';
 import '../../widgets/country_flag.dart';
 import '../../widgets/series_toggle.dart';
+import '../../widgets/user_avatar_badge.dart';
 import '../calendar/circuit_detail_screen.dart';
 
 class RaceScreen extends StatefulWidget {
@@ -244,27 +245,10 @@ class _RaceScreenState extends State<RaceScreen>
                           ),
                         ],
                       ),
-                      Material(
-                        color: AppColors.surfaceElevated,
-                        shape: CircleBorder(
-                          side: BorderSide(
-                            color: activeAccent.withValues(alpha: 0.65),
-                            width: 1.5,
-                          ),
-                        ),
-                        clipBehavior: Clip.antiAlias,
-                        child: InkWell(
-                          onTap: widget.onOpenProfile,
-                          child: const SizedBox(
-                            width: 36,
-                            height: 36,
-                            child: Icon(
-                              Icons.person_rounded,
-                              color: AppColors.textPrimary,
-                              size: 20,
-                            ),
-                          ),
-                        ),
+                      UserAvatarBadge(
+                        size: 36,
+                        borderColor: activeAccent,
+                        onTap: widget.onOpenProfile,
                       ),
                     ],
                   ),

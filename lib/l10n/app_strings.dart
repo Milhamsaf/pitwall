@@ -12,6 +12,8 @@ class AppStrings {
   String get navHome => isId ? 'Beranda' : 'Home';
   String get navCalendar => isId ? 'Kalender' : 'Calendar';
   String get navRace => isId ? 'Balapan' : 'Race';
+  String get navCircuits => isId ? 'Sirkuit' : 'Circuits';
+  String get navCommunity => isId ? 'Komunitas' : 'Community';
   String get navStandings => isId ? 'Klasemen' : 'Standings';
   String get navHub => 'Hub';
   String get navNews => isId ? 'Berita' : 'News';
@@ -117,9 +119,9 @@ class AppStrings {
 
   // Home Favorites Carousel & Replay Opening
   String get recommendedForYou =>
-      isId ? 'DISARANKAN UNTUK ANDA' : 'FOLLOW FAVORITES';
+      isId ? 'Disarankan untuk Anda' : 'Suggested for You';
   String get manageInMyGarage =>
-      isId ? 'Atur di My Garage →' : 'Manage in My Garage →';
+      isId ? 'Personalisasikan My Garage →' : 'Personalize My Garage →';
   String get replayOpening =>
       isId ? 'Putar Ulang Opening' : 'Replay Opening';
 
@@ -154,6 +156,138 @@ class AppStrings {
       isId ? 'KUTIPAN PADDOCK' : 'PADDOCK QUOTE';
   String get tapForNextQuote =>
       isId ? 'Ketuk untuk kutipan lain' : 'Tap for another quote';
+
+  // Home Hero Highlight Banner Carousel
+  String get bannerRecapBadge =>
+      isId ? 'REKAP MUSIM 2026 • OFF-SEASON' : '2026 SEASON RECAP • OFF-SEASON';
+  String get bannerArchiveBtn => isId ? 'Arsip 2026' : '2026 Archive';
+  String get bannerFinalStandingsBtn =>
+      isId ? 'Klasemen Akhir' : 'Final Standings';
+
+  String get bannerRaceTitle => 'Race Center & Track Incidents';
+  String get bannerRaceSubtitle => isId
+      ? 'Gap akurat, Safety Car, hingga Fastest Lap dalam satu layar'
+      : 'Accurate gaps, Safety Car, and Fastest Lap in one view';
+  String get bannerRaceCta => isId ? 'Buka Race Center' : 'Open Race Center';
+
+  String get bannerHubTitle =>
+      isId ? '22 Tim • 46 Sirkuit • 2 Seri' : '22 Teams • 46 Circuits • 2 Series';
+  String get bannerHubSubtitle => isId
+      ? 'Jelajahi klasemen, profil pembalap, & Hall of Legends di Series Hub'
+      : 'Explore standings, driver profiles, & Hall of Legends in Series Hub';
+  String get bannerHubCta => isId ? 'Jelajahi Hub' : 'Explore Hub';
+
+  String get bannerGarageTitle =>
+      isId ? 'Atur Garasimu di PitWall' : 'Personalize Your PitWall Garage';
+  String get bannerGarageSubtitle => isId
+      ? 'Pilih tim favorit, ganti foto profil & bahasa ID/EN'
+      : 'Pick favorite teams, update profile photo & ID/EN language';
+  String get bannerGarageCta => isId ? 'Buka My Garage' : 'Open My Garage';
+
+  String get bannerFactsBadge =>
+      isId ? 'FAKTA CEPAT PITWALL' : 'PITWALL FAST FACTS';
+  String get bannerFactsTitle => 'F1 vs MotoGP 2026';
+  String get bannerFactsSubtitle => isId
+      ? 'Telemetri instan & logo tim offline-first langsung dari genggaman'
+      : 'Instant telemetry & offline-first team logos right in your hand';
+  String get bannerFactsCta => isId ? 'Lihat Klasemen' : 'View Standings';
+
+  // Circuits Hub & Series Circuits List
+  String get circuitsTitle => isId ? 'SIRKUIT' : 'CIRCUITS';
+  String get circuitsSubtitle =>
+      isId ? '46 Sirkuit Resmi • Musim 2026' : '46 Official Circuits • 2026 Season';
+  String get circuitsSelectSeries =>
+      isId ? 'PILIH SERI KEJUARAAN' : 'CHOOSE CHAMPIONSHIP SERIES';
+  String get f1CircuitsCount => isId ? '24 SIRKUIT' : '24 CIRCUITS';
+  String get motoCircuitsCount => isId ? '22 SIRKUIT' : '22 CIRCUITS';
+  String get f1CircuitsPreview => isId
+      ? 'Albert Park, Suzuka, Monaco, Spa, Monza & lainnya'
+      : 'Albert Park, Suzuka, Monaco, Spa, Monza & more';
+  String get motoCircuitsPreview => isId
+      ? 'Lusail, Mugello, Assen, Mandalika, Sepang & lainnya'
+      : 'Lusail, Mugello, Assen, Mandalika, Sepang & more';
+  String get circuitsInfoStrip => isId
+      ? '46 trek F1 & MotoGP lengkap dengan peta zoomable, spesifikasi tikungan, lap record & hasil balapan 2026.'
+      : '46 F1 & MotoGP tracks with zoomable maps, corner specs, lap records & 2026 race results.';
+  String get circuitsSearchHint => isId
+      ? 'Cari nama sirkuit, kota, atau negara...'
+      : 'Search circuit name, city, or country...';
+  String get circuitsEmptySearch =>
+      isId ? 'Sirkuit tidak ditemukan' : 'No circuits found';
+  String get circuitsTurnsLabel => isId ? 'Tikungan' : 'Turns';
+  String get circuitsExploreAll =>
+      isId ? 'Lihat Semua Sirkuit' : 'Explore All Circuits';
+
+  // Paddock Community
+  String get communityTitle => 'PADDOCK COMMUNITY';
+  String get communitySubtitle => isId
+      ? 'Diskusi & momen fans F1 & MotoGP'
+      : 'F1 & MotoGP fan feed & discussions';
+  String get communityComposerHint => isId
+      ? 'Ada kabar apa di paddock hari ini?'
+      : "What's happening in the paddock today?";
+  String get communityCreatePost => isId ? 'Buat Postingan' : 'Create Post';
+  String get communityPostBtn => isId ? 'Posting' : 'Post';
+  String get communityAddPhoto => isId ? 'Lampirkan Foto' : 'Attach Photo';
+  String get communityChangePhoto => isId ? 'Ganti Foto' : 'Change Photo';
+  String get communityCommentsTitle => isId ? 'Komentar' : 'Comments';
+  String get communityCommentHint =>
+      isId ? 'Tulis komentar...' : 'Write a comment...';
+  String get communityNoComments => isId
+      ? 'Belum ada komentar. Jadilah yang pertama!'
+      : 'No comments yet. Be the first!';
+  String get communityDeletePost => isId ? 'Hapus Postingan' : 'Delete Post';
+  String get communitySignInPrompt => isId
+      ? 'Masuk atau buat akun PitWall untuk memposting, menyukai, dan berkomentar.'
+      : 'Sign in or create a PitWall account to post, like, and comment.';
+  String get communityFilterAll => isId ? 'Semua' : 'All';
+  String get communityFilterGeneral => isId ? 'Umum' : 'General';
+  String get communityPostSuccess =>
+      isId ? 'Postingan berhasil diterbitkan!' : 'Post published!';
+  String get communityPhotoTooLarge => isId
+      ? 'Ukuran foto terlalu besar (maks 200KB). Pilih foto lain.'
+      : 'Photo is too large (max 200KB). Please pick another photo.';
+
+  // Series Hub 2x2 Grid & Head-to-Head
+  String get hubRacesTitle => isId ? 'Balapan & Hasil' : 'Races & Results';
+  String get hubGridStandingsTitle => 'Grid & Standings';
+  String get hubF1GridSubtitle => 'Drivers, Teams & Legends';
+  String get hubMotoGridSubtitle => 'Riders, Teams & Legends';
+  String get hubCircuitsTitle => isId ? 'Sirkuit' : 'Circuits';
+  String get hubF1CircuitsSubtitle =>
+      isId ? '24 Sirkuit Resmi' : '24 Official Tracks';
+  String get hubMotoCircuitsSubtitle =>
+      isId ? '22 Sirkuit Resmi' : '22 Official Tracks';
+  String get hubHeadToHeadTitle => isId ? 'Adu Statistik' : 'Head-to-Head';
+  String get hubCompareDrivers =>
+      isId ? 'Bandingkan 2 Pembalap' : 'Compare 2 Drivers';
+  String get hubCompareRiders =>
+      isId ? 'Bandingkan 2 Rider' : 'Compare 2 Riders';
+  String get h2hScreenTitle => isId ? 'ADU STATISTIK' : 'HEAD-TO-HEAD';
+  String get h2hChooseCompetitor =>
+      isId ? 'Pilih Pembalap' : 'Select Competitor';
+  String get h2hWorldTitles => isId ? 'Gelar Dunia' : 'World Titles';
+  String get h2hTeamLabel => isId ? 'Tim' : 'Team';
+  String get h2hViewProfile => isId ? 'Lihat Profil' : 'View Profile';
+  String get h2hSwitch => isId ? 'Ganti' : 'Switch';
+  String get h2hTaleOfTheTape =>
+      isId ? 'RINGKASAN DUEL' : 'TALE OF THE TAPE';
+  String get h2hTied => isId ? 'IMBANG' : 'TIED';
+  String get h2hLeads => isId ? 'UNGGUL' : 'LEADS';
+  String get h2hTopTitleFight =>
+      isId ? 'Duel Puncak P1 vs P2' : 'Top 2 Title Fight';
+  String get h2hTeammateBattle =>
+      isId ? 'Duel Rekan Setim' : 'Teammate Battle';
+  String get h2hChampionsClash =>
+      isId ? 'Duel Juara Dunia' : 'Champions Clash';
+  String get h2hChampionshipPos =>
+      isId ? 'POSISI KLASEMEN' : 'CHAMPIONSHIP POS';
+  String get h2hAvgPtsPerRace =>
+      isId ? 'RATA-RATA POIN / SERI' : 'AVG PTS / RACE';
+
+  // Official Social Media
+  String get officialSocialMedia =>
+      isId ? 'SOSIAL MEDIA RESMI' : 'OFFICIAL SOCIAL MEDIA';
 
   // Edit Profile
   String get editProfileHeader => isId ? 'EDIT PROFIL' : 'EDIT PROFILE';

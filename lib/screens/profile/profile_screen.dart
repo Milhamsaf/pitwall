@@ -30,25 +30,11 @@ class _ProfileScreenState extends State<ProfileScreen> {
   @override
   void initState() {
     super.initState();
+    UserPreferencesService.instance.loadLocal();
     final user = AuthService.instance.currentUser;
     if (user != null) {
       UserPreferencesService.instance.syncFromFirestore(user.uid);
     }
-  }
-
-  String _initialsFromName(String name) {
-    final parts = name
-        .trim()
-        .split(RegExp(r'\s+'))
-        .where((p) => p.isNotEmpty)
-        .toList();
-    if (parts.isEmpty) return 'PW';
-    if (parts.length == 1) {
-      return parts.first
-          .substring(0, parts.first.length >= 2 ? 2 : 1)
-          .toUpperCase();
-    }
-    return '${parts.first[0]}${parts.last[0]}'.toUpperCase();
   }
 
   Future<void> _showDriverPicker({
@@ -1049,37 +1035,11 @@ class _ProfileScreenState extends State<ProfileScreen> {
                             ),
                             child: Column(
                               children: [
-                                Container(
-                                  width: 78,
-                                  height: 78,
-                                  padding: const EdgeInsets.all(3),
-                                  decoration: const BoxDecoration(
-                                    shape: BoxShape.circle,
-                                    gradient: LinearGradient(
-                                      begin: Alignment.topLeft,
-                                      end: Alignment.bottomRight,
-                                      colors: [
-                                        AppColors.f1Red,
-                                        AppColors.motoGpOrange,
-                                      ],
-                                    ),
-                                  ),
-                                  child: Container(
-                                    decoration: BoxDecoration(
-                                      shape: BoxShape.circle,
-                                      color: palette.surfaceElevated,
-                                    ),
-                                    alignment: Alignment.center,
-                                    child: Text(
-                                      _initialsFromName(name),
-                                      style: GoogleFonts.rajdhani(
-                                        color: palette.textPrimary,
-                                        fontSize: 28,
-                                        fontWeight: FontWeight.w700,
-                                        height: 1.0,
-                                      ),
-                                    ),
-                                  ),
+                                UserProfileAvatar(
+                                  name: name,
+                                  avatarBase64: prefs.avatarBase64,
+                                  avatarPreset: prefs.avatarPreset,
+                                  size: 80,
                                 ),
                                 const SizedBox(height: 12),
                                 Container(
@@ -1126,7 +1086,9 @@ class _ProfileScreenState extends State<ProfileScreen> {
                                 ),
                                 const SizedBox(height: 3),
                                 Text(
-                                  email,
+                                  prefs.username.isNotEmpty
+                                      ? '@${prefs.username} • $email'
+                                      : email,
                                   textAlign: TextAlign.center,
                                   maxLines: 1,
                                   overflow: TextOverflow.ellipsis,
@@ -1134,6 +1096,18 @@ class _ProfileScreenState extends State<ProfileScreen> {
                                     color: palette.textSecondary,
                                   ),
                                 ),
+                                if (prefs.bio.isNotEmpty) ...[
+                                  const SizedBox(height: 6),
+                                  Text(
+                                    prefs.bio,
+                                    textAlign: TextAlign.center,
+                                    maxLines: 2,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: AppTextStyles.bodySm(
+                                      color: palette.textSecondary,
+                                    ),
+                                  ),
+                                ],
                                 const SizedBox(height: 14),
                                 Wrap(
                                   spacing: 8,

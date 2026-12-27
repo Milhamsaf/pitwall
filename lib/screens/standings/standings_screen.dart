@@ -11,17 +11,22 @@ import '../../services/jolpica_f1_service.dart';
 import '../../widgets/driver_portrait.dart';
 import '../../widgets/series_toggle.dart';
 import '../../widgets/team_logo_badge.dart';
+import '../../widgets/user_avatar_badge.dart';
 import 'legend_detail_screen.dart';
 import 'team_detail_screen.dart';
 
 class StandingsScreen extends StatefulWidget {
   final VoidCallback? onOpenProfile;
   final void Function(Map<String, dynamic> entry)? onOpenDetail;
+  final bool showBackButton;
+  final bool initialIsF1;
 
   const StandingsScreen({
     super.key,
     this.onOpenProfile,
     this.onOpenDetail,
+    this.showBackButton = false,
+    this.initialIsF1 = true,
   });
 
   @override
@@ -41,6 +46,7 @@ class _StandingsScreenState extends State<StandingsScreen> {
   @override
   void initState() {
     super.initState();
+    _isF1Selected = widget.initialIsF1;
     _f1DriversFuture = JolpicaF1Service.instance.getDriverStandings();
     _f1DriversFuture.then((list) {
       if (mounted && list.isNotEmpty) {
@@ -561,67 +567,174 @@ class _StandingsScreenState extends State<StandingsScreen> {
     );
   }
 
+  double _parsePtsNumber(String raw) {
+    final cleaned = raw.replaceAll(RegExp(r'[^0-9.]'), '');
+    return double.tryParse(cleaned) ?? 0;
+  }
+
+  int _extractWins(Map<String, dynamic> item) {
+    if (item['wins'] is int) return item['wins'] as int;
+    final stats = (item['stats'] as String?) ?? '';
+    final m = RegExp(r'(\d+)\s*Win', caseSensitive: false).firstMatch(stats);
+    return m != null ? (int.tryParse(m.group(1)!) ?? 0) : 0;
+  }
+
   Widget _buildStandingsList(List<Map<String, dynamic>> items) {
     final isTeamTab = _activeTab == _StandingsTab.teams;
-    return ListView.separated(
-      padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
-      itemCount: items.length,
-      separatorBuilder: (_, _) => const SizedBox(height: 12),
-      itemBuilder: (context, index) {
-        final item = items[index];
-        final itemName = item['name'] as String;
-        final itemSubtitle = item['subtitle'] as String;
-        final itemColor = item['color'] as Color;
-        final isMoto = !_isF1Selected;
-        final teamInfo = isTeamTab
-            ? TeamCatalog.findTeam(itemName, isMotoGP: isMoto)
-            : null;
-        final driverChips = isTeamTab
-            ? (teamInfo?.riders2026 ??
-                itemSubtitle
-                    .split('·')
-                    .map((s) => s.trim())
-                    .where((s) => s.isNotEmpty)
-                    .toList())
-            : const <String>[];
+    final isMoto = !_isF1Selected;
+    final leaderPts =
+        items.isNotEmpty ? _parsePtsNumber(items.first['pts'] as String) : 1.0;
 
-        return Center(
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(
-              maxWidth: AppTheme.maxContentWidth,
-            ),
-            child: _StandingCard(
-              pos: item['pos'] as String,
-              name: itemName,
-              subtitle: itemSubtitle,
-              pts: item['pts'] as String,
-              gap: item['gap'] as String,
-              stats: item['stats'] as String,
-              stripeColor: itemColor,
-              isLeader: index == 0,
-              isTeamCard: isTeamTab,
-              isMotoGP: isMoto,
-              driverChips: driverChips,
-              onDriverChipTap: (chipName) => _openDriverByChip(
-                chipName: chipName,
-                teamName: itemName,
-                teamColor: itemColor,
+    // Hitung Title Gap & Most Wins untuk Season Highlights Strip
+    final titleGap = items.length >= 2
+        ? '+${(_parsePtsNumber(items[0]['pts'] as String) - _parsePtsNumber(items[1]['pts'] as String)).round()} PTS'
+        : '—';
+    Map<String, dynamic>? topWinner;
+    var maxWins = -1;
+    for (final it in items) {
+      final w = _extractWins(it);
+      if (w > maxWins) {
+        maxWins = w;
+        topWinner = it;
+      }
+    }
+    final mostWinsLabel = topWinner != null && maxWins > 0
+        ? '${((topWinner['code'] as String?)?.isNotEmpty == true ? topWinner['code'] : (topWinner['name'] as String).split(' ').first)} ($maxWins)'
+        : '—';
+    final progressLabel = _isF1Selected ? '24/24 R' : '22/22 R';
+
+    final hasPodium = items.length >= 3;
+
+    return ListView(
+      padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
+      children: [
+        if (hasPodium) ...[
+          Center(
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(
+                maxWidth: AppTheme.maxContentWidth,
               ),
-              onDetailTap: () {
-                if (isTeamTab) {
-                  _openTeamDetail(item);
-                } else {
-                  widget.onOpenDetail?.call({
-                    ...item,
-                    'isMotoGP': !_isF1Selected,
-                    'series': _isF1Selected ? 'f1' : 'motogp',
-                  });
-                }
-              },
+              child: _PodiumShowcase(
+                p1: items[0],
+                p2: items[1],
+                p3: items[2],
+                isTeamTab: isTeamTab,
+                isMotoGP: isMoto,
+                onTapEntry: (entry) {
+                  if (isTeamTab) {
+                    _openTeamDetail(entry);
+                  } else {
+                    widget.onOpenDetail?.call({
+                      ...entry,
+                      'isMotoGP': isMoto,
+                      'series': _isF1Selected ? 'f1' : 'motogp',
+                    });
+                  }
+                },
+              ),
             ),
           ),
-        );
-      },
+          const SizedBox(height: 12),
+          Center(
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(
+                maxWidth: AppTheme.maxContentWidth,
+              ),
+              child: Row(
+                children: [
+                  Expanded(
+                    child: _HighlightMiniCard(
+                      label: 'TITLE GAP',
+                      value: titleGap,
+                      accent: AppColors.metallicGold,
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: _HighlightMiniCard(
+                      label: 'MOST WINS',
+                      value: mostWinsLabel,
+                      accent: _isF1Selected
+                          ? AppColors.f1Red
+                          : AppColors.motoGpOrange,
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: _HighlightMiniCard(
+                      label: 'SEASON',
+                      value: progressLabel,
+                      accent: AppColors.success,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+          const SizedBox(height: 14),
+        ],
+        ...List.generate(items.length, (index) {
+          final item = items[index];
+          final itemName = item['name'] as String;
+          final itemSubtitle = item['subtitle'] as String;
+          final itemColor = item['color'] as Color;
+          final itemPts = _parsePtsNumber(item['pts'] as String);
+          final progressRatio =
+              leaderPts > 0 ? (itemPts / leaderPts).clamp(0.04, 1.0) : 0.0;
+          final teamInfo = isTeamTab
+              ? TeamCatalog.findTeam(itemName, isMotoGP: isMoto)
+              : null;
+          final driverChips = isTeamTab
+              ? (teamInfo?.riders2026 ??
+                  itemSubtitle
+                      .split('·')
+                      .map((s) => s.trim())
+                      .where((s) => s.isNotEmpty)
+                      .toList())
+              : const <String>[];
+
+          return Padding(
+            padding: EdgeInsets.only(bottom: index == items.length - 1 ? 0 : 12),
+            child: Center(
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(
+                  maxWidth: AppTheme.maxContentWidth,
+                ),
+                child: _StandingCard(
+                  pos: item['pos'] as String,
+                  name: itemName,
+                  subtitle: itemSubtitle,
+                  pts: item['pts'] as String,
+                  gap: item['gap'] as String,
+                  stats: item['stats'] as String,
+                  stripeColor: itemColor,
+                  isLeader: index == 0,
+                  isTeamCard: isTeamTab,
+                  isMotoGP: isMoto,
+                  pointsRatio: progressRatio,
+                  driverChips: driverChips,
+                  onDriverChipTap: (chipName) => _openDriverByChip(
+                    chipName: chipName,
+                    teamName: itemName,
+                    teamColor: itemColor,
+                  ),
+                  onDetailTap: () {
+                    if (isTeamTab) {
+                      _openTeamDetail(item);
+                    } else {
+                      widget.onOpenDetail?.call({
+                        ...item,
+                        'isMotoGP': isMoto,
+                        'series': _isF1Selected ? 'f1' : 'motogp',
+                      });
+                    }
+                  },
+                ),
+              ),
+            ),
+          );
+        }),
+      ],
     );
   }
 
@@ -702,7 +815,7 @@ class _StandingsScreenState extends State<StandingsScreen> {
     final seriesKey = _isF1Selected ? 'f1' : 'motogp';
     final categoryKey = isDriversTab ? 'drivers' : 'teams';
 
-    return SafeArea(
+    final content = SafeArea(
       child: Column(
         children: [
           // 1. Sticky Header
@@ -729,9 +842,33 @@ class _StandingsScreenState extends State<StandingsScreen> {
                   child: Row(
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
-                      Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
+                      Row(
                         children: [
+                          if (widget.showBackButton) ...[
+                            Material(
+                              color: AppColors.surfaceElevated,
+                              shape: const CircleBorder(
+                                side: BorderSide(color: AppColors.border),
+                              ),
+                              clipBehavior: Clip.antiAlias,
+                              child: InkWell(
+                                onTap: () => Navigator.of(context).pop(),
+                                child: const SizedBox(
+                                  width: 36,
+                                  height: 36,
+                                  child: Icon(
+                                    Icons.arrow_back_rounded,
+                                    color: AppColors.textPrimary,
+                                    size: 19,
+                                  ),
+                                ),
+                              ),
+                            ),
+                            const SizedBox(width: 10),
+                          ],
+                          Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
                           Text(
                             'STANDINGS',
                             style: GoogleFonts.rajdhani(
@@ -794,27 +931,12 @@ class _StandingsScreenState extends State<StandingsScreen> {
                           ),
                         ],
                       ),
-                      Material(
-                        color: AppColors.surfaceElevated,
-                        shape: CircleBorder(
-                          side: BorderSide(
-                            color: activeAccent.withValues(alpha: 0.65),
-                            width: 1.5,
-                          ),
-                        ),
-                        clipBehavior: Clip.antiAlias,
-                        child: InkWell(
-                          onTap: widget.onOpenProfile,
-                          child: const SizedBox(
-                            width: 36,
-                            height: 36,
-                            child: Icon(
-                              Icons.person_rounded,
-                              color: AppColors.textPrimary,
-                              size: 20,
-                            ),
-                          ),
-                        ),
+                        ],
+                      ),
+                      UserAvatarBadge(
+                        size: 36,
+                        borderColor: activeAccent,
+                        onTap: widget.onOpenProfile,
                       ),
                     ],
                   ),
@@ -917,6 +1039,14 @@ class _StandingsScreenState extends State<StandingsScreen> {
         ],
       ),
     );
+
+    if (widget.showBackButton) {
+      return Scaffold(
+        backgroundColor: AppColors.background,
+        body: content,
+      );
+    }
+    return content;
   }
 }
 
@@ -968,6 +1098,7 @@ class _StandingCard extends StatelessWidget {
   final bool isLeader;
   final bool isTeamCard;
   final bool isMotoGP;
+  final double pointsRatio;
   final List<String> driverChips;
   final ValueChanged<String>? onDriverChipTap;
   final VoidCallback? onDetailTap;
@@ -983,6 +1114,7 @@ class _StandingCard extends StatelessWidget {
     required this.isLeader,
     this.isTeamCard = false,
     this.isMotoGP = false,
+    this.pointsRatio = 1.0,
     this.driverChips = const [],
     this.onDriverChipTap,
     this.onDetailTap,
@@ -1013,6 +1145,21 @@ class _StandingCard extends StatelessWidget {
         onTap: onDetailTap,
         child: Stack(
         children: [
+          // Left vertical team color indicator
+          Positioned(
+            top: 12,
+            bottom: 12,
+            left: 0,
+            child: Container(
+              width: 3.5,
+              decoration: BoxDecoration(
+                color: stripeColor,
+                borderRadius: const BorderRadius.horizontal(
+                  right: Radius.circular(4),
+                ),
+              ),
+            ),
+          ),
           // Slanted team-color stripe on the right (Stitch -skew-x-12 style)
           Positioned(
             top: 0,
@@ -1190,7 +1337,22 @@ class _StandingCard extends StatelessWidget {
                     ),
                   ],
                 ),
-                const SizedBox(height: 14),
+                const SizedBox(height: 10),
+                // Mini Points Progress Bar relative to P1
+                ClipRRect(
+                  borderRadius: BorderRadius.circular(999),
+                  child: LinearProgressIndicator(
+                    value: pointsRatio,
+                    minHeight: 4,
+                    backgroundColor: AppColors.surfaceLow,
+                    valueColor: AlwaysStoppedAnimation<Color>(
+                      isLeader
+                          ? AppColors.metallicGold
+                          : stripeColor.withValues(alpha: 0.85),
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 12),
                 Row(
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
@@ -1256,6 +1418,243 @@ class _StandingCard extends StatelessWidget {
           ),
         ],
       ),
+      ),
+    );
+  }
+}
+
+class _PodiumShowcase extends StatelessWidget {
+  final Map<String, dynamic> p1;
+  final Map<String, dynamic> p2;
+  final Map<String, dynamic> p3;
+  final bool isTeamTab;
+  final bool isMotoGP;
+  final ValueChanged<Map<String, dynamic>> onTapEntry;
+
+  const _PodiumShowcase({
+    required this.p1,
+    required this.p2,
+    required this.p3,
+    required this.isTeamTab,
+    required this.isMotoGP,
+    required this.onTapEntry,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.fromLTRB(12, 14, 12, 12),
+      decoration: BoxDecoration(
+        color: AppColors.surface,
+        borderRadius: BorderRadius.circular(20),
+        border: Border.all(color: AppColors.border),
+        gradient: LinearGradient(
+          begin: Alignment.topCenter,
+          end: Alignment.bottomCenter,
+          colors: [
+            AppColors.metallicGold.withValues(alpha: 0.1),
+            AppColors.surface,
+          ],
+        ),
+      ),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.end,
+        children: [
+          Expanded(
+            child: _PodiumColumn(
+              entry: p2,
+              rankLabel: 'P2',
+              medalColor: const Color(0xFFCBD5E1),
+              isCenter: false,
+              isTeamTab: isTeamTab,
+              isMotoGP: isMotoGP,
+              onTap: () => onTapEntry(p2),
+            ),
+          ),
+          const SizedBox(width: 8),
+          Expanded(
+            child: _PodiumColumn(
+              entry: p1,
+              rankLabel: 'P1',
+              medalColor: AppColors.metallicGold,
+              isCenter: true,
+              isTeamTab: isTeamTab,
+              isMotoGP: isMotoGP,
+              onTap: () => onTapEntry(p1),
+            ),
+          ),
+          const SizedBox(width: 8),
+          Expanded(
+            child: _PodiumColumn(
+              entry: p3,
+              rankLabel: 'P3',
+              medalColor: const Color(0xFFD97706),
+              isCenter: false,
+              isTeamTab: isTeamTab,
+              isMotoGP: isMotoGP,
+              onTap: () => onTapEntry(p3),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _PodiumColumn extends StatelessWidget {
+  final Map<String, dynamic> entry;
+  final String rankLabel;
+  final Color medalColor;
+  final bool isCenter;
+  final bool isTeamTab;
+  final bool isMotoGP;
+  final VoidCallback onTap;
+
+  const _PodiumColumn({
+    required this.entry,
+    required this.rankLabel,
+    required this.medalColor,
+    required this.isCenter,
+    required this.isTeamTab,
+    required this.isMotoGP,
+    required this.onTap,
+  });
+
+  String _shortTitle() {
+    final name = (entry['name'] as String?) ?? '';
+    final code = (entry['code'] as String?) ?? '';
+    if (!isTeamTab && code.isNotEmpty) return code;
+    final parts = name.trim().split(RegExp(r'\s+'));
+    if (parts.length <= 1) return name;
+    return isTeamTab ? parts.first : parts.last;
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final name = (entry['name'] as String?) ?? '';
+    final pts = (entry['pts'] as String?) ?? '0';
+    final color = (entry['color'] as Color?) ?? medalColor;
+    final profile =
+        !isTeamTab ? MotorsportProfiles.findDriver(name) : null;
+
+    return Material(
+      color: isCenter
+          ? medalColor.withValues(alpha: 0.12)
+          : AppColors.surfaceLow,
+      clipBehavior: Clip.antiAlias,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(16),
+        side: BorderSide(
+          color: isCenter ? medalColor.withValues(alpha: 0.65) : AppColors.border,
+          width: isCenter ? 1.3 : 1,
+        ),
+      ),
+      child: InkWell(
+        onTap: onTap,
+        child: Padding(
+          padding: EdgeInsets.fromLTRB(
+            8,
+            isCenter ? 14 : 10,
+            8,
+            isCenter ? 14 : 10,
+          ),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+                decoration: BoxDecoration(
+                  color: medalColor.withValues(alpha: 0.2),
+                  borderRadius: BorderRadius.circular(999),
+                ),
+                child: Text(
+                  rankLabel,
+                  style: AppTextStyles.telemetrySm(color: medalColor)
+                      .copyWith(fontSize: 10, fontWeight: FontWeight.w700),
+                ),
+              ),
+              const SizedBox(height: 8),
+              if (isTeamTab)
+                TeamLogoBadge(
+                  teamName: name,
+                  isMotoGP: isMotoGP,
+                  fallbackColor: color,
+                  size: isCenter ? 46 : 38,
+                  borderRadius: 11,
+                )
+              else
+                DriverPortrait(
+                  name: name,
+                  code: profile?.code ?? (entry['code'] as String?),
+                  number: profile?.number,
+                  wikiTitle: profile?.wikiTitle,
+                  isF1: !isMotoGP,
+                  accentColor: color,
+                  size: isCenter ? 52 : 42,
+                ),
+              const SizedBox(height: 8),
+              Text(
+                _shortTitle().toUpperCase(),
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: AppTextStyles.titleSm(color: AppColors.textPrimary),
+              ),
+              const SizedBox(height: 2),
+              Text(
+                '$pts PTS',
+                style: AppTextStyles.telemetrySm(
+                  color: isCenter ? medalColor : AppColors.textSecondary,
+                ).copyWith(fontSize: 10.5, fontWeight: FontWeight.w700),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _HighlightMiniCard extends StatelessWidget {
+  final String label;
+  final String value;
+  final Color accent;
+
+  const _HighlightMiniCard({
+    required this.label,
+    required this.value,
+    required this.accent,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 9),
+      decoration: BoxDecoration(
+        color: AppColors.surface,
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(color: AppColors.border),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            label,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: AppTextStyles.labelSm(
+              color: AppColors.textMuted,
+              fontWeight: FontWeight.w600,
+            ).copyWith(fontSize: 9),
+          ),
+          const SizedBox(height: 3),
+          Text(
+            value,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: AppTextStyles.telemetrySm(color: accent)
+                .copyWith(fontSize: 11.5, fontWeight: FontWeight.w700),
+          ),
+        ],
       ),
     );
   }

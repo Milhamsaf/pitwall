@@ -11,6 +11,7 @@ import '../../services/jolpica_f1_service.dart';
 import '../../widgets/circuit_image_card.dart';
 import '../../widgets/country_flag.dart';
 import '../../widgets/series_toggle.dart';
+import '../../widgets/user_avatar_badge.dart';
 import 'circuit_detail_screen.dart';
 
 class CalendarScreen extends StatefulWidget {
@@ -467,27 +468,10 @@ class _CalendarScreenState extends State<CalendarScreen> {
                           ),
                         ],
                       ),
-                      Material(
-                        color: AppColors.surfaceElevated,
-                        shape: CircleBorder(
-                          side: BorderSide(
-                            color: AppColors.primary.withValues(alpha: 0.65),
-                            width: 1.5,
-                          ),
-                        ),
-                        clipBehavior: Clip.antiAlias,
-                        child: InkWell(
-                          onTap: widget.onOpenProfile,
-                          child: const SizedBox(
-                            width: 36,
-                            height: 36,
-                            child: Icon(
-                              Icons.person_rounded,
-                              color: AppColors.textPrimary,
-                              size: 20,
-                            ),
-                          ),
-                        ),
+                      UserAvatarBadge(
+                        size: 36,
+                        borderColor: activeAccent,
+                        onTap: widget.onOpenProfile,
                       ),
                     ],
                   ),

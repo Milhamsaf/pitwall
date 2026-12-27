@@ -1,3 +1,4 @@
+import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/foundation.dart';
 import '../models/user_profile.dart';
@@ -41,29 +42,117 @@ class AuthService {
     return FirebaseAuth.instance.authStateChanges();
   }
 
+  /// Login menggunakan **Email** ATAU **Username** + Password.
+  ///
+  /// Jika input mengandung `@`, langsung login via Firebase Auth.
+  /// Jika tidak mengandung `@`, cari email di koleksi `usernames/{username}`
+  /// (atau fallback query `users` where `username == input`).
   Future<UserCredential> signIn({
     required String email,
     required String password,
   }) async {
+    final identifier = email.trim();
+    String resolvedEmail = identifier;
+
+    if (!identifier.contains('@')) {
+      final normalizedUsername =
+          identifier.replaceFirst(RegExp(r'^@'), '').toLowerCase();
+      if (normalizedUsername.isEmpty) {
+        throw const AuthException(
+          'Masukkan email atau username yang valid.',
+          code: 'invalid-identifier',
+        );
+      }
+
+      try {
+        final db = FirebaseFirestore.instance;
+        final usernameDoc =
+            await db.collection('usernames').doc(normalizedUsername).get();
+        if (usernameDoc.exists) {
+          resolvedEmail =
+              ((usernameDoc.data()?['email'] as String?) ?? '').trim();
+        } else {
+          final querySnap = await db
+              .collection('users')
+              .where('username', isEqualTo: normalizedUsername)
+              .limit(1)
+              .get();
+          if (querySnap.docs.isNotEmpty) {
+            resolvedEmail =
+                ((querySnap.docs.first.data()['email'] as String?) ?? '')
+                    .trim();
+          }
+        }
+      } on FirebaseException catch (e) {
+        debugPrint('[AuthService.signIn] Username lookup failed: ${e.code}');
+        throw AuthException(_mapFirebaseError(e), code: e.code);
+      }
+
+      if (resolvedEmail.isEmpty) {
+        throw AuthException(
+          'Username "@$normalizedUsername" tidak ditemukan. Periksa kembali atau masuk dengan email.',
+          code: 'username-not-found',
+        );
+      }
+    }
+
     try {
       return await _auth.signInWithEmailAndPassword(
-        email: email.trim(),
+        email: resolvedEmail,
         password: password,
       );
     } on FirebaseAuthException catch (e) {
-      debugPrint('[AuthService.signIn] FirebaseAuthException: ${e.code} - ${e.message}');
+      debugPrint(
+        '[AuthService.signIn] FirebaseAuthException: ${e.code} - ${e.message}',
+      );
       throw AuthException(_mapAuthError(e), code: e.code);
     } on FirebaseException catch (e) {
-      debugPrint('[AuthService.signIn] FirebaseException: ${e.code} - ${e.message}');
+      debugPrint(
+        '[AuthService.signIn] FirebaseException: ${e.code} - ${e.message}',
+      );
       throw AuthException(_mapFirebaseError(e), code: e.code);
     }
   }
 
+  /// Validasi format username (3–20 karakter, huruf kecil/angka/underscore).
+  static bool isValidUsername(String raw) {
+    final cleaned = raw.trim().toLowerCase();
+    return RegExp(r'^[a-z0-9_]{3,20}$').hasMatch(cleaned);
+  }
+
+  /// Mendaftarkan akun baru beserta validasi & mapping `usernames/{username}` di Firestore.
   Future<UserCredential> register({
     required String name,
     required String email,
     required String password,
+    String? username,
   }) async {
+    final normalizedUsername = (username ?? '').trim().toLowerCase();
+    if (normalizedUsername.isNotEmpty) {
+      if (!isValidUsername(normalizedUsername)) {
+        throw const AuthException(
+          'Username harus 3–20 karakter (huruf kecil, angka, atau underscore tanpa spasi).',
+          code: 'invalid-username',
+        );
+      }
+      try {
+        final existing = await FirebaseFirestore.instance
+            .collection('usernames')
+            .doc(normalizedUsername)
+            .get();
+        if (existing.exists) {
+          throw AuthException(
+            'Username "@$normalizedUsername" sudah digunakan. Pilih username lain.',
+            code: 'username-already-in-use',
+          );
+        }
+      } on AuthException {
+        rethrow;
+      } on FirebaseException catch (e) {
+        debugPrint('[AuthService.register] Username check error: ${e.code}');
+      }
+    }
+
     UserCredential credential;
     try {
       credential = await _auth.createUserWithEmailAndPassword(
@@ -71,20 +160,27 @@ class AuthService {
         password: password,
       );
     } on FirebaseAuthException catch (e) {
-      debugPrint('[AuthService.register] FirebaseAuthException: ${e.code} - ${e.message}');
+      debugPrint(
+        '[AuthService.register] FirebaseAuthException: ${e.code} - ${e.message}',
+      );
       throw AuthException(_mapAuthError(e), code: e.code);
     } on FirebaseException catch (e) {
-      debugPrint('[AuthService.register] FirebaseException: ${e.code} - ${e.message}');
+      debugPrint(
+        '[AuthService.register] FirebaseException: ${e.code} - ${e.message}',
+      );
       throw AuthException(_mapFirebaseError(e), code: e.code);
     }
 
     final user = credential.user;
     if (user != null) {
       final trimmedName = name.trim();
+      final trimmedEmail = email.trim();
       try {
         await user.updateDisplayName(trimmedName);
       } on FirebaseAuthException catch (e) {
-        debugPrint('[AuthService.register] updateDisplayName failed: ${e.code} - ${e.message}');
+        debugPrint(
+          '[AuthService.register] updateDisplayName failed: ${e.code} - ${e.message}',
+        );
         throw AuthException(
           'Akun dibuat, namun gagal memperbarui nama tampilan: ${_mapAuthError(e)}',
           code: e.code,
@@ -96,11 +192,31 @@ class AuthService {
           UserProfile(
             uid: user.uid,
             name: trimmedName,
-            email: email.trim(),
+            email: trimmedEmail,
           ),
         );
+        if (normalizedUsername.isNotEmpty) {
+          final db = FirebaseFirestore.instance;
+          await db.collection('users').doc(user.uid).set(
+            {
+              'username': normalizedUsername,
+              'displayName': trimmedName,
+            },
+            SetOptions(merge: true),
+          );
+          await db.collection('usernames').doc(normalizedUsername).set(
+            {
+              'email': trimmedEmail,
+              'uid': user.uid,
+              'createdAt': FieldValue.serverTimestamp(),
+            },
+            SetOptions(merge: true),
+          );
+        }
       } on FirebaseException catch (e) {
-        debugPrint('[AuthService.register] createUserProfile failed: ${e.code} - ${e.message}');
+        debugPrint(
+          '[AuthService.register] createUserProfile failed: ${e.code} - ${e.message}',
+        );
         throw AuthException(
           'Akun dibuat, namun gagal menyimpan profil ke Firestore: ${_mapFirebaseError(e)}',
           code: e.code,

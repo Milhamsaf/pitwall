@@ -1,12 +1,15 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/foundation.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import 'firebase_bootstrap.dart';
 
-/// Menyimpan pilihan My Garage (Favorit F1 & MotoGP) dan pengaturan aplikasi.
-///
-/// Nilai tersimpan langsung di memori (agar Guest Mode maupun saat offline tetap
-/// responsif) sekaligus disinkronkan ke Firestore `users/{uid}` jika user login.
+/// Menyimpan pilihan My Garage, profil lokal (username, bio, foto profil base64/preset),
+/// dan pengaturan aplikasi secara persisten di SharedPreferences + Firestore `users/{uid}`.
 class PitWallPreferences {
+  final String username;
+  final String bio;
+  final String avatarBase64; // Foto profil terkompresi (tanpa perlu Firebase Storage)
+  final String avatarPreset; // '' | 'helmet_red' | 'helmet_orange' | 'helmet_gold' | 'helmet_blue' | 'flag'
   final String favoriteF1Driver;
   final String favoriteF1Team;
   final String favoriteMotoRider;
@@ -19,9 +22,13 @@ class PitWallPreferences {
   final bool raceRemindersEnabled;
 
   const PitWallPreferences({
+    this.username = '',
+    this.bio = '',
+    this.avatarBase64 = '',
+    this.avatarPreset = '',
     this.favoriteF1Driver = 'Max Verstappen',
     this.favoriteF1Team = 'Oracle Red Bull Racing',
-    this.favoriteMotoRider = 'Francesco Bagnaia',
+    this.favoriteMotoRider = 'Marc Márquez',
     this.favoriteMotoTeam = 'Ducati Lenovo Team',
     this.defaultSeries = 'Formula 1',
     this.timezone = 'WIB',
@@ -32,6 +39,10 @@ class PitWallPreferences {
   });
 
   PitWallPreferences copyWith({
+    String? username,
+    String? bio,
+    String? avatarBase64,
+    String? avatarPreset,
     String? favoriteF1Driver,
     String? favoriteF1Team,
     String? favoriteMotoRider,
@@ -44,6 +55,10 @@ class PitWallPreferences {
     bool? raceRemindersEnabled,
   }) {
     return PitWallPreferences(
+      username: username ?? this.username,
+      bio: bio ?? this.bio,
+      avatarBase64: avatarBase64 ?? this.avatarBase64,
+      avatarPreset: avatarPreset ?? this.avatarPreset,
       favoriteF1Driver: favoriteF1Driver ?? this.favoriteF1Driver,
       favoriteF1Team: favoriteF1Team ?? this.favoriteF1Team,
       favoriteMotoRider: favoriteMotoRider ?? this.favoriteMotoRider,
@@ -69,9 +84,29 @@ class UserPreferencesService {
   PitWallPreferences get current => notifier.value;
 
   String? _loadedUid;
+  bool _localLoaded = false;
+
+  /// Muat foto profil & preferensi lokal dari SharedPreferences (aman Web & Android).
+  Future<void> loadLocal() async {
+    if (_localLoaded) return;
+    _localLoaded = true;
+    try {
+      final sp = await SharedPreferences.getInstance();
+      notifier.value = current.copyWith(
+        username: sp.getString('pw_username') ?? current.username,
+        bio: sp.getString('pw_bio') ?? current.bio,
+        avatarBase64: sp.getString('pw_avatar_b64') ?? current.avatarBase64,
+        avatarPreset: sp.getString('pw_avatar_preset') ?? current.avatarPreset,
+        defaultSeries: sp.getString('pw_default_series') ?? current.defaultSeries,
+        language: sp.getString('pw_language') ?? current.language,
+        appearance: sp.getString('pw_appearance') ?? current.appearance,
+      );
+    } catch (_) {}
+  }
 
   /// Muat preferensi tersimpan dari dokumen `users/{uid}` bila user sudah login.
   Future<void> syncFromFirestore(String uid) async {
+    await loadLocal();
     if (!FirebaseBootstrap.isInitialized || uid.isEmpty) return;
     if (_loadedUid == uid) return;
 
@@ -88,7 +123,21 @@ class UserPreferencesService {
       final rawF1Driver = (data['favoriteF1Driver'] as String?) ?? '';
       final rawMotoRider = (data['favoriteMotoRider'] as String?) ?? '';
 
-      notifier.value = current.copyWith(
+      final merged = current.copyWith(
+        username: (data['username'] as String?)?.trim().isNotEmpty == true
+            ? (data['username'] as String).trim()
+            : null,
+        bio: (data['bio'] as String?)?.trim().isNotEmpty == true
+            ? (data['bio'] as String).trim()
+            : null,
+        avatarBase64:
+            (data['avatarBase64'] as String?)?.trim().isNotEmpty == true
+                ? (data['avatarBase64'] as String).trim()
+                : null,
+        avatarPreset:
+            (data['avatarPreset'] as String?)?.trim().isNotEmpty == true
+                ? (data['avatarPreset'] as String).trim()
+                : null,
         favoriteF1Driver: rawF1Driver.isNotEmpty
             ? rawF1Driver.split('•').first.trim()
             : null,
@@ -123,6 +172,8 @@ class UserPreferencesService {
             ? data['raceRemindersEnabled'] as bool
             : null,
       );
+      notifier.value = merged;
+      await _persistLocal(merged);
       _loadedUid = uid;
     } catch (e) {
       if (kDebugMode) {
@@ -131,13 +182,30 @@ class UserPreferencesService {
     }
   }
 
+  Future<void> _persistLocal(PitWallPreferences p) async {
+    try {
+      final sp = await SharedPreferences.getInstance();
+      await sp.setString('pw_username', p.username);
+      await sp.setString('pw_bio', p.bio);
+      await sp.setString('pw_avatar_b64', p.avatarBase64);
+      await sp.setString('pw_avatar_preset', p.avatarPreset);
+      await sp.setString('pw_default_series', p.defaultSeries);
+      await sp.setString('pw_language', p.language);
+      await sp.setString('pw_appearance', p.appearance);
+    } catch (_) {}
+  }
+
   void resetLoadedUser() {
     _loadedUid = null;
   }
 
-  /// Simpan satu atau beberapa preferensi ke memori dan (jika login) ke Firestore.
+  /// Simpan satu atau beberapa preferensi ke memori, SharedPreferences, dan Firestore.
   Future<void> update({
     String? uid,
+    String? username,
+    String? bio,
+    String? avatarBase64,
+    String? avatarPreset,
     String? favoriteF1Driver,
     String? favoriteF1Team,
     String? favoriteMotoRider,
@@ -149,7 +217,11 @@ class UserPreferencesService {
     String? appearance,
     bool? raceRemindersEnabled,
   }) async {
-    notifier.value = current.copyWith(
+    final updated = current.copyWith(
+      username: username,
+      bio: bio,
+      avatarBase64: avatarBase64,
+      avatarPreset: avatarPreset,
       favoriteF1Driver: favoriteF1Driver,
       favoriteF1Team: favoriteF1Team,
       favoriteMotoRider: favoriteMotoRider,
@@ -161,6 +233,8 @@ class UserPreferencesService {
       appearance: appearance,
       raceRemindersEnabled: raceRemindersEnabled,
     );
+    notifier.value = updated;
+    await _persistLocal(updated);
 
     if (!FirebaseBootstrap.isInitialized || uid == null || uid.isEmpty) {
       return;
@@ -169,6 +243,10 @@ class UserPreferencesService {
     final updates = <String, dynamic>{
       'updatedAt': FieldValue.serverTimestamp(),
     };
+    if (username != null) updates['username'] = username.trim().toLowerCase();
+    if (bio != null) updates['bio'] = bio.trim();
+    if (avatarBase64 != null) updates['avatarBase64'] = avatarBase64;
+    if (avatarPreset != null) updates['avatarPreset'] = avatarPreset;
     if (favoriteF1Driver != null) {
       updates['favoriteF1Driver'] = favoriteF1Driver;
     }
