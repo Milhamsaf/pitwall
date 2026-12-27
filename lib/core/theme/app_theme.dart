@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 
 class AppColors {
-  // Core Deep Navy Palette (Stitch Reference)
+  // Core Deep Navy Palette (Default Midnight Navy)
   static const Color background = Color(0xFF050B18);
   static const Color surfaceLow = Color(0xFF0A1222);
   static const Color surface = Color(0xFF0F1A2E);
@@ -36,6 +36,131 @@ class AppColors {
   static const Color textPrimary = Color(0xFFFFFFFF);
   static const Color textSecondary = Color(0xFF94A3B8);
   static const Color textMuted = Color(0xFF64748B);
+}
+
+/// Palet dinamis untuk 3 mode tema PitWall:
+/// 1. Midnight Navy (default)
+/// 2. AMOLED Black (#000000)
+/// 3. Light Paddock (terang dengan kontras gelap)
+class PitWallPalette extends ThemeExtension<PitWallPalette> {
+  final Color background;
+  final Color surfaceLow;
+  final Color surface;
+  final Color surfaceElevated;
+  final Color surfaceHighest;
+  final Color border;
+  final Color outline;
+  final Color textPrimary;
+  final Color textSecondary;
+  final Color textMuted;
+  final bool isLight;
+
+  const PitWallPalette({
+    required this.background,
+    required this.surfaceLow,
+    required this.surface,
+    required this.surfaceElevated,
+    required this.surfaceHighest,
+    required this.border,
+    required this.outline,
+    required this.textPrimary,
+    required this.textSecondary,
+    required this.textMuted,
+    required this.isLight,
+  });
+
+  static const PitWallPalette midnightNavy = PitWallPalette(
+    background: AppColors.background,
+    surfaceLow: AppColors.surfaceLow,
+    surface: AppColors.surface,
+    surfaceElevated: AppColors.surfaceElevated,
+    surfaceHighest: AppColors.surfaceHighest,
+    border: AppColors.border,
+    outline: AppColors.outline,
+    textPrimary: AppColors.textPrimary,
+    textSecondary: AppColors.textSecondary,
+    textMuted: AppColors.textMuted,
+    isLight: false,
+  );
+
+  static const PitWallPalette amoledBlack = PitWallPalette(
+    background: Color(0xFF000000),
+    surfaceLow: Color(0xFF080A0F),
+    surface: Color(0xFF0E1117),
+    surfaceElevated: Color(0xFF161B22),
+    surfaceHighest: Color(0xFF21262D),
+    border: Color(0xFF22272E),
+    outline: Color(0xFF373E47),
+    textPrimary: Color(0xFFFFFFFF),
+    textSecondary: Color(0xFF9BA3B0),
+    textMuted: Color(0xFF6E7681),
+    isLight: false,
+  );
+
+  static const PitWallPalette lightPaddock = PitWallPalette(
+    background: Color(0xFFF3F6FB),
+    surfaceLow: Color(0xFFE8EEF7),
+    surface: Color(0xFFFFFFFF),
+    surfaceElevated: Color(0xFFE3EAF4),
+    surfaceHighest: Color(0xFFD5DFEE),
+    border: Color(0xFFCBD5E1),
+    outline: Color(0xFF94A3B8),
+    textPrimary: Color(0xFF0B1324),
+    textSecondary: Color(0xFF475569),
+    textMuted: Color(0xFF64748B),
+    isLight: true,
+  );
+
+  static PitWallPalette of(BuildContext context) {
+    return Theme.of(context).extension<PitWallPalette>() ?? midnightNavy;
+  }
+
+  @override
+  PitWallPalette copyWith({
+    Color? background,
+    Color? surfaceLow,
+    Color? surface,
+    Color? surfaceElevated,
+    Color? surfaceHighest,
+    Color? border,
+    Color? outline,
+    Color? textPrimary,
+    Color? textSecondary,
+    Color? textMuted,
+    bool? isLight,
+  }) {
+    return PitWallPalette(
+      background: background ?? this.background,
+      surfaceLow: surfaceLow ?? this.surfaceLow,
+      surface: surface ?? this.surface,
+      surfaceElevated: surfaceElevated ?? this.surfaceElevated,
+      surfaceHighest: surfaceHighest ?? this.surfaceHighest,
+      border: border ?? this.border,
+      outline: outline ?? this.outline,
+      textPrimary: textPrimary ?? this.textPrimary,
+      textSecondary: textSecondary ?? this.textSecondary,
+      textMuted: textMuted ?? this.textMuted,
+      isLight: isLight ?? this.isLight,
+    );
+  }
+
+  @override
+  PitWallPalette lerp(ThemeExtension<PitWallPalette>? other, double t) {
+    if (other is! PitWallPalette) return this;
+    return PitWallPalette(
+      background: Color.lerp(background, other.background, t)!,
+      surfaceLow: Color.lerp(surfaceLow, other.surfaceLow, t)!,
+      surface: Color.lerp(surface, other.surface, t)!,
+      surfaceElevated: Color.lerp(surfaceElevated, other.surfaceElevated, t)!,
+      surfaceHighest: Color.lerp(surfaceHighest, other.surfaceHighest, t)!,
+      border: Color.lerp(border, other.border, t)!,
+      outline: Color.lerp(outline, other.outline, t)!,
+      textPrimary: Color.lerp(textPrimary, other.textPrimary, t)!,
+      textSecondary: Color.lerp(textSecondary, other.textSecondary, t)!,
+      textMuted: Color.lerp(textMuted, other.textMuted, t)!,
+      isLight: t < 0.5 ? isLight : other.isLight,
+    );
+  }
 }
 
 class AppTextStyles {
@@ -132,101 +257,138 @@ class AppTextStyles {
 class AppTheme {
   static const double maxContentWidth = 560;
 
-  static ThemeData get darkTheme {
-    final baseTextTheme = ThemeData.dark().textTheme.apply(
-          fontFamily: GoogleFonts.inter().fontFamily,
-          bodyColor: AppColors.textPrimary,
-          displayColor: AppColors.textPrimary,
-        );
+  static ThemeData get darkTheme => themeFor('midnight_navy');
+
+  static PitWallPalette paletteFor(String appearanceKey) {
+    switch (appearanceKey) {
+      case 'amoled_black':
+        return PitWallPalette.amoledBlack;
+      case 'light_paddock':
+        return PitWallPalette.lightPaddock;
+      default:
+        return PitWallPalette.midnightNavy;
+    }
+  }
+
+  static ThemeData themeFor(String appearanceKey) {
+    final palette = paletteFor(appearanceKey);
+    final isLight = palette.isLight;
+    final baseTheme = isLight ? ThemeData.light() : ThemeData.dark();
+
+    final baseTextTheme = baseTheme.textTheme.apply(
+      fontFamily: GoogleFonts.inter().fontFamily,
+      bodyColor: palette.textPrimary,
+      displayColor: palette.textPrimary,
+    );
 
     final textTheme = baseTextTheme.copyWith(
       displayLarge: GoogleFonts.rajdhani(
-        color: AppColors.textPrimary,
+        color: palette.textPrimary,
         fontSize: 32,
         fontWeight: FontWeight.w700,
         letterSpacing: 0.2,
       ),
       headlineLarge: GoogleFonts.rajdhani(
-        color: AppColors.textPrimary,
+        color: palette.textPrimary,
         fontSize: 28,
         fontWeight: FontWeight.w700,
         letterSpacing: 0.4,
       ),
       headlineMedium: GoogleFonts.rajdhani(
-        color: AppColors.textPrimary,
+        color: palette.textPrimary,
         fontSize: 22,
         fontWeight: FontWeight.w600,
         letterSpacing: 0.4,
       ),
-      headlineSmall: AppTextStyles.headlineSm(),
+      headlineSmall: AppTextStyles.headlineSm(color: palette.textPrimary),
       titleLarge: GoogleFonts.rajdhani(
-        color: AppColors.textPrimary,
+        color: palette.textPrimary,
         fontSize: 18,
         fontWeight: FontWeight.w600,
         letterSpacing: 0.3,
       ),
-      titleMedium: AppTextStyles.titleMd(),
-      titleSmall: AppTextStyles.titleSm(),
-      bodyMedium: AppTextStyles.bodyMd(),
-      bodySmall: AppTextStyles.bodySm(),
-      labelMedium: AppTextStyles.labelMd(),
-      labelSmall: AppTextStyles.labelSm(),
+      titleMedium: AppTextStyles.titleMd(color: palette.textPrimary),
+      titleSmall: AppTextStyles.titleSm(color: palette.textPrimary),
+      bodyMedium: AppTextStyles.bodyMd(color: palette.textPrimary),
+      bodySmall: AppTextStyles.bodySm(color: palette.textSecondary),
+      labelMedium: AppTextStyles.labelMd(color: palette.textPrimary),
+      labelSmall: AppTextStyles.labelSm(color: palette.textPrimary),
     );
+
+    final colorScheme = isLight
+        ? ColorScheme.light(
+            primary: AppColors.f1Red,
+            onPrimary: AppColors.onF1Red,
+            secondary: AppColors.motoGpOrange,
+            onSecondary: Colors.white,
+            surface: palette.surface,
+            onSurface: palette.textPrimary,
+            surfaceContainerLowest: palette.background,
+            surfaceContainerLow: palette.surfaceLow,
+            surfaceContainer: palette.surface,
+            surfaceContainerHigh: palette.surfaceElevated,
+            surfaceContainerHighest: palette.surfaceHighest,
+            outline: palette.outline,
+            outlineVariant: palette.border,
+            error: AppColors.error,
+          )
+        : ColorScheme.dark(
+            primary: AppColors.f1Red,
+            onPrimary: AppColors.onF1Red,
+            secondary: AppColors.motoGpOrange,
+            onSecondary: AppColors.onMotoGpOrange,
+            surface: palette.surface,
+            onSurface: palette.textPrimary,
+            surfaceContainerLowest: palette.background,
+            surfaceContainerLow: palette.surfaceLow,
+            surfaceContainer: palette.surface,
+            surfaceContainerHigh: palette.surfaceElevated,
+            surfaceContainerHighest: palette.surfaceHighest,
+            outline: palette.outline,
+            outlineVariant: palette.border,
+            error: AppColors.error,
+          );
 
     return ThemeData(
       useMaterial3: true,
-      brightness: Brightness.dark,
-      scaffoldBackgroundColor: AppColors.background,
+      brightness: isLight ? Brightness.light : Brightness.dark,
+      scaffoldBackgroundColor: palette.background,
       textTheme: textTheme,
-      colorScheme: const ColorScheme.dark(
-        primary: AppColors.f1Red,
-        onPrimary: AppColors.onF1Red,
-        secondary: AppColors.motoGpOrange,
-        onSecondary: AppColors.onMotoGpOrange,
-        surface: AppColors.surface,
-        onSurface: AppColors.textPrimary,
-        surfaceContainerLowest: AppColors.background,
-        surfaceContainerLow: AppColors.surfaceLow,
-        surfaceContainer: AppColors.surface,
-        surfaceContainerHigh: AppColors.surfaceElevated,
-        surfaceContainerHighest: AppColors.surfaceHighest,
-        outline: AppColors.outline,
-        outlineVariant: AppColors.border,
-        error: AppColors.error,
-      ),
+      colorScheme: colorScheme,
+      extensions: [palette],
       appBarTheme: AppBarTheme(
-        backgroundColor: AppColors.background,
-        foregroundColor: AppColors.textPrimary,
+        backgroundColor: palette.background,
+        foregroundColor: palette.textPrimary,
         elevation: 0,
         scrolledUnderElevation: 0,
         titleTextStyle: GoogleFonts.rajdhani(
-          color: AppColors.textPrimary,
+          color: palette.textPrimary,
           fontSize: 20,
           fontWeight: FontWeight.w700,
           letterSpacing: 0.8,
         ),
       ),
       cardTheme: CardThemeData(
-        color: AppColors.surface,
+        color: palette.surface,
         elevation: 0,
         margin: EdgeInsets.zero,
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(20),
-          side: const BorderSide(color: AppColors.border, width: 1),
+          side: BorderSide(color: palette.border, width: 1),
         ),
       ),
-      dividerTheme: const DividerThemeData(
-        color: AppColors.border,
+      dividerTheme: DividerThemeData(
+        color: palette.border,
         thickness: 1,
         space: 1,
       ),
-      dividerColor: AppColors.border,
+      dividerColor: palette.border,
       snackBarTheme: SnackBarThemeData(
-        backgroundColor: AppColors.surfaceElevated,
-        contentTextStyle: AppTextStyles.bodySm(color: AppColors.textPrimary),
+        backgroundColor: palette.surfaceElevated,
+        contentTextStyle: AppTextStyles.bodySm(color: palette.textPrimary),
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(12),
-          side: const BorderSide(color: AppColors.outline),
+          side: BorderSide(color: palette.outline),
         ),
       ),
     );

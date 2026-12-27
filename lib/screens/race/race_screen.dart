@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:url_launcher/url_launcher.dart';
 import '../../core/theme/app_theme.dart';
+import '../../data/circuit_catalog.dart';
 import '../../models/race_event.dart';
 import '../../models/standing_entry.dart';
 import '../../services/firebase_bootstrap.dart';
@@ -11,7 +12,10 @@ import '../../services/firestore_service.dart';
 import '../../services/jolpica_f1_service.dart';
 import '../../services/openf1_service.dart';
 import '../../services/youtube_highlights_service.dart';
+import '../../widgets/circuit_image_card.dart';
+import '../../widgets/country_flag.dart';
 import '../../widgets/series_toggle.dart';
+import '../calendar/circuit_detail_screen.dart';
 
 class RaceScreen extends StatefulWidget {
   final VoidCallback? onOpenCalendar;
@@ -39,6 +43,7 @@ class _RaceScreenState extends State<RaceScreen>
   Timer? _liveRefreshTimer;
 
   late final AnimationController _pulseController;
+  late final Future<JolpicaNextRace?> _f1NextRaceFuture;
   late final Future<List<RaceEvent>> _f1ScheduleFuture;
   late final Future<List<StandingEntry>> _f1DriversFuture;
   late final Future<List<HighlightVideo>> _f1HighlightsFuture;
@@ -94,6 +99,7 @@ class _RaceScreenState extends State<RaceScreen>
       duration: const Duration(milliseconds: 900),
     )..repeat(reverse: true);
 
+    _f1NextRaceFuture = JolpicaF1Service.instance.getNextRace();
     _f1ScheduleFuture = JolpicaF1Service.instance.getCurrentSchedule();
     _f1DriversFuture = JolpicaF1Service.instance.getDriverStandings();
     _f1HighlightsFuture = YouTubeHighlightsService.instance.getHighlights(
@@ -280,10 +286,14 @@ class _RaceScreenState extends State<RaceScreen>
 
                         const SizedBox(height: 18),
 
-                        // SECTION 1: Live PitWall Telemetry (F1) / MotoGP Race Hub
-                        if (_isF1Selected)
-                          _buildF1TelemetrySection()
-                        else
+                        // SECTION 1: Active Event Header + Weekend Schedule + Track Snapshot + Telemetry
+                        if (_isF1Selected) ...[
+                          _buildF1EventOverviewSection(),
+                          const SizedBox(height: 18),
+                          const _SectionTitle(title: 'LIVE TELEMETRY & TIMING'),
+                          const SizedBox(height: 10),
+                          _buildF1TelemetrySection(),
+                        ] else
                           _buildMotoGpHubSection(),
 
                         const SizedBox(height: 22),
@@ -441,6 +451,209 @@ class _RaceScreenState extends State<RaceScreen>
           ),
         ],
       ),
+    );
+  }
+
+  // ==================== F1 ACTIVE EVENT, SCHEDULE & TRACK SNAPSHOT ====================
+
+  bool _isF1SprintWeekend(String raceName) {
+    final lower = raceName.toLowerCase();
+    return lower.contains('chinese') ||
+        lower.contains('china') ||
+        lower.contains('miami') ||
+        lower.contains('belgian') ||
+        lower.contains('americas') ||
+        lower.contains('austin') ||
+        lower.contains('são paulo') ||
+        lower.contains('sao paulo') ||
+        lower.contains('brazil') ||
+        lower.contains('qatar');
+  }
+
+  List<_WeekendSession> _buildF1WeekendSessions(
+    String raceName,
+    String raceTime,
+    bool isLive,
+  ) {
+    final isSprint = _isF1SprintWeekend(raceName);
+    if (isSprint) {
+      return [
+        const _WeekendSession(
+          name: 'Free Practice 1',
+          dayTime: 'FRI • 16:30 WIB',
+          status: 'DONE',
+        ),
+        const _WeekendSession(
+          name: 'Sprint Qualifying',
+          dayTime: 'FRI • 20:30 WIB',
+          status: 'DONE',
+        ),
+        _WeekendSession(
+          name: 'F1 Sprint',
+          dayTime: 'SAT • 16:00 WIB',
+          status: isLive ? 'LIVE' : 'UPCOMING',
+        ),
+        const _WeekendSession(
+          name: 'Qualifying',
+          dayTime: 'SAT • 20:00 WIB',
+          status: 'UPCOMING',
+        ),
+        _WeekendSession(
+          name: 'Grand Prix Race',
+          dayTime: 'SUN • $raceTime',
+          status: 'UPCOMING',
+          isMainRace: true,
+        ),
+      ];
+    }
+
+    return [
+      const _WeekendSession(
+        name: 'Free Practice 1',
+        dayTime: 'FRI • 08:30 WIB',
+        status: 'DONE',
+      ),
+      const _WeekendSession(
+        name: 'Free Practice 2',
+        dayTime: 'FRI • 12:00 WIB',
+        status: 'DONE',
+      ),
+      _WeekendSession(
+        name: 'Free Practice 3',
+        dayTime: 'SAT • 08:30 WIB',
+        status: isLive ? 'LIVE' : 'UPCOMING',
+      ),
+      const _WeekendSession(
+        name: 'Qualifying',
+        dayTime: 'SAT • 12:00 WIB',
+        status: 'UPCOMING',
+      ),
+      _WeekendSession(
+        name: 'Grand Prix Race',
+        dayTime: 'SUN • $raceTime',
+        status: 'UPCOMING',
+        isMainRace: true,
+      ),
+    ];
+  }
+
+  List<_WeekendSession> _buildMotoWeekendSessions(String raceTime) {
+    return [
+      const _WeekendSession(
+        name: 'Free Practice 1',
+        dayTime: 'FRI • 15:45 WIB',
+        status: 'DONE',
+      ),
+      const _WeekendSession(
+        name: 'Practice (Q2 Cutoff)',
+        dayTime: 'FRI • 20:00 WIB',
+        status: 'DONE',
+      ),
+      const _WeekendSession(
+        name: 'Qualifying (Q1 & Q2)',
+        dayTime: 'SAT • 15:50 WIB',
+        status: 'UPCOMING',
+      ),
+      const _WeekendSession(
+        name: 'Tissot Sprint',
+        dayTime: 'SAT • 20:00 WIB',
+        status: 'UPCOMING',
+      ),
+      _WeekendSession(
+        name: 'MotoGP Main Race',
+        dayTime: 'SUN • $raceTime',
+        status: 'UPCOMING',
+        isMainRace: true,
+      ),
+    ];
+  }
+
+  (String d, String h, String m) _parseCountdownParts(String raw) {
+    final upper = raw.toUpperCase();
+    final d = RegExp(r'(\d+)D').firstMatch(upper)?.group(1) ?? '02';
+    final h = RegExp(r'(\d+)H').firstMatch(upper)?.group(1) ?? '14';
+    final m = RegExp(r'(\d+)M').firstMatch(upper)?.group(1) ?? '35';
+    return (d.padLeft(2, '0'), h.padLeft(2, '0'), m.padLeft(2, '0'));
+  }
+
+  Widget _buildF1EventOverviewSection() {
+    final isLive = _openF1Data?.session.isLive ?? false;
+
+    return FutureBuilder<JolpicaNextRace?>(
+      future: _f1NextRaceFuture,
+      builder: (context, snapshot) {
+        final next = snapshot.data;
+        final event = next?.event;
+        final round = event?.round ?? 'ROUND 01';
+        final name = event?.name ?? 'Australian Grand Prix';
+        final circuitName = event != null
+            ? event.circuit.split(',').first.trim()
+            : 'Albert Park Circuit';
+        final city = (event != null && event.city.isNotEmpty)
+            ? event.city
+            : 'Melbourne, Australia';
+        final date = event?.date ?? '14–16 MAR';
+        final time = event?.time ?? '11:00 WIB';
+        final circuitInfo = CircuitCatalog.resolve('$name $circuitName $city');
+        final (days, hours, mins) = _parseCountdownParts(
+          next?.countdownLabel ?? 'IN 2D 14H',
+        );
+        final sessions = _buildF1WeekendSessions(name, time, isLive);
+
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            _ActiveEventHeaderCard(
+              seriesLabel: 'F1',
+              round: round,
+              raceName: name,
+              circuitName: circuitInfo.name,
+              location: city,
+              flagQuery: circuitInfo.countryCode.isNotEmpty
+                  ? circuitInfo.countryCode
+                  : '$name $city',
+              statusLabel: isLive ? 'LIVE' : 'RACE WEEK',
+              isLive: isLive,
+              pulseController: _pulseController,
+              days: days,
+              hours: hours,
+              mins: mins,
+              accentColor: AppColors.f1Red,
+              badgeBg: AppColors.f1RedContainer,
+              badgeText: AppColors.onF1RedContainer,
+            ),
+            const SizedBox(height: 14),
+            _WeekendScheduleCard(
+              title: 'WEEKEND SCHEDULE',
+              subtitle: _isF1SprintWeekend(name)
+                  ? 'Sprint Format • WIB'
+                  : 'Standard Format • WIB',
+              sessions: sessions,
+              accentColor: AppColors.f1Red,
+            ),
+            const SizedBox(height: 14),
+            _TrackSnapshotCard(
+              circuit: circuitInfo,
+              accentColor: AppColors.f1Red,
+              onTap: () {
+                Navigator.of(context).push(
+                  MaterialPageRoute(
+                    builder: (_) => CircuitDetailScreen(
+                      circuit: circuitInfo,
+                      seriesLabel: 'F1',
+                      accentColor: AppColors.f1Red,
+                      round: round,
+                      raceName: name,
+                      raceDate: date,
+                      raceTime: time,
+                    ),
+                  ),
+                );
+              },
+            ),
+          ],
+        );
+      },
     );
   }
 
@@ -995,85 +1208,46 @@ class _RaceScreenState extends State<RaceScreen>
   // ==================== MOTOGP RACE HUB ====================
 
   Widget _buildMotoGpHubSection() {
-    Widget buildCard(RaceEvent? nextRace) {
-      final round = nextRace?.round ?? 'ROUND 01';
-      final name = nextRace?.name ?? 'Thailand Grand Prix';
-      final circuit = nextRace?.circuit ?? "Chang Int'l Circuit, Buriram";
-      final date = nextRace?.date ?? '28 FEB–02 MAR';
-      final time = nextRace?.time ?? '15:00 WIB';
+    Widget buildHub(RaceEvent? nextRace) {
+      final round = nextRace?.round ?? 'ROUND 03';
+      final name = nextRace?.name ?? 'Grand Prix of the Americas';
+      final circuitRaw =
+          nextRace?.circuit ?? 'Circuit of the Americas, Austin';
+      final date = nextRace?.date ?? '28–30 MAR';
+      final time = nextRace?.time ?? '02:00 WIB';
+      final circuitInfo = CircuitCatalog.resolve('$name $circuitRaw');
+      final sessions = _buildMotoWeekendSessions(time);
 
-      return Container(
-        padding: const EdgeInsets.all(16),
-        decoration: BoxDecoration(
-          color: AppColors.surface,
-          borderRadius: BorderRadius.circular(20),
-          border: Border.all(
-            color: AppColors.motoGpOrange.withValues(alpha: 0.5),
-          ),
-        ),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: [
-                Container(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 10,
-                    vertical: 3,
-                  ),
-                  decoration: BoxDecoration(
-                    color: AppColors.motoGpOrangeContainer,
-                    borderRadius: BorderRadius.circular(999),
-                    border: Border.all(
-                      color: AppColors.motoGpOrange.withValues(alpha: 0.5),
-                    ),
-                  ),
-                  child: Text(
-                    'MOTOGP • $round',
-                    style: AppTextStyles.labelSm(
-                      color: AppColors.onMotoGpOrangeContainer,
-                      fontWeight: FontWeight.w600,
-                    ).copyWith(fontSize: 10),
-                  ),
-                ),
-                Text(
-                  '$date • $time',
-                  style: AppTextStyles.telemetrySm(
-                    color: AppColors.textSecondary,
-                  ),
-                ),
-              ],
-            ),
-            const SizedBox(height: 10),
-            Text(
-              name,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: GoogleFonts.rajdhani(
-                color: AppColors.textPrimary,
-                fontSize: 22,
-                fontWeight: FontWeight.w700,
-                height: 1.1,
-              ),
-            ),
-            const SizedBox(height: 2),
-            Text(
-              circuit,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: AppTextStyles.bodySm(color: AppColors.textSecondary),
-            ),
-            const SizedBox(height: 14),
-            SizedBox(
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          _ActiveEventHeaderCard(
+            seriesLabel: 'MOTOGP',
+            round: round,
+            raceName: name,
+            circuitName: circuitInfo.name,
+            location: circuitInfo.location,
+            flagQuery: circuitInfo.countryCode.isNotEmpty
+                ? circuitInfo.countryCode
+                : '$name $circuitRaw',
+            statusLabel: 'UP NEXT',
+            isLive: false,
+            pulseController: _pulseController,
+            days: '03',
+            hours: '11',
+            mins: '20',
+            accentColor: AppColors.motoGpOrange,
+            badgeBg: AppColors.motoGpOrangeContainer,
+            badgeText: AppColors.onMotoGpOrangeContainer,
+            actionButton: SizedBox(
               width: double.infinity,
-              height: 44,
+              height: 42,
               child: ElevatedButton.icon(
                 onPressed: () =>
                     _openExternalUrl('https://www.motogp.com/en/live-timing'),
-                icon: const Icon(Icons.timer_outlined, size: 18),
+                icon: const Icon(Icons.timer_outlined, size: 17),
                 label: Text(
-                  'MotoGP Live Timing',
+                  'Open MotoGP Live Timing',
                   style: AppTextStyles.labelMd(
                     color: AppColors.onMotoGpOrange,
                     fontWeight: FontWeight.w700,
@@ -1089,12 +1263,40 @@ class _RaceScreenState extends State<RaceScreen>
                 ),
               ),
             ),
-          ],
-        ),
+          ),
+          const SizedBox(height: 14),
+          _WeekendScheduleCard(
+            title: 'WEEKEND SCHEDULE',
+            subtitle: 'MotoGP Sprint & Race • WIB',
+            sessions: sessions,
+            accentColor: AppColors.motoGpOrange,
+          ),
+          const SizedBox(height: 14),
+          _TrackSnapshotCard(
+            circuit: circuitInfo,
+            accentColor: AppColors.motoGpOrange,
+            onTap: () {
+              Navigator.of(context).push(
+                MaterialPageRoute(
+                  builder: (_) => CircuitDetailScreen(
+                    circuit: circuitInfo,
+                    seriesLabel: 'MOTOGP',
+                    accentColor: AppColors.motoGpOrange,
+                    round: round,
+                    raceName: name,
+                    raceDate: date,
+                    raceTime: time,
+                    sprintTime: '20:00 WIB',
+                  ),
+                ),
+              );
+            },
+          ),
+        ],
       );
     }
 
-    if (!FirebaseBootstrap.isInitialized) return buildCard(null);
+    if (!FirebaseBootstrap.isInitialized) return buildHub(null);
 
     return StreamBuilder<List<RaceEvent>>(
       stream: FirestoreService.instance.watchRaces('motogp'),
@@ -1110,7 +1312,7 @@ class _RaceScreenState extends State<RaceScreen>
             orElse: () => races.first,
           );
         }
-        return buildCard(next);
+        return buildHub(next);
       },
     );
   }
@@ -1218,6 +1420,583 @@ class _RaceScreenState extends State<RaceScreen>
           ),
         );
       },
+    );
+  }
+}
+
+class _WeekendSession {
+  final String name;
+  final String dayTime;
+  final String status; // 'DONE' | 'LIVE' | 'UPCOMING'
+  final bool isMainRace;
+
+  const _WeekendSession({
+    required this.name,
+    required this.dayTime,
+    required this.status,
+    this.isMainRace = false,
+  });
+}
+
+class _ActiveEventHeaderCard extends StatelessWidget {
+  final String seriesLabel;
+  final String round;
+  final String raceName;
+  final String circuitName;
+  final String location;
+  final String flagQuery;
+  final String statusLabel;
+  final bool isLive;
+  final Animation<double> pulseController;
+  final String days;
+  final String hours;
+  final String mins;
+  final Color accentColor;
+  final Color badgeBg;
+  final Color badgeText;
+  final Widget? actionButton;
+
+  const _ActiveEventHeaderCard({
+    required this.seriesLabel,
+    required this.round,
+    required this.raceName,
+    required this.circuitName,
+    required this.location,
+    required this.flagQuery,
+    required this.statusLabel,
+    required this.isLive,
+    required this.pulseController,
+    required this.days,
+    required this.hours,
+    required this.mins,
+    required this.accentColor,
+    required this.badgeBg,
+    required this.badgeText,
+    this.actionButton,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        color: AppColors.surface,
+        borderRadius: BorderRadius.circular(20),
+        border: Border.all(
+          color: accentColor.withValues(alpha: 0.5),
+        ),
+        gradient: LinearGradient(
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+          colors: [
+            accentColor.withValues(alpha: 0.14),
+            AppColors.surface,
+            AppColors.surface,
+          ],
+        ),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              Container(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 10,
+                  vertical: 3,
+                ),
+                decoration: BoxDecoration(
+                  color: badgeBg,
+                  borderRadius: BorderRadius.circular(999),
+                  border: Border.all(
+                    color: accentColor.withValues(alpha: 0.5),
+                  ),
+                ),
+                child: Text(
+                  '$seriesLabel • $round',
+                  style: AppTextStyles.labelSm(
+                    color: badgeText,
+                    fontWeight: FontWeight.w700,
+                  ).copyWith(fontSize: 10),
+                ),
+              ),
+              Container(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 9,
+                  vertical: 3,
+                ),
+                decoration: BoxDecoration(
+                  color: isLive
+                      ? AppColors.f1Red.withValues(alpha: 0.2)
+                      : AppColors.surfaceElevated,
+                  borderRadius: BorderRadius.circular(999),
+                  border: Border.all(
+                    color: isLive
+                        ? AppColors.f1Red.withValues(alpha: 0.6)
+                        : AppColors.border,
+                  ),
+                ),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    if (isLive) ...[
+                      FadeTransition(
+                        opacity: pulseController,
+                        child: Container(
+                          width: 6,
+                          height: 6,
+                          decoration: const BoxDecoration(
+                            shape: BoxShape.circle,
+                            color: AppColors.f1Red,
+                          ),
+                        ),
+                      ),
+                      const SizedBox(width: 5),
+                    ],
+                    Text(
+                      statusLabel,
+                      style: AppTextStyles.labelSm(
+                        color: isLive
+                            ? AppColors.onF1RedContainer
+                            : AppColors.textPrimary,
+                        fontWeight: FontWeight.w700,
+                      ).copyWith(fontSize: 10),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 12),
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.center,
+            children: [
+              CountryFlag(
+                countryOrQuery: flagQuery,
+                width: 30,
+                height: 20,
+                borderRadius: 4,
+              ),
+              const SizedBox(width: 10),
+              Expanded(
+                child: Text(
+                  raceName.toUpperCase(),
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                  style: GoogleFonts.rajdhani(
+                    color: AppColors.textPrimary,
+                    fontSize: 22,
+                    fontWeight: FontWeight.w700,
+                    letterSpacing: 0.4,
+                    height: 1.1,
+                  ),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 4),
+          Text(
+            '$circuitName • $location',
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: AppTextStyles.bodySm(color: AppColors.textSecondary),
+          ),
+          const SizedBox(height: 14),
+          // Countdown Row
+          Row(
+            children: [
+              Expanded(
+                child: _CountdownUnitBox(
+                  value: days,
+                  label: 'DAYS',
+                  accentColor: accentColor,
+                ),
+              ),
+              const SizedBox(width: 8),
+              Expanded(
+                child: _CountdownUnitBox(
+                  value: hours,
+                  label: 'HOURS',
+                  accentColor: accentColor,
+                ),
+              ),
+              const SizedBox(width: 8),
+              Expanded(
+                child: _CountdownUnitBox(
+                  value: mins,
+                  label: 'MINS',
+                  accentColor: accentColor,
+                ),
+              ),
+            ],
+          ),
+          if (actionButton != null) ...[
+            const SizedBox(height: 14),
+            actionButton!,
+          ],
+        ],
+      ),
+    );
+  }
+}
+
+class _CountdownUnitBox extends StatelessWidget {
+  final String value;
+  final String label;
+  final Color accentColor;
+
+  const _CountdownUnitBox({
+    required this.value,
+    required this.label,
+    required this.accentColor,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 6),
+      decoration: BoxDecoration(
+        color: AppColors.surfaceLow,
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(color: AppColors.border),
+      ),
+      child: Column(
+        children: [
+          Text(
+            value,
+            style: GoogleFonts.rajdhani(
+              color: AppColors.textPrimary,
+              fontSize: 22,
+              fontWeight: FontWeight.w700,
+              height: 1.0,
+              fontFeatures: const [FontFeature.tabularFigures()],
+            ),
+          ),
+          const SizedBox(height: 2),
+          Text(
+            label,
+            style: AppTextStyles.labelSm(
+              color: accentColor,
+              fontWeight: FontWeight.w600,
+            ).copyWith(fontSize: 9.5),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _WeekendScheduleCard extends StatelessWidget {
+  final String title;
+  final String subtitle;
+  final List<_WeekendSession> sessions;
+  final Color accentColor;
+
+  const _WeekendScheduleCard({
+    required this.title,
+    required this.subtitle,
+    required this.sessions,
+    required this.accentColor,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(
+        color: AppColors.surface,
+        borderRadius: BorderRadius.circular(20),
+        border: Border.all(color: AppColors.border),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              Text(
+                title,
+                style: AppTextStyles.labelSm(
+                  color: AppColors.textPrimary,
+                  fontWeight: FontWeight.w700,
+                ).copyWith(letterSpacing: 0.7),
+              ),
+              Text(
+                subtitle,
+                style: AppTextStyles.telemetrySm(
+                  color: AppColors.textSecondary,
+                ).copyWith(fontSize: 10),
+              ),
+            ],
+          ),
+          const SizedBox(height: 10),
+          ...List.generate(sessions.length, (i) {
+            final s = sessions[i];
+            final isLast = i == sessions.length - 1;
+            final isDone = s.status == 'DONE';
+            final isLive = s.status == 'LIVE';
+
+            final Color badgeColor;
+            final Color badgeTextColor;
+            if (isLive) {
+              badgeColor = accentColor;
+              badgeTextColor = Colors.white;
+            } else if (isDone) {
+              badgeColor = AppColors.success.withValues(alpha: 0.14);
+              badgeTextColor = AppColors.success;
+            } else {
+              badgeColor = AppColors.surfaceLow;
+              badgeTextColor = AppColors.textSecondary;
+            }
+
+            return Container(
+              padding: const EdgeInsets.symmetric(vertical: 9),
+              decoration: BoxDecoration(
+                border: isLast
+                    ? null
+                    : Border(
+                        bottom: BorderSide(
+                          color: AppColors.border.withValues(alpha: 0.6),
+                        ),
+                      ),
+              ),
+              child: Row(
+                children: [
+                  Container(
+                    width: 6,
+                    height: 6,
+                    decoration: BoxDecoration(
+                      shape: BoxShape.circle,
+                      color: s.isMainRace
+                          ? accentColor
+                          : (isDone ? AppColors.success : AppColors.textMuted),
+                    ),
+                  ),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          s.name,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: AppTextStyles.bodyMd(
+                            color: s.isMainRace
+                                ? AppColors.textPrimary
+                                : AppColors.textPrimary.withValues(alpha: 0.9),
+                          ).copyWith(
+                            fontWeight: s.isMainRace
+                                ? FontWeight.w700
+                                : FontWeight.w500,
+                          ),
+                        ),
+                        const SizedBox(height: 1),
+                        Text(
+                          s.dayTime,
+                          style: AppTextStyles.telemetrySm(
+                            color: AppColors.textSecondary,
+                          ).copyWith(fontSize: 10.5),
+                        ),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 8,
+                      vertical: 3,
+                    ),
+                    decoration: BoxDecoration(
+                      color: badgeColor,
+                      borderRadius: BorderRadius.circular(999),
+                      border: isLive
+                          ? null
+                          : Border.all(
+                              color: isDone
+                                  ? AppColors.success.withValues(alpha: 0.4)
+                                  : AppColors.border,
+                            ),
+                    ),
+                    child: Text(
+                      s.status,
+                      style: AppTextStyles.labelSm(
+                        color: badgeTextColor,
+                        fontWeight: FontWeight.w700,
+                      ).copyWith(fontSize: 9.5),
+                    ),
+                  ),
+                ],
+              ),
+            );
+          }),
+        ],
+      ),
+    );
+  }
+}
+
+class _TrackSnapshotCard extends StatelessWidget {
+  final CircuitInfo circuit;
+  final Color accentColor;
+  final VoidCallback onTap;
+
+  const _TrackSnapshotCard({
+    required this.circuit,
+    required this.accentColor,
+    required this.onTap,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Material(
+      color: AppColors.surface,
+      clipBehavior: Clip.antiAlias,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(20),
+        side: const BorderSide(color: AppColors.border),
+      ),
+      child: InkWell(
+        onTap: onTap,
+        child: Padding(
+          padding: const EdgeInsets.all(14),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  Text(
+                    'TRACK SNAPSHOT',
+                    style: AppTextStyles.labelSm(
+                      color: AppColors.textPrimary,
+                      fontWeight: FontWeight.w700,
+                    ).copyWith(letterSpacing: 0.7),
+                  ),
+                  Text(
+                    'Track Guide →',
+                    style: AppTextStyles.labelSm(
+                      color: AppColors.onPrimaryContainer,
+                      fontWeight: FontWeight.w600,
+                    ).copyWith(fontSize: 10.5),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 12),
+              Row(
+                crossAxisAlignment: CrossAxisAlignment.center,
+                children: [
+                  SizedBox(
+                    width: 106,
+                    child: CircuitVisual(
+                      circuit: circuit,
+                      accentColor: accentColor,
+                      height: 76,
+                      borderRadius: 12,
+                    ),
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          circuit.name,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: AppTextStyles.titleSm(
+                            color: AppColors.textPrimary,
+                          ),
+                        ),
+                        const SizedBox(height: 8),
+                        Row(
+                          children: [
+                            Expanded(
+                              child: _MiniTrackStat(
+                                label: 'LENGTH',
+                                value: circuit.lengthKm,
+                              ),
+                            ),
+                            const SizedBox(width: 6),
+                            Expanded(
+                              child: _MiniTrackStat(
+                                label: 'TURNS',
+                                value: '${circuit.turns}',
+                              ),
+                            ),
+                          ],
+                        ),
+                        const SizedBox(height: 6),
+                        Row(
+                          children: [
+                            Expanded(
+                              child: _MiniTrackStat(
+                                label: 'LAPS',
+                                value: '${circuit.laps}',
+                              ),
+                            ),
+                            const SizedBox(width: 6),
+                            Expanded(
+                              child: _MiniTrackStat(
+                                label: 'RECORD',
+                                value: circuit.lapRecord,
+                                valueColor: AppColors.metallicGold,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _MiniTrackStat extends StatelessWidget {
+  final String label;
+  final String value;
+  final Color valueColor;
+
+  const _MiniTrackStat({
+    required this.label,
+    required this.value,
+    this.valueColor = AppColors.textPrimary,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 5),
+      decoration: BoxDecoration(
+        color: AppColors.surfaceLow,
+        borderRadius: BorderRadius.circular(10),
+        border: Border.all(color: AppColors.border),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            label,
+            style: AppTextStyles.labelSm(
+              color: AppColors.textMuted,
+            ).copyWith(fontSize: 8.5),
+          ),
+          Text(
+            value,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: AppTextStyles.telemetrySm(color: valueColor)
+                .copyWith(fontSize: 11, fontWeight: FontWeight.w600),
+          ),
+        ],
+      ),
     );
   }
 }

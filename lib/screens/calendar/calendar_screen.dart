@@ -8,6 +8,7 @@ import '../../services/firebase_bootstrap.dart';
 import '../../services/firestore_service.dart';
 import '../../services/jolpica_f1_service.dart';
 import '../../widgets/circuit_image_card.dart';
+import '../../widgets/country_flag.dart';
 import '../../widgets/series_toggle.dart';
 import 'circuit_detail_screen.dart';
 
@@ -98,41 +99,265 @@ class _CalendarScreenState extends State<CalendarScreen> {
     {
       'round': 'ROUND 01',
       'name': 'Thailand Grand Prix',
-      'circuit': "Chang Int'l Circuit, Buriram",
+      'countryCode': 'th',
+      'city': 'Buriram, Thailand',
+      'circuit': "Chang Int'l Circuit",
+      'circuitId': 'buriram',
       'date': '28 FEB–02 MAR',
       'time': '15:00 WIB',
-      'status': 'NEXT',
+      'sprintTime': '15:00 WIB',
+      'status': 'COMPLETED',
     },
     {
       'round': 'ROUND 02',
-      'name': 'Brazil Grand Prix',
-      'circuit': 'Autódromo Internacional Ayrton Senna, Goiânia',
-      'date': '20–22 MAR',
+      'name': 'Argentine Grand Prix',
+      'countryCode': 'ar',
+      'city': 'Santiago del Estero, Argentina',
+      'circuit': 'Autódromo Termas de Río Hondo',
+      'circuitId': 'termas',
+      'date': '14–16 MAR',
       'time': '01:00 WIB',
-      'status': 'UPCOMING',
+      'sprintTime': '01:00 WIB',
+      'status': 'COMPLETED',
     },
     {
       'round': 'ROUND 03',
-      'name': 'Americas Grand Prix',
-      'circuit': 'Circuit of the Americas, Austin',
-      'date': '27–29 MAR',
+      'name': 'Grand Prix of the Americas',
+      'countryCode': 'us',
+      'city': 'Austin, USA',
+      'circuit': 'Circuit of the Americas',
+      'circuitId': 'cota',
+      'date': '28–30 MAR',
       'time': '02:00 WIB',
-      'status': 'UPCOMING',
+      'sprintTime': '03:00 WIB',
+      'status': 'NEXT',
     },
     {
       'round': 'ROUND 04',
       'name': 'Qatar Grand Prix',
+      'countryCode': 'qa',
+      'city': 'Lusail, Qatar',
       'circuit': 'Lusail International Circuit',
-      'date': '10–12 APR',
+      'circuitId': 'lusail',
+      'date': '11–13 APR',
       'time': '00:00 WIB',
+      'sprintTime': '00:00 WIB',
       'status': 'UPCOMING',
     },
     {
       'round': 'ROUND 05',
       'name': 'Spanish Grand Prix',
+      'countryCode': 'es',
+      'city': 'Jerez de la Frontera, Spain',
       'circuit': 'Circuito de Jerez-Ángel Nieto',
-      'date': '24–26 APR',
+      'circuitId': 'jerez',
+      'date': '25–27 APR',
       'time': '19:00 WIB',
+      'sprintTime': '20:00 WIB',
+      'status': 'UPCOMING',
+    },
+    {
+      'round': 'ROUND 06',
+      'name': 'French Grand Prix',
+      'countryCode': 'fr',
+      'city': 'Le Mans, France',
+      'circuit': 'Circuit Bugatti (Le Mans)',
+      'circuitId': 'le_mans',
+      'date': '09–11 MAY',
+      'time': '19:00 WIB',
+      'sprintTime': '20:00 WIB',
+      'status': 'UPCOMING',
+    },
+    {
+      'round': 'ROUND 07',
+      'name': 'British Grand Prix',
+      'countryCode': 'gb',
+      'city': 'Northamptonshire, UK',
+      'circuit': 'Silverstone Circuit',
+      'circuitId': 'silverstone',
+      'date': '23–25 MAY',
+      'time': '19:00 WIB',
+      'sprintTime': '22:00 WIB',
+      'status': 'UPCOMING',
+    },
+    {
+      'round': 'ROUND 08',
+      'name': 'Aragon Grand Prix',
+      'countryCode': 'es',
+      'city': 'Alcañiz, Spain',
+      'circuit': 'MotorLand Aragón',
+      'circuitId': 'aragon',
+      'date': '06–08 JUN',
+      'time': '19:00 WIB',
+      'sprintTime': '20:00 WIB',
+      'status': 'UPCOMING',
+    },
+    {
+      'round': 'ROUND 09',
+      'name': 'Italian Grand Prix',
+      'countryCode': 'it',
+      'city': 'Scarperia, Italy',
+      'circuit': 'Autodromo Internazionale del Mugello',
+      'circuitId': 'mugello',
+      'date': '20–22 JUN',
+      'time': '19:00 WIB',
+      'sprintTime': '20:00 WIB',
+      'status': 'UPCOMING',
+    },
+    {
+      'round': 'ROUND 10',
+      'name': 'Dutch TT',
+      'countryCode': 'nl',
+      'city': 'Assen, Netherlands',
+      'circuit': 'TT Circuit Assen',
+      'circuitId': 'assen',
+      'date': '27–29 JUN',
+      'time': '19:00 WIB',
+      'sprintTime': '20:00 WIB',
+      'status': 'UPCOMING',
+    },
+    {
+      'round': 'ROUND 11',
+      'name': 'German Grand Prix',
+      'countryCode': 'de',
+      'city': 'Hohenstein-Ernstthal, Germany',
+      'circuit': 'Sachsenring',
+      'circuitId': 'sachsenring',
+      'date': '11–13 JUL',
+      'time': '19:00 WIB',
+      'sprintTime': '20:00 WIB',
+      'status': 'UPCOMING',
+    },
+    {
+      'round': 'ROUND 12',
+      'name': 'Czech Grand Prix',
+      'countryCode': 'cz',
+      'city': 'Brno, Czech Republic',
+      'circuit': 'Automotodrom Brno',
+      'circuitId': 'brno',
+      'date': '18–20 JUL',
+      'time': '19:00 WIB',
+      'sprintTime': '20:00 WIB',
+      'status': 'UPCOMING',
+    },
+    {
+      'round': 'ROUND 13',
+      'name': 'Austrian Grand Prix',
+      'countryCode': 'at',
+      'city': 'Spielberg, Austria',
+      'circuit': 'Red Bull Ring',
+      'circuitId': 'red_bull_ring',
+      'date': '15–17 AUG',
+      'time': '19:00 WIB',
+      'sprintTime': '20:00 WIB',
+      'status': 'UPCOMING',
+    },
+    {
+      'round': 'ROUND 14',
+      'name': 'Hungarian Grand Prix',
+      'countryCode': 'hu',
+      'city': 'Balatonfőkajár, Hungary',
+      'circuit': 'Balaton Park Circuit',
+      'circuitId': 'balaton_park',
+      'date': '22–24 AUG',
+      'time': '19:00 WIB',
+      'sprintTime': '20:00 WIB',
+      'status': 'UPCOMING',
+    },
+    {
+      'round': 'ROUND 15',
+      'name': 'Catalan Grand Prix',
+      'countryCode': 'es',
+      'city': 'Montmeló, Spain',
+      'circuit': 'Circuit de Barcelona-Catalunya',
+      'circuitId': 'barcelona',
+      'date': '05–07 SEP',
+      'time': '19:00 WIB',
+      'sprintTime': '20:00 WIB',
+      'status': 'UPCOMING',
+    },
+    {
+      'round': 'ROUND 16',
+      'name': 'San Marino Grand Prix',
+      'countryCode': 'sm',
+      'city': 'Misano Adriatico, San Marino',
+      'circuit': 'Misano World Circuit Marco Simoncelli',
+      'circuitId': 'misano',
+      'date': '12–14 SEP',
+      'time': '19:00 WIB',
+      'sprintTime': '20:00 WIB',
+      'status': 'UPCOMING',
+    },
+    {
+      'round': 'ROUND 17',
+      'name': 'Japanese Grand Prix',
+      'countryCode': 'jp',
+      'city': 'Motegi, Japan',
+      'circuit': 'Mobility Resort Motegi',
+      'circuitId': 'motegi',
+      'date': '26–28 SEP',
+      'time': '12:00 WIB',
+      'sprintTime': '13:00 WIB',
+      'status': 'UPCOMING',
+    },
+    {
+      'round': 'ROUND 18',
+      'name': 'Indonesian Grand Prix',
+      'countryCode': 'id',
+      'city': 'Lombok, Indonesia',
+      'circuit': 'Pertamina Mandalika Circuit',
+      'circuitId': 'mandalika',
+      'date': '03–05 OCT',
+      'time': '14:00 WIB',
+      'sprintTime': '14:00 WIB',
+      'status': 'UPCOMING',
+    },
+    {
+      'round': 'ROUND 19',
+      'name': 'Australian Grand Prix',
+      'countryCode': 'au',
+      'city': 'Victoria, Australia',
+      'circuit': 'Phillip Island Grand Prix Circuit',
+      'circuitId': 'phillip_island',
+      'date': '17–19 OCT',
+      'time': '10:00 WIB',
+      'sprintTime': '11:00 WIB',
+      'status': 'UPCOMING',
+    },
+    {
+      'round': 'ROUND 20',
+      'name': 'Malaysian Grand Prix',
+      'countryCode': 'my',
+      'city': 'Selangor, Malaysia',
+      'circuit': 'Petronas Sepang International Circuit',
+      'circuitId': 'sepang',
+      'date': '24–26 OCT',
+      'time': '14:00 WIB',
+      'sprintTime': '14:00 WIB',
+      'status': 'UPCOMING',
+    },
+    {
+      'round': 'ROUND 21',
+      'name': 'Portuguese Grand Prix',
+      'countryCode': 'pt',
+      'city': 'Portimão, Portugal',
+      'circuit': 'Autódromo Internacional do Algarve',
+      'circuitId': 'portimao',
+      'date': '07–09 NOV',
+      'time': '20:00 WIB',
+      'sprintTime': '22:00 WIB',
+      'status': 'UPCOMING',
+    },
+    {
+      'round': 'ROUND 22',
+      'name': 'Valencia Grand Prix',
+      'countryCode': 'es',
+      'city': 'Cheste, Valencia, Spain',
+      'circuit': 'Circuit Ricardo Tormo',
+      'circuitId': 'valencia',
+      'date': '14–16 NOV',
+      'time': '20:00 WIB',
+      'sprintTime': '21:00 WIB',
       'status': 'UPCOMING',
     },
   ];
@@ -285,39 +510,51 @@ class _CalendarScreenState extends State<CalendarScreen> {
                     final race = races[i];
                     final status = (race['status'] ?? 'UPCOMING').toUpperCase();
                     final isNext = status == 'NEXT';
-                    final (dayText, monthText) = _parseDateBadge(race['date']!);
+                    final circuitInfo = CircuitCatalog.resolve(
+                      '${race['name']} ${race['circuit']}',
+                      circuitId: race['circuitId'],
+                    );
+                    final flagQuery = (race['countryCode'] ?? '').isNotEmpty
+                        ? race['countryCode']!
+                        : (circuitInfo.countryCode.isNotEmpty
+                            ? circuitInfo.countryCode
+                            : '${race['name']} ${race['circuit']}');
+                    final locationText = (race['city'] ?? '').isNotEmpty
+                        ? race['city']!
+                        : circuitInfo.location;
 
                     return Padding(
                       padding: EdgeInsets.only(
-                        bottom: i == races.length - 1 ? 0 : 10,
+                        bottom: i == races.length - 1 ? 0 : 12,
                       ),
                       child: _RaceCalendarCard(
                         seriesPrefix: seriesLabel,
                         round: race['round']!,
                         name: race['name']!,
-                        circuit: race['circuit']!,
-                        dayText: dayText,
-                        monthText: monthText,
+                        location: locationText,
+                        circuitName: race['circuit']!,
+                        dateText: race['date']!,
                         time: race['time']!,
+                        sprintTime: race['sprintTime'],
                         status: status,
                         isNext: isNext,
+                        flagQuery: flagQuery,
+                        circuitInfo: circuitInfo,
                         accentColor: activeAccent,
                         roundTintColor: roundTintColor,
                         nextTextColor: nextTextColor,
                         onTap: () {
-                          final info = CircuitCatalog.resolve(
-                            '${race['name']} ${race['circuit']}',
-                          );
                           Navigator.of(context).push(
                             MaterialPageRoute(
                               builder: (_) => CircuitDetailScreen(
-                                circuit: info,
+                                circuit: circuitInfo,
                                 seriesLabel: seriesLabel,
                                 accentColor: activeAccent,
                                 round: race['round'],
                                 raceName: race['name'],
                                 raceDate: race['date'],
                                 raceTime: race['time'],
+                                sprintTime: race['sprintTime'],
                               ),
                             ),
                           );
@@ -366,9 +603,13 @@ class _CalendarScreenState extends State<CalendarScreen> {
           );
         }
         final remote = snapshot.data;
-        final schedule = (remote != null && remote.isNotEmpty)
-            ? _mapRaceEvents(remote)
-            : fallbackSchedule;
+        // Gunakan jadwal Firestore jika sudah terisi penuh; untuk MotoGP yang
+        // koleksi Firestore awalnya hanya beberapa dokumen seed, tampilkan full 22 seri.
+        final useRemote = remote != null &&
+            remote.isNotEmpty &&
+            (seriesKey != 'motogp' || remote.length >= fallbackSchedule.length);
+        final schedule =
+            useRemote ? _mapRaceEvents(remote) : fallbackSchedule;
         return _buildScheduleList(schedule, activeAccent);
       },
     );
@@ -716,14 +957,29 @@ class _CircuitGuideCard extends StatelessWidget {
                         color: AppColors.textPrimary,
                       ),
                     ),
-                    const SizedBox(height: 2),
-                    Text(
-                      circuit.location,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: AppTextStyles.bodySm(
-                        color: AppColors.textSecondary,
-                      ),
+                    const SizedBox(height: 4),
+                    Row(
+                      children: [
+                        CountryFlag(
+                          countryOrQuery: circuit.countryCode.isNotEmpty
+                              ? circuit.countryCode
+                              : circuit.location,
+                          width: 20,
+                          height: 14,
+                          borderRadius: 3,
+                        ),
+                        const SizedBox(width: 6),
+                        Expanded(
+                          child: Text(
+                            circuit.location,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: AppTextStyles.bodySm(
+                              color: AppColors.textSecondary,
+                            ),
+                          ),
+                        ),
+                      ],
                     ),
                     const SizedBox(height: 8),
                     Row(
@@ -786,12 +1042,15 @@ class _RaceCalendarCard extends StatelessWidget {
   final String seriesPrefix;
   final String round;
   final String name;
-  final String circuit;
-  final String dayText;
-  final String monthText;
+  final String location;
+  final String circuitName;
+  final String dateText;
   final String time;
+  final String? sprintTime;
   final String status;
   final bool isNext;
+  final String flagQuery;
+  final CircuitInfo circuitInfo;
   final Color accentColor;
   final Color roundTintColor;
   final Color nextTextColor;
@@ -801,12 +1060,15 @@ class _RaceCalendarCard extends StatelessWidget {
     required this.seriesPrefix,
     required this.round,
     required this.name,
-    required this.circuit,
-    required this.dayText,
-    required this.monthText,
+    required this.location,
+    required this.circuitName,
+    required this.dateText,
     required this.time,
+    this.sprintTime,
     required this.status,
     required this.isNext,
+    required this.flagQuery,
+    required this.circuitInfo,
     required this.accentColor,
     required this.roundTintColor,
     required this.nextTextColor,
@@ -815,131 +1077,177 @@ class _RaceCalendarCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final isCompleted = status == 'COMPLETED';
+    final statusLabel = isNext
+        ? 'NEXT RACE'
+        : (isCompleted ? 'COMPLETED' : 'UPCOMING');
+
     return Material(
       color: AppColors.surface,
       clipBehavior: Clip.antiAlias,
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(20),
         side: BorderSide(
-          color: isNext ? accentColor.withValues(alpha: 0.55) : AppColors.border,
-          width: isNext ? 1.2 : 1,
+          color: isNext ? accentColor.withValues(alpha: 0.6) : AppColors.border,
+          width: isNext ? 1.25 : 1,
         ),
       ),
       child: InkWell(
         onTap: onTap,
         child: Padding(
-          padding: const EdgeInsets.fromLTRB(8, 14, 14, 14),
-          child: Row(
+          padding: const EdgeInsets.fromLTRB(14, 12, 14, 14),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              // Left Vertical Series Accent Bar
-              Container(
-                width: 4,
-                height: 48,
-                decoration: BoxDecoration(
-                  color: accentColor,
-                  borderRadius: BorderRadius.circular(999),
-                ),
-              ),
-              const SizedBox(width: 10),
-
-              // Date Column
-              Container(
-                width: 56,
-                padding: const EdgeInsets.only(right: 10),
-                decoration: BoxDecoration(
-                  border: Border(
-                    right: BorderSide(
-                      color: AppColors.border.withValues(alpha: 0.65),
-                      width: 1,
+              // 1. Header Kartu: ROUND XX + Status Pill + Tanggal & Jam WIB
+              Row(
+                children: [
+                  Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 8,
+                      vertical: 3,
                     ),
-                  ),
-                ),
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Text(
-                      dayText,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: AppTextStyles.titleMd(
-                        color: AppColors.textPrimary,
-                      ).copyWith(
-                        fontFeatures: const [FontFeature.tabularFigures()],
-                        height: 1.15,
+                    decoration: BoxDecoration(
+                      color: accentColor.withValues(alpha: 0.16),
+                      borderRadius: BorderRadius.circular(999),
+                      border: Border.all(
+                        color: accentColor.withValues(alpha: 0.45),
                       ),
                     ),
-                    const SizedBox(height: 2),
-                    Text(
-                      monthText,
-                      style: AppTextStyles.labelSm(
-                        color: AppColors.textSecondary,
-                        fontWeight: FontWeight.w500,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-              const SizedBox(width: 12),
-
-              // Middle Race Info
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
+                    child: Text(
                       '$seriesPrefix • $round',
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
                       style: AppTextStyles.labelSm(
                         color: roundTintColor,
-                        fontWeight: FontWeight.w600,
+                        fontWeight: FontWeight.w700,
                       ).copyWith(
+                        fontSize: 10,
                         fontFeatures: const [FontFeature.tabularFigures()],
                       ),
                     ),
-                    const SizedBox(height: 2),
-                    Text(
-                      name,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: AppTextStyles.titleMd(
-                        color: AppColors.textPrimary,
-                      ),
+                  ),
+                  const SizedBox(width: 6),
+                  Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 8,
+                      vertical: 3,
                     ),
-                    const SizedBox(height: 2),
-                    Text(
-                      '$circuit • $time',
+                    decoration: BoxDecoration(
+                      color: isNext
+                          ? accentColor
+                          : (isCompleted
+                              ? AppColors.success.withValues(alpha: 0.14)
+                              : AppColors.surfaceLow),
+                      borderRadius: BorderRadius.circular(999),
+                      border: isNext
+                          ? null
+                          : Border.all(
+                              color: isCompleted
+                                  ? AppColors.success.withValues(alpha: 0.4)
+                                  : AppColors.border,
+                            ),
+                    ),
+                    child: Text(
+                      statusLabel,
+                      style: AppTextStyles.labelSm(
+                        color: isNext
+                            ? nextTextColor
+                            : (isCompleted
+                                ? AppColors.success
+                                : AppColors.textSecondary),
+                        fontWeight: FontWeight.w700,
+                      ).copyWith(fontSize: 9.5),
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: Text(
+                      '$dateText • $time',
+                      textAlign: TextAlign.right,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: AppTextStyles.telemetrySm(
                         color: AppColors.textSecondary,
-                      ),
+                      ).copyWith(fontSize: 10.5),
                     ),
-                  ],
-                ),
+                  ),
+                ],
               ),
-              const SizedBox(width: 10),
+              const SizedBox(height: 11),
 
-              // Right Status Pill
-              Container(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 10,
-                  vertical: 5,
-                ),
-                decoration: BoxDecoration(
-                  color: isNext ? accentColor : AppColors.surfaceLow,
-                  borderRadius: BorderRadius.circular(999),
-                  border: isNext ? null : Border.all(color: AppColors.border),
-                ),
-                child: Text(
-                  isNext
-                      ? 'NEXT'
-                      : (status == 'COMPLETED' ? 'DONE' : 'UPCOMING'),
-                  style: AppTextStyles.labelSm(
-                    color: isNext ? nextTextColor : AppColors.textSecondary,
-                    fontWeight: FontWeight.w600,
-                  ).copyWith(fontSize: 10),
-                ),
+              // 2. Konten Utama: Bendera + Info GP/Sirkuit + Thumbnail Sirkuit
+              Row(
+                crossAxisAlignment: CrossAxisAlignment.center,
+                children: [
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Row(
+                          crossAxisAlignment: CrossAxisAlignment.center,
+                          children: [
+                            CountryFlag(
+                              countryOrQuery: flagQuery,
+                              width: 26,
+                              height: 18,
+                              borderRadius: 4,
+                            ),
+                            const SizedBox(width: 8),
+                            Expanded(
+                              child: Text(
+                                name,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: AppTextStyles.titleMd(
+                                  color: AppColors.textPrimary,
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                        const SizedBox(height: 4),
+                        Text(
+                          location,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: AppTextStyles.bodySm(
+                            color: AppColors.textSecondary,
+                          ),
+                        ),
+                        const SizedBox(height: 2),
+                        Text(
+                          circuitName,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: AppTextStyles.telemetrySm(
+                            color: AppColors.textMuted,
+                          ).copyWith(fontSize: 11),
+                        ),
+                        if (sprintTime != null && sprintTime!.isNotEmpty) ...[
+                          const SizedBox(height: 4),
+                          Text(
+                            'Sprint $sprintTime • Race $time',
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: AppTextStyles.telemetrySm(
+                              color: accentColor.withValues(alpha: 0.9),
+                            ).copyWith(fontSize: 10),
+                          ),
+                        ],
+                      ],
+                    ),
+                  ),
+                  const SizedBox(width: 12),
+                  // Compact Circuit Thumbnail
+                  SizedBox(
+                    width: 88,
+                    child: CircuitVisual(
+                      circuit: circuitInfo,
+                      accentColor: accentColor,
+                      height: 64,
+                      borderRadius: 12,
+                    ),
+                  ),
+                ],
               ),
             ],
           ),

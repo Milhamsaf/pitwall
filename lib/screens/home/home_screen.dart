@@ -9,8 +9,10 @@ import '../../services/firestore_service.dart';
 import '../../services/jolpica_f1_service.dart';
 import '../../services/motorsport_news_service.dart';
 import '../../widgets/circuit_image_card.dart';
+import '../../widgets/country_flag.dart';
 import '../../widgets/pitwall_logo.dart';
 import '../../widgets/series_toggle.dart';
+import '../../widgets/team_logo_badge.dart';
 import '../news/article_detail_screen.dart';
 import '../news/paddock_news_screen.dart';
 
@@ -137,7 +139,7 @@ class _HomeScreenState extends State<HomeScreen> {
                     ),
                   ),
                   SizedBox(
-                    width: 52,
+                    width: 48,
                     child: Text(
                       item['code']!.toUpperCase(),
                       maxLines: 1,
@@ -148,6 +150,12 @@ class _HomeScreenState extends State<HomeScreen> {
                     ),
                   ),
                   const SizedBox(width: 6),
+                  TeamLogoBadge(
+                    teamName: item['team']!,
+                    size: 20,
+                    borderRadius: 6,
+                  ),
+                  const SizedBox(width: 8),
                   Expanded(
                     child: Text(
                       item['team']!,
@@ -627,13 +635,29 @@ class _UpNextCard extends StatelessWidget {
                           showBottomGradient: true,
                         ),
                         const SizedBox(height: 10),
-                        Text(
-                          city,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: AppTextStyles.titleMd(
-                            color: AppColors.textPrimary,
-                          ),
+                        Row(
+                          children: [
+                            CountryFlag(
+                              countryOrQuery:
+                                  circuitInfo.countryCode.isNotEmpty
+                                      ? circuitInfo.countryCode
+                                      : city,
+                              width: 18,
+                              height: 12,
+                              borderRadius: 3,
+                            ),
+                            const SizedBox(width: 6),
+                            Expanded(
+                              child: Text(
+                                city,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: AppTextStyles.titleMd(
+                                  color: AppColors.textPrimary,
+                                ),
+                              ),
+                            ),
+                          ],
                         ),
                         const SizedBox(height: 2),
                         Text(

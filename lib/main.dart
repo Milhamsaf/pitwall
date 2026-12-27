@@ -3,12 +3,13 @@ import 'package:flutter/services.dart';
 import 'core/theme/app_theme.dart';
 import 'screens/auth/splash_screen.dart';
 import 'services/firebase_bootstrap.dart';
+import 'services/user_preferences_service.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   await FirebaseBootstrap.initialize();
 
-  // Atur warna status bar & navigation bar HP agar menyatu dengan tema gelap PitWall
+  // Atur warna status bar & navigation bar HP agar menyatu dengan tema default PitWall
   SystemChrome.setSystemUIOverlayStyle(
     const SystemUiOverlayStyle(
       statusBarColor: Colors.transparent,
@@ -32,12 +33,29 @@ class PitWallApp extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return MaterialApp(
-      title: 'PitWall',
-      debugShowCheckedModeBanner: false,
-      theme: AppTheme.darkTheme,
-      // Mulai dari Splash Screen -> Login -> MainShell
-      home: const SplashScreen(),
+    return ValueListenableBuilder<PitWallPreferences>(
+      valueListenable: UserPreferencesService.instance.notifier,
+      builder: (context, prefs, _) {
+        final palette = AppTheme.paletteFor(prefs.appearance);
+        SystemChrome.setSystemUIOverlayStyle(
+          SystemUiOverlayStyle(
+            statusBarColor: Colors.transparent,
+            statusBarIconBrightness:
+                palette.isLight ? Brightness.dark : Brightness.light,
+            systemNavigationBarColor: palette.background,
+            systemNavigationBarIconBrightness:
+                palette.isLight ? Brightness.dark : Brightness.light,
+          ),
+        );
+
+        return MaterialApp(
+          title: 'PitWall',
+          debugShowCheckedModeBanner: false,
+          theme: AppTheme.themeFor(prefs.appearance),
+          // Mulai dari Splash Screen -> Login -> MainShell
+          home: const SplashScreen(),
+        );
+      },
     );
   }
 }

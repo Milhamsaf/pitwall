@@ -3,6 +3,7 @@ import 'package:google_fonts/google_fonts.dart';
 import '../../core/theme/app_theme.dart';
 import '../../data/circuit_catalog.dart';
 import '../../widgets/circuit_image_card.dart';
+import '../../widgets/country_flag.dart';
 
 class CircuitDetailScreen extends StatelessWidget {
   final CircuitInfo circuit;
@@ -12,6 +13,7 @@ class CircuitDetailScreen extends StatelessWidget {
   final String? raceName;
   final String? raceDate;
   final String? raceTime;
+  final String? sprintTime;
 
   const CircuitDetailScreen({
     super.key,
@@ -22,6 +24,7 @@ class CircuitDetailScreen extends StatelessWidget {
     this.raceName,
     this.raceDate,
     this.raceTime,
+    this.sprintTime,
   });
 
   @override
@@ -210,13 +213,41 @@ class CircuitDetailScreen extends StatelessWidget {
                                     height: 1.15,
                                   ),
                                 ),
-                                const SizedBox(height: 4),
-                                Text(
-                                  '${circuit.name} • ${circuit.location}',
-                                  style: AppTextStyles.bodySm(
-                                    color: AppColors.textSecondary,
-                                  ),
+                                const SizedBox(height: 6),
+                                Row(
+                                  children: [
+                                    CountryFlag(
+                                      countryOrQuery:
+                                          circuit.countryCode.isNotEmpty
+                                              ? circuit.countryCode
+                                              : circuit.location,
+                                      width: 24,
+                                      height: 16,
+                                      borderRadius: 4,
+                                    ),
+                                    const SizedBox(width: 8),
+                                    Expanded(
+                                      child: Text(
+                                        '${circuit.name} • ${circuit.location}',
+                                        maxLines: 2,
+                                        overflow: TextOverflow.ellipsis,
+                                        style: AppTextStyles.bodySm(
+                                          color: AppColors.textSecondary,
+                                        ),
+                                      ),
+                                    ),
+                                  ],
                                 ),
+                                if (sprintTime != null &&
+                                    sprintTime!.isNotEmpty) ...[
+                                  const SizedBox(height: 8),
+                                  Text(
+                                    'Sprint: $sprintTime • Main Race: ${raceTime ?? '-'}',
+                                    style: AppTextStyles.telemetrySm(
+                                      color: AppColors.textSecondary,
+                                    ),
+                                  ),
+                                ],
                                 const SizedBox(height: 12),
                                 Container(
                                   padding: const EdgeInsets.symmetric(

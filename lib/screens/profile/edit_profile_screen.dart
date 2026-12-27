@@ -1,9 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import '../../core/theme/app_theme.dart';
+import '../../l10n/app_strings.dart';
 import '../../services/auth_service.dart';
 import '../../services/firebase_bootstrap.dart';
 import '../../services/firestore_service.dart';
+import '../../services/user_preferences_service.dart';
 
 class EditProfileScreen extends StatefulWidget {
   const EditProfileScreen({super.key});
@@ -129,18 +131,20 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final palette = PitWallPalette.of(context);
+    final strings = AppStrings.of(UserPreferencesService.instance.current.language);
     return Scaffold(
-      backgroundColor: AppColors.background,
+      backgroundColor: palette.background,
       body: SafeArea(
         child: Column(
           children: [
             // Sticky Header
             Container(
               decoration: BoxDecoration(
-                color: AppColors.background.withValues(alpha: 0.96),
+                color: palette.background.withValues(alpha: 0.96),
                 border: Border(
                   bottom: BorderSide(
-                    color: AppColors.border.withValues(alpha: 0.6),
+                    color: palette.border.withValues(alpha: 0.6),
                     width: 1,
                   ),
                 ),
@@ -156,19 +160,19 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
                     child: Row(
                       children: [
                         Material(
-                          color: AppColors.surface,
-                          shape: const CircleBorder(
-                            side: BorderSide(color: AppColors.border),
+                          color: palette.surface,
+                          shape: CircleBorder(
+                            side: BorderSide(color: palette.border),
                           ),
                           clipBehavior: Clip.antiAlias,
                           child: InkWell(
                             onTap: () => Navigator.of(context).pop(),
-                            child: const SizedBox(
+                            child: SizedBox(
                               width: 36,
                               height: 36,
                               child: Icon(
                                 Icons.arrow_back_rounded,
-                                color: AppColors.textPrimary,
+                                color: palette.textPrimary,
                                 size: 20,
                               ),
                             ),
@@ -176,10 +180,10 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
                         ),
                         Expanded(
                           child: Text(
-                            'EDIT PROFILE',
+                            strings.editProfileHeader,
                             textAlign: TextAlign.center,
                             style: GoogleFonts.rajdhani(
-                              color: AppColors.textPrimary,
+                              color: palette.textPrimary,
                               fontSize: 22,
                               fontWeight: FontWeight.w700,
                               letterSpacing: 0.8,

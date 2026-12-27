@@ -3,6 +3,7 @@ import 'package:google_fonts/google_fonts.dart';
 import '../../core/theme/app_theme.dart';
 import '../../data/motorsport_profiles.dart';
 import '../../widgets/driver_portrait.dart';
+import '../../widgets/team_logo_badge.dart';
 
 class DriverDetailScreen extends StatelessWidget {
   final Map<String, dynamic> entry;
@@ -204,16 +205,31 @@ class DriverDetailScreen extends StatelessWidget {
                                                 height: 1.1,
                                               ),
                                             ),
-                                            const SizedBox(height: 3),
-                                            Text(
-                                              profile != null
-                                                  ? '$subtitle • #${profile.number}'
-                                                  : subtitle,
-                                              maxLines: 1,
-                                              overflow: TextOverflow.ellipsis,
-                                              style: AppTextStyles.bodySm(
-                                                color: AppColors.textSecondary,
-                                              ).copyWith(fontSize: 13),
+                                            const SizedBox(height: 5),
+                                            Row(
+                                              children: [
+                                                TeamLogoBadge(
+                                                  teamName: subtitle,
+                                                  fallbackColor: accentColor,
+                                                  size: 22,
+                                                  borderRadius: 6,
+                                                ),
+                                                const SizedBox(width: 8),
+                                                Expanded(
+                                                  child: Text(
+                                                    profile != null
+                                                        ? '$subtitle • #${profile.number}'
+                                                        : subtitle,
+                                                    maxLines: 1,
+                                                    overflow:
+                                                        TextOverflow.ellipsis,
+                                                    style: AppTextStyles.bodySm(
+                                                      color: AppColors
+                                                          .textSecondary,
+                                                    ).copyWith(fontSize: 13),
+                                                  ),
+                                                ),
+                                              ],
                                             ),
                                             const SizedBox(height: 10),
                                             Container(
@@ -287,22 +303,96 @@ class DriverDetailScreen extends StatelessWidget {
                               child: Column(
                                 crossAxisAlignment: CrossAxisAlignment.start,
                                 children: [
+                                  _CharacterSectionHeader(
+                                    title: 'PROFILE',
+                                    accentColor: accentColor,
+                                  ),
+                                  const SizedBox(height: 8),
                                   Text(
-                                    'RACING CHARACTER',
-                                    style: AppTextStyles.labelSm(
-                                      color: AppColors.textSecondary,
-                                      fontWeight: FontWeight.w700,
+                                    profile.summary,
+                                    style: AppTextStyles.bodyMd(
+                                      color: AppColors.textPrimary
+                                          .withValues(alpha: 0.92),
+                                    ).copyWith(height: 1.45),
+                                  ),
+                                  Divider(
+                                    height: 26,
+                                    color: AppColors.border
+                                        .withValues(alpha: 0.7),
+                                  ),
+                                  _CharacterSectionHeader(
+                                    title: 'KEY STRENGTHS',
+                                    accentColor: accentColor,
+                                  ),
+                                  const SizedBox(height: 8),
+                                  ...profile.strengths.map(
+                                    (item) => Padding(
+                                      padding: const EdgeInsets.only(bottom: 6),
+                                      child: Row(
+                                        crossAxisAlignment:
+                                            CrossAxisAlignment.start,
+                                        children: [
+                                          Padding(
+                                            padding:
+                                                const EdgeInsets.only(top: 7),
+                                            child: Container(
+                                              width: 6,
+                                              height: 6,
+                                              decoration: BoxDecoration(
+                                                shape: BoxShape.circle,
+                                                color: accentColor,
+                                              ),
+                                            ),
+                                          ),
+                                          const SizedBox(width: 10),
+                                          Expanded(
+                                            child: Text(
+                                              item,
+                                              style: AppTextStyles.bodyMd(
+                                                color: AppColors.textPrimary
+                                                    .withValues(alpha: 0.9),
+                                              ).copyWith(height: 1.45),
+                                            ),
+                                          ),
+                                        ],
+                                      ),
                                     ),
+                                  ),
+                                  Divider(
+                                    height: 22,
+                                    color: AppColors.border
+                                        .withValues(alpha: 0.7),
+                                  ),
+                                  _CharacterSectionHeader(
+                                    title: 'DRIVING STYLE',
+                                    accentColor: accentColor,
+                                  ),
+                                  const SizedBox(height: 8),
+                                  Text(
+                                    profile.drivingStyle,
+                                    style: AppTextStyles.bodyMd(
+                                      color: AppColors.textPrimary
+                                          .withValues(alpha: 0.92),
+                                    ).copyWith(height: 1.45),
+                                  ),
+                                  Divider(
+                                    height: 26,
+                                    color: AppColors.border
+                                        .withValues(alpha: 0.7),
+                                  ),
+                                  _CharacterSectionHeader(
+                                    title: 'STYLE TAGS',
+                                    accentColor: accentColor,
                                   ),
                                   const SizedBox(height: 10),
                                   Wrap(
-                                    spacing: 6,
-                                    runSpacing: 6,
+                                    spacing: 8,
+                                    runSpacing: 8,
                                     children: profile.styleTags
                                         .map(
                                           (tag) => Container(
                                             padding: const EdgeInsets.symmetric(
-                                              horizontal: 10,
+                                              horizontal: 11,
                                               vertical: 5,
                                             ),
                                             decoration: BoxDecoration(
@@ -322,19 +412,11 @@ class DriverDetailScreen extends StatelessWidget {
                                               style: AppTextStyles.labelSm(
                                                 color: AppColors.textPrimary,
                                                 fontWeight: FontWeight.w600,
-                                              ).copyWith(fontSize: 10),
+                                              ).copyWith(fontSize: 11),
                                             ),
                                           ),
                                         )
                                         .toList(),
-                                  ),
-                                  const SizedBox(height: 12),
-                                  Text(
-                                    profile.bio,
-                                    style: AppTextStyles.bodyMd(
-                                      color: AppColors.textPrimary
-                                          .withValues(alpha: 0.9),
-                                    ).copyWith(height: 1.55),
                                   ),
                                 ],
                               ),
@@ -523,6 +605,40 @@ class DriverDetailScreen extends StatelessWidget {
           ],
         ),
       ),
+    );
+  }
+}
+
+class _CharacterSectionHeader extends StatelessWidget {
+  final String title;
+  final Color accentColor;
+
+  const _CharacterSectionHeader({
+    required this.title,
+    required this.accentColor,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Row(
+      children: [
+        Container(
+          width: 3,
+          height: 12,
+          decoration: BoxDecoration(
+            color: accentColor,
+            borderRadius: BorderRadius.circular(2),
+          ),
+        ),
+        const SizedBox(width: 8),
+        Text(
+          title,
+          style: AppTextStyles.labelSm(
+            color: AppColors.textSecondary,
+            fontWeight: FontWeight.w700,
+          ).copyWith(letterSpacing: 0.9),
+        ),
+      ],
     );
   }
 }

@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 import '../core/theme/app_theme.dart';
+import '../l10n/app_strings.dart';
+import '../services/user_preferences_service.dart';
 import 'calendar/calendar_screen.dart';
 import 'home/home_screen.dart';
 import 'profile/profile_screen.dart';
@@ -52,77 +54,86 @@ class _MainShellState extends State<MainShell> {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      backgroundColor: AppColors.background,
-      body: IndexedStack(
-        index: _currentIndex,
-        children: _pages,
-      ),
-      bottomNavigationBar: Container(
-        decoration: const BoxDecoration(
-          color: AppColors.surfaceLow,
-          border: Border(
-            top: BorderSide(color: AppColors.border, width: 1),
+    final palette = PitWallPalette.of(context);
+
+    return ValueListenableBuilder<PitWallPreferences>(
+      valueListenable: UserPreferencesService.instance.notifier,
+      builder: (context, prefs, _) {
+        final strings = AppStrings.of(prefs.language);
+
+        return Scaffold(
+          backgroundColor: palette.background,
+          body: IndexedStack(
+            index: _currentIndex,
+            children: _pages,
           ),
-        ),
-        child: SafeArea(
-          top: false,
-          child: Center(
-            heightFactor: 1,
-            child: ConstrainedBox(
-              constraints: const BoxConstraints(
-                maxWidth: AppTheme.maxContentWidth,
+          bottomNavigationBar: Container(
+            decoration: BoxDecoration(
+              color: palette.surfaceLow,
+              border: Border(
+                top: BorderSide(color: palette.border, width: 1),
               ),
-              child: SizedBox(
-                height: 64,
-                child: Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 8),
-                  child: Row(
-                    children: [
-                      Expanded(
-                        child: _NavItem(
-                          icon: Icons.home_outlined,
-                          activeIcon: Icons.home_rounded,
-                          label: 'Home',
-                          isActive: _currentIndex == 0,
-                          onTap: () => setState(() => _currentIndex = 0),
-                        ),
+            ),
+            child: SafeArea(
+              top: false,
+              child: Center(
+                heightFactor: 1,
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(
+                    maxWidth: AppTheme.maxContentWidth,
+                  ),
+                  child: SizedBox(
+                    height: 64,
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 8),
+                      child: Row(
+                        children: [
+                          Expanded(
+                            child: _NavItem(
+                              icon: Icons.home_outlined,
+                              activeIcon: Icons.home_rounded,
+                              label: strings.navHome,
+                              isActive: _currentIndex == 0,
+                              onTap: () => setState(() => _currentIndex = 0),
+                            ),
+                          ),
+                          Expanded(
+                            child: _NavItem(
+                              icon: Icons.calendar_month_outlined,
+                              activeIcon: Icons.calendar_month_rounded,
+                              label: strings.navCalendar,
+                              isActive: _currentIndex == 1,
+                              onTap: () => setState(() => _currentIndex = 1),
+                            ),
+                          ),
+                          Expanded(
+                            child: _NavItem(
+                              icon: Icons.sports_score_outlined,
+                              activeIcon: Icons.sports_score_rounded,
+                              label: strings.navRace,
+                              isActive: _currentIndex == 2,
+                              onTap: () => setState(() => _currentIndex = 2),
+                            ),
+                          ),
+                          Expanded(
+                            child: _NavItem(
+                              icon: Icons.leaderboard_outlined,
+                              activeIcon: Icons.leaderboard_rounded,
+                              label: strings.navStandings,
+                              isActive: _currentIndex == 3,
+                              onTap: () => setState(() => _currentIndex = 3),
+                            ),
+                          ),
+                        ],
                       ),
-                      Expanded(
-                        child: _NavItem(
-                          icon: Icons.calendar_month_outlined,
-                          activeIcon: Icons.calendar_month_rounded,
-                          label: 'Calendar',
-                          isActive: _currentIndex == 1,
-                          onTap: () => setState(() => _currentIndex = 1),
-                        ),
-                      ),
-                      Expanded(
-                        child: _NavItem(
-                          icon: Icons.sports_score_outlined,
-                          activeIcon: Icons.sports_score_rounded,
-                          label: 'Race',
-                          isActive: _currentIndex == 2,
-                          onTap: () => setState(() => _currentIndex = 2),
-                        ),
-                      ),
-                      Expanded(
-                        child: _NavItem(
-                          icon: Icons.leaderboard_outlined,
-                          activeIcon: Icons.leaderboard_rounded,
-                          label: 'Standings',
-                          isActive: _currentIndex == 3,
-                          onTap: () => setState(() => _currentIndex = 3),
-                        ),
-                      ),
-                    ],
+                    ),
                   ),
                 ),
               ),
             ),
           ),
-        ),
-      ),
+        );
+      },
     );
   }
 }
@@ -144,6 +155,7 @@ class _NavItem extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final palette = PitWallPalette.of(context);
     return InkWell(
       onTap: onTap,
       borderRadius: BorderRadius.circular(12),
@@ -162,7 +174,7 @@ class _NavItem extends StatelessWidget {
           ),
           Icon(
             isActive ? activeIcon : icon,
-            color: isActive ? AppColors.f1Red : AppColors.textSecondary,
+            color: isActive ? AppColors.f1Red : palette.textSecondary,
             size: 22,
           ),
           const SizedBox(height: 3),
@@ -171,7 +183,7 @@ class _NavItem extends StatelessWidget {
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
             style: AppTextStyles.labelSm(
-              color: isActive ? AppColors.textPrimary : AppColors.textSecondary,
+              color: isActive ? palette.textPrimary : palette.textSecondary,
               fontWeight: isActive ? FontWeight.w600 : FontWeight.w500,
             ),
           ),

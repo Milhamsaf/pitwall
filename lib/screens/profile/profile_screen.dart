@@ -1,32 +1,851 @@
+import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:google_fonts/google_fonts.dart';
 import '../../core/theme/app_theme.dart';
+import '../../data/motorsport_profiles.dart';
+import '../../data/team_catalog.dart';
+import '../../l10n/app_strings.dart';
 import '../../models/user_profile.dart';
 import '../../services/auth_service.dart';
 import '../../services/firebase_bootstrap.dart';
 import '../../services/firestore_service.dart';
+import '../../services/user_preferences_service.dart';
+import '../../widgets/driver_portrait.dart';
+import '../../widgets/team_logo_badge.dart';
 import '../auth/login_screen.dart';
 import 'change_password_screen.dart';
 import 'edit_profile_screen.dart';
 
-class ProfileScreen extends StatelessWidget {
+class ProfileScreen extends StatefulWidget {
   const ProfileScreen({super.key});
 
-  String _formatFavoriteName(String value) {
-    final parts = value.split('•');
-    return parts.first.trim();
+  @override
+  State<ProfileScreen> createState() => _ProfileScreenState();
+}
+
+class _ProfileScreenState extends State<ProfileScreen> {
+  @override
+  void initState() {
+    super.initState();
+    final user = AuthService.instance.currentUser;
+    if (user != null) {
+      UserPreferencesService.instance.syncFromFirestore(user.uid);
+    }
   }
 
-  String _formatFavoriteSubtitle(String value, String fallback) {
-    final parts = value.split('•');
-    if (parts.length > 1) return parts[1].trim();
-    return fallback;
+  String _initialsFromName(String name) {
+    final parts = name
+        .trim()
+        .split(RegExp(r'\s+'))
+        .where((p) => p.isNotEmpty)
+        .toList();
+    if (parts.isEmpty) return 'PW';
+    if (parts.length == 1) {
+      return parts.first
+          .substring(0, parts.first.length >= 2 ? 2 : 1)
+          .toUpperCase();
+    }
+    return '${parts.first[0]}${parts.last[0]}'.toUpperCase();
+  }
+
+  Future<void> _showDriverPicker({
+    required String series, // 'f1' or 'motogp'
+    required String currentName,
+    required String? uid,
+    required AppStrings strings,
+  }) async {
+    final isF1 = series == 'f1';
+    final drivers = MotorsportProfiles.activeDrivers
+        .where((d) => d.series == series)
+        .toList();
+    final accentColor = isF1 ? AppColors.f1Red : AppColors.motoGpOrange;
+    final palette = PitWallPalette.of(context);
+
+    final selected = await showModalBottomSheet<DriverCharacterProfile>(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: palette.surface,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+      ),
+      builder: (ctx) => _DriverPickerSheet(
+        title: isF1 ? strings.chooseF1Driver : strings.chooseMotoRider,
+        searchHint: strings.searchDriverHint,
+        drivers: drivers,
+        currentName: currentName,
+        accentColor: accentColor,
+      ),
+    );
+
+    if (selected != null) {
+      await UserPreferencesService.instance.update(
+        uid: uid,
+        favoriteF1Driver: isF1 ? selected.name : null,
+        favoriteMotoRider: !isF1 ? selected.name : null,
+      );
+    }
+  }
+
+  Future<void> _showTeamPicker({
+    required String series, // 'f1' or 'motogp'
+    required String currentTeam,
+    required String? uid,
+    required AppStrings strings,
+  }) async {
+    final isF1 = series == 'f1';
+    final teams =
+        TeamCatalog.allTeams.where((t) => t.series == series).toList();
+    final accentColor = isF1 ? AppColors.f1Red : AppColors.motoGpOrange;
+    final palette = PitWallPalette.of(context);
+
+    final selected = await showModalBottomSheet<TeamInfo>(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: palette.surface,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+      ),
+      builder: (ctx) => _TeamPickerSheet(
+        title: isF1 ? strings.chooseF1Team : strings.chooseMotoTeam,
+        searchHint: strings.searchTeamHint,
+        teams: teams,
+        currentTeam: currentTeam,
+        accentColor: accentColor,
+      ),
+    );
+
+    if (selected != null) {
+      await UserPreferencesService.instance.update(
+        uid: uid,
+        favoriteF1Team: isF1 ? selected.name : null,
+        favoriteMotoTeam: !isF1 ? selected.name : null,
+      );
+    }
+  }
+
+  Future<void> _showOptionPicker({
+    required String title,
+    required List<({String value, String label, String? subtitle})> options,
+    required String currentValue,
+    required ValueChanged<String> onSelected,
+  }) async {
+    final palette = PitWallPalette.of(context);
+    final picked = await showModalBottomSheet<String>(
+      context: context,
+      backgroundColor: palette.surface,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+      ),
+      builder: (ctx) {
+        final p = PitWallPalette.of(ctx);
+        return SafeArea(
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(16, 14, 16, 20),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Center(
+                  child: Container(
+                    width: 40,
+                    height: 4,
+                    decoration: BoxDecoration(
+                      color: p.border,
+                      borderRadius: BorderRadius.circular(999),
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 14),
+                Text(
+                  title,
+                  style: AppTextStyles.headlineSm(color: p.textPrimary),
+                ),
+                const SizedBox(height: 12),
+                ...options.map((opt) {
+                  final isSelected = opt.value == currentValue;
+                  return Padding(
+                    padding: const EdgeInsets.only(bottom: 8),
+                    child: Material(
+                      color: isSelected
+                          ? AppColors.primary.withValues(alpha: 0.16)
+                          : p.surfaceLow,
+                      clipBehavior: Clip.antiAlias,
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(14),
+                        side: BorderSide(
+                          color: isSelected ? AppColors.primary : p.border,
+                        ),
+                      ),
+                      child: ListTile(
+                        dense: opt.subtitle == null,
+                        onTap: () => Navigator.of(ctx).pop(opt.value),
+                        title: Text(
+                          opt.label,
+                          style: AppTextStyles.bodyMd(color: p.textPrimary)
+                              .copyWith(
+                            fontWeight:
+                                isSelected ? FontWeight.w700 : FontWeight.w500,
+                          ),
+                        ),
+                        subtitle: opt.subtitle != null
+                            ? Text(
+                                opt.subtitle!,
+                                style: AppTextStyles.bodySm(
+                                  color: p.textSecondary,
+                                ),
+                              )
+                            : null,
+                        trailing: isSelected
+                            ? const Icon(
+                                Icons.check_circle_rounded,
+                                color: AppColors.primary,
+                                size: 20,
+                              )
+                            : null,
+                      ),
+                    ),
+                  );
+                }),
+              ],
+            ),
+          ),
+        );
+      },
+    );
+
+    if (picked != null) {
+      onSelected(picked);
+    }
+  }
+
+  Future<void> _showAppearancePicker({
+    required String currentAppearance,
+    required String? uid,
+    required AppStrings strings,
+  }) async {
+    final palette = PitWallPalette.of(context);
+    const items = [
+      (
+        key: 'midnight_navy',
+        bg: Color(0xFF050B18),
+        card: Color(0xFF0F1A2E),
+      ),
+      (
+        key: 'amoled_black',
+        bg: Color(0xFF000000),
+        card: Color(0xFF0E1117),
+      ),
+      (
+        key: 'light_paddock',
+        bg: Color(0xFFF3F6FB),
+        card: Color(0xFFFFFFFF),
+      ),
+    ];
+
+    final picked = await showModalBottomSheet<String>(
+      context: context,
+      backgroundColor: palette.surface,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+      ),
+      builder: (ctx) {
+        final p = PitWallPalette.of(ctx);
+        return SafeArea(
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(16, 14, 16, 20),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Center(
+                  child: Container(
+                    width: 40,
+                    height: 4,
+                    decoration: BoxDecoration(
+                      color: p.border,
+                      borderRadius: BorderRadius.circular(999),
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 14),
+                Text(
+                  strings.appAppearance,
+                  style: AppTextStyles.headlineSm(color: p.textPrimary),
+                ),
+                const SizedBox(height: 12),
+                ...items.map((item) {
+                  final isSelected = item.key == currentAppearance;
+                  return Padding(
+                    padding: const EdgeInsets.only(bottom: 10),
+                    child: Material(
+                      color: isSelected
+                          ? AppColors.primary.withValues(alpha: 0.14)
+                          : p.surfaceLow,
+                      clipBehavior: Clip.antiAlias,
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(16),
+                        side: BorderSide(
+                          color: isSelected ? AppColors.primary : p.border,
+                          width: isSelected ? 1.3 : 1,
+                        ),
+                      ),
+                      child: ListTile(
+                        onTap: () => Navigator.of(ctx).pop(item.key),
+                        leading: Container(
+                          width: 38,
+                          height: 38,
+                          decoration: BoxDecoration(
+                            color: item.bg,
+                            borderRadius: BorderRadius.circular(10),
+                            border: Border.all(color: p.outline),
+                          ),
+                          alignment: Alignment.bottomRight,
+                          padding: const EdgeInsets.all(5),
+                          child: Container(
+                            width: 14,
+                            height: 14,
+                            decoration: BoxDecoration(
+                              color: item.card,
+                              borderRadius: BorderRadius.circular(4),
+                              border: Border.all(
+                                color: AppColors.f1Red.withValues(alpha: 0.8),
+                              ),
+                            ),
+                          ),
+                        ),
+                        title: Text(
+                          strings.appearanceLabel(item.key),
+                          style: AppTextStyles.titleSm(color: p.textPrimary),
+                        ),
+                        subtitle: Text(
+                          strings.appearanceDesc(item.key),
+                          style: AppTextStyles.bodySm(color: p.textSecondary),
+                        ),
+                        trailing: isSelected
+                            ? const Icon(
+                                Icons.check_circle_rounded,
+                                color: AppColors.primary,
+                                size: 20,
+                              )
+                            : null,
+                      ),
+                    ),
+                  );
+                }),
+              ],
+            ),
+          ),
+        );
+      },
+    );
+
+    if (picked != null) {
+      await UserPreferencesService.instance.update(
+        uid: uid,
+        appearance: picked,
+      );
+    }
+  }
+
+  void _showHelpFaqSheet(AppStrings strings) {
+    final palette = PitWallPalette.of(context);
+    final isId = strings.isId;
+    final faqs = isId
+        ? const [
+            (
+              q: 'Bagaimana cara kerja Live Timing OpenF1?',
+              a: 'Saat sesi F1 sedang berlangsung, PitWall otomatis mendeteksi status LIVE dan memperbarui posisi pembalap, interval, cuaca trek, serta pesan Race Control setiap 15 detik. Di luar jam sesi, layar menampilkan hasil sesi terakhir.'
+            ),
+            (
+              q: 'Bagaimana konversi waktu WIB / WITA / WIT?',
+              a: 'Jadwal balapan utama ditampilkan dalam WIB (UTC+7). Anda dapat memilih preferensi zona waktu (WIB, WITA UTC+8, atau WIT UTC+9) di menu Pengaturan agar pengingat sesuai waktu lokal Anda.'
+            ),
+            (
+              q: 'Dari mana sumber data F1 & MotoGP di PitWall?',
+              a: 'Jadwal & klasemen F1 bersumber dari Jolpica F1 API, telemetri dari OpenF1, berita dari RSS resmi Motorsport, cuplikan dari channel YouTube resmi F1 & MotoGP, serta gambar sirkuit/potret dari Wikimedia.'
+            ),
+          ]
+        : const [
+            (
+              q: 'How does OpenF1 Live Timing work?',
+              a: 'During an active F1 session, PitWall detects LIVE status and refreshes driver positions, intervals, track weather, and Race Control messages every 15 seconds. Outside session hours, it shows the latest completed session.'
+            ),
+            (
+              q: 'How do WIB / WITA / WIT timezones work?',
+              a: 'Race schedules are formatted for Indonesian timezones starting from WIB (UTC+7). You can switch your preferred timezone (WIB, WITA UTC+8, or WIT UTC+9) in Preferences.'
+            ),
+            (
+              q: 'Where do PitWall F1 & MotoGP data come from?',
+              a: 'F1 schedules & standings come from Jolpica F1 API, live telemetry from OpenF1, news via official Motorsport RSS feeds, highlights from official F1 & MotoGP YouTube channels, and track/portrait media via Wikimedia.'
+            ),
+          ];
+
+    showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: palette.surface,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+      ),
+      builder: (ctx) {
+        final p = PitWallPalette.of(ctx);
+        return SafeArea(
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(18, 14, 18, 22),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Center(
+                  child: Container(
+                    width: 40,
+                    height: 4,
+                    decoration: BoxDecoration(
+                      color: p.border,
+                      borderRadius: BorderRadius.circular(999),
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 14),
+                Text(
+                  strings.helpAndFaq,
+                  style: AppTextStyles.headlineSm(color: p.textPrimary),
+                ),
+                const SizedBox(height: 12),
+                ...faqs.map(
+                  (item) => Container(
+                    margin: const EdgeInsets.only(bottom: 10),
+                    padding: const EdgeInsets.all(14),
+                    decoration: BoxDecoration(
+                      color: p.surfaceLow,
+                      borderRadius: BorderRadius.circular(16),
+                      border: Border.all(color: p.border),
+                    ),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          item.q,
+                          style: AppTextStyles.titleSm(color: p.textPrimary),
+                        ),
+                        const SizedBox(height: 6),
+                        Text(
+                          item.a,
+                          style: AppTextStyles.bodySm(color: p.textSecondary)
+                              .copyWith(height: 1.45),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        );
+      },
+    );
+  }
+
+  Future<void> _showFeedbackSheet({
+    required String? uid,
+    required String email,
+    required AppStrings strings,
+  }) async {
+    final palette = PitWallPalette.of(context);
+    final isId = strings.isId;
+    final categories = isId
+        ? const ['Bug', 'Data Salah', 'Saran Fitur']
+        : const ['Bug', 'Wrong Data', 'Feature Idea'];
+    String selectedCategory = categories.first;
+    final messageController = TextEditingController();
+    bool isSubmitting = false;
+
+    await showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: palette.surface,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+      ),
+      builder: (ctx) {
+        return StatefulBuilder(
+          builder: (ctx, setModalState) {
+            final p = PitWallPalette.of(ctx);
+            return Padding(
+              padding: EdgeInsets.fromLTRB(
+                18,
+                14,
+                18,
+                MediaQuery.of(ctx).viewInsets.bottom + 20,
+              ),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Center(
+                    child: Container(
+                      width: 40,
+                      height: 4,
+                      decoration: BoxDecoration(
+                        color: p.border,
+                        borderRadius: BorderRadius.circular(999),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: 14),
+                  Text(
+                    strings.reportBugFeedback,
+                    style: AppTextStyles.headlineSm(color: p.textPrimary),
+                  ),
+                  const SizedBox(height: 12),
+                  Wrap(
+                    spacing: 8,
+                    runSpacing: 8,
+                    children: categories.map((cat) {
+                      final active = cat == selectedCategory;
+                      return ChoiceChip(
+                        label: Text(cat),
+                        selected: active,
+                        selectedColor: AppColors.primary.withValues(alpha: 0.2),
+                        backgroundColor: p.surfaceLow,
+                        side: BorderSide(
+                          color: active ? AppColors.primary : p.border,
+                        ),
+                        labelStyle: AppTextStyles.labelSm(
+                          color: active ? p.textPrimary : p.textSecondary,
+                          fontWeight: FontWeight.w600,
+                        ),
+                        onSelected: (_) =>
+                            setModalState(() => selectedCategory = cat),
+                      );
+                    }).toList(),
+                  ),
+                  const SizedBox(height: 12),
+                  TextField(
+                    controller: messageController,
+                    maxLines: 4,
+                    style: AppTextStyles.bodyMd(color: p.textPrimary),
+                    decoration: InputDecoration(
+                      hintText: isId
+                          ? 'Ceritakan bug, kesalahan data, atau ide fitur...'
+                          : 'Describe the bug, data issue, or feature suggestion...',
+                      hintStyle: AppTextStyles.bodySm(color: p.textMuted),
+                      filled: true,
+                      fillColor: p.surfaceLow,
+                      border: OutlineInputBorder(
+                        borderRadius: BorderRadius.circular(14),
+                        borderSide: BorderSide(color: p.border),
+                      ),
+                      enabledBorder: OutlineInputBorder(
+                        borderRadius: BorderRadius.circular(14),
+                        borderSide: BorderSide(color: p.border),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: 14),
+                  SizedBox(
+                    width: double.infinity,
+                    height: 46,
+                    child: ElevatedButton(
+                      onPressed: isSubmitting
+                          ? null
+                          : () async {
+                              final msg = messageController.text.trim();
+                              if (msg.isEmpty) return;
+                              setModalState(() => isSubmitting = true);
+
+                              bool savedRemote = false;
+                              if (FirebaseBootstrap.isInitialized) {
+                                try {
+                                  await FirebaseFirestore.instance
+                                      .collection('feedback')
+                                      .add({
+                                    'uid': uid ?? 'guest',
+                                    'email': email,
+                                    'category': selectedCategory,
+                                    'message': msg,
+                                    'appVersion': '1.1.0',
+                                    'createdAt': FieldValue.serverTimestamp(),
+                                  });
+                                  savedRemote = true;
+                                } catch (_) {
+                                  savedRemote = false;
+                                }
+                              }
+
+                              if (!savedRemote) {
+                                await Clipboard.setData(
+                                  ClipboardData(
+                                    text: '[$selectedCategory] $msg',
+                                  ),
+                                );
+                              }
+
+                              if (!ctx.mounted) return;
+                              Navigator.of(ctx).pop();
+                              if (!mounted) return;
+                              ScaffoldMessenger.of(context).showSnackBar(
+                                SnackBar(
+                                  content: Text(
+                                    savedRemote
+                                        ? (isId
+                                            ? 'Terima kasih! Masukan berhasil dikirim.'
+                                            : 'Thank you! Your feedback has been submitted.')
+                                        : (isId
+                                            ? 'Offline: pesan disalin ke clipboard (support@pitwall.app).'
+                                            : 'Offline: feedback copied to clipboard (support@pitwall.app).'),
+                                  ),
+                                  behavior: SnackBarBehavior.floating,
+                                ),
+                              );
+                            },
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: AppColors.primary,
+                        foregroundColor: Colors.white,
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(999),
+                        ),
+                      ),
+                      child: isSubmitting
+                          ? const SizedBox(
+                              width: 18,
+                              height: 18,
+                              child: CircularProgressIndicator(
+                                strokeWidth: 2,
+                                color: Colors.white,
+                              ),
+                            )
+                          : Text(
+                              strings.submit,
+                              style: AppTextStyles.labelMd(
+                                color: Colors.white,
+                                fontWeight: FontWeight.w700,
+                              ),
+                            ),
+                    ),
+                  ),
+                ],
+              ),
+            );
+          },
+        );
+      },
+    );
+
+    messageController.dispose();
+  }
+
+  void _showPrivacyTermsSheet(AppStrings strings) {
+    final palette = PitWallPalette.of(context);
+    final isId = strings.isId;
+
+    showModalBottomSheet<void>(
+      context: context,
+      backgroundColor: palette.surface,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+      ),
+      builder: (ctx) {
+        final p = PitWallPalette.of(ctx);
+        return SafeArea(
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(18, 14, 18, 22),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Center(
+                  child: Container(
+                    width: 40,
+                    height: 4,
+                    decoration: BoxDecoration(
+                      color: p.border,
+                      borderRadius: BorderRadius.circular(999),
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 14),
+                Text(
+                  strings.privacyAndTerms,
+                  style: AppTextStyles.headlineSm(color: p.textPrimary),
+                ),
+                const SizedBox(height: 12),
+                Container(
+                  padding: const EdgeInsets.all(14),
+                  decoration: BoxDecoration(
+                    color: p.surfaceLow,
+                    borderRadius: BorderRadius.circular(16),
+                    border: Border.all(color: p.border),
+                  ),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        isId ? 'Privasi Data Akun' : 'Account Data Privacy',
+                        style: AppTextStyles.titleSm(color: p.textPrimary),
+                      ),
+                      const SizedBox(height: 6),
+                      Text(
+                        isId
+                            ? 'Nama tampilan, email, pilihan My Garage, dan pengaturan aplikasi disimpan secara aman melalui Firebase Authentication & Cloud Firestore. Anda dapat menghapus akun kapan saja.'
+                            : 'Display name, email, My Garage favorites, and app preferences are stored securely using Firebase Authentication & Cloud Firestore. You may delete your account at any time.',
+                        style: AppTextStyles.bodySm(color: p.textSecondary)
+                            .copyWith(height: 1.45),
+                      ),
+                      Divider(height: 20, color: p.border),
+                      Text(
+                        isId ? 'Disclaimer Independen' : 'Independent Disclaimer',
+                        style: AppTextStyles.titleSm(color: p.textPrimary),
+                      ),
+                      const SizedBox(height: 6),
+                      Text(
+                        isId
+                            ? 'PitWall adalah aplikasi pendamping motorsport independen dan tidak berafiliasi secara resmi dengan Formula 1 (FOM/FIA), MotoGP (Dorna Sports), maupun tim terkait.'
+                            : 'PitWall is an independent motorsport companion app and is not officially affiliated with Formula 1 (FOM/FIA), MotoGP (Dorna Sports), or any participating teams.',
+                        style: AppTextStyles.bodySm(color: p.textSecondary)
+                            .copyWith(height: 1.45),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+          ),
+        );
+      },
+    );
+  }
+
+  Future<void> _confirmAndDeleteAccount(AppStrings strings) async {
+    final user = AuthService.instance.currentUser;
+    if (user == null) return;
+    final isId = strings.isId;
+    final palette = PitWallPalette.of(context);
+
+    // Langkah 1: Konfirmasi awal
+    final firstConfirm = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        backgroundColor: palette.surface,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(20),
+          side: BorderSide(color: palette.border),
+        ),
+        title: Text(
+          isId ? 'Hapus Akun?' : 'Delete Account?',
+          style: AppTextStyles.headlineSm(color: palette.textPrimary),
+        ),
+        content: Text(
+          isId
+              ? 'Semua data profil, pilihan My Garage, dan pengaturan tersimpan Anda akan dihapus secara permanen.'
+              : 'All your profile data, My Garage favorites, and saved preferences will be permanently removed.',
+          style: AppTextStyles.bodySm(color: palette.textSecondary)
+              .copyWith(height: 1.45),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(ctx).pop(false),
+            child: Text(strings.cancel),
+          ),
+          TextButton(
+            onPressed: () => Navigator.of(ctx).pop(true),
+            child: Text(
+              isId ? 'Lanjutkan' : 'Continue',
+              style: const TextStyle(color: AppColors.error),
+            ),
+          ),
+        ],
+      ),
+    );
+
+    if (firstConfirm != true || !mounted) return;
+
+    // Langkah 2: Konfirmasi ganda permanen
+    final finalConfirm = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        backgroundColor: palette.surface,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(20),
+          side: BorderSide(color: AppColors.f1Red.withValues(alpha: 0.6)),
+        ),
+        title: Text(
+          isId ? 'Konfirmasi Akhir' : 'Final Confirmation',
+          style: AppTextStyles.headlineSm(color: AppColors.error),
+        ),
+        content: Text(
+          isId
+              ? 'Tindakan ini tidak dapat dibatalkan. Yakin ingin menghapus akun ${user.email ?? ''}?'
+              : 'This action cannot be undone. Are you sure you want to permanently delete ${user.email ?? 'your account'}?',
+          style: AppTextStyles.bodySm(color: palette.textSecondary)
+              .copyWith(height: 1.45),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(ctx).pop(false),
+            child: Text(strings.cancel),
+          ),
+          ElevatedButton(
+            onPressed: () => Navigator.of(ctx).pop(true),
+            style: ElevatedButton.styleFrom(
+              backgroundColor: AppColors.f1Red,
+              foregroundColor: Colors.white,
+            ),
+            child: Text(strings.deleteAccount),
+          ),
+        ],
+      ),
+    );
+
+    if (finalConfirm != true || !mounted) return;
+
+    try {
+      if (FirebaseBootstrap.isInitialized) {
+        await FirebaseFirestore.instance
+            .collection('users')
+            .doc(user.uid)
+            .delete();
+      }
+      await user.delete();
+      UserPreferencesService.instance.resetLoadedUser();
+      if (!mounted) return;
+      Navigator.of(context).pushAndRemoveUntil(
+        MaterialPageRoute(builder: (_) => const LoginScreen()),
+        (route) => false,
+      );
+    } on FirebaseAuthException catch (e) {
+      if (!mounted) return;
+      final msg = e.code == 'requires-recent-login'
+          ? (isId
+              ? 'Demi keamanan, silakan keluar dan masuk ulang terlebih dahulu sebelum menghapus akun.'
+              : 'For security, please sign out and sign in again before deleting your account.')
+          : (e.message ?? e.code);
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(msg), behavior: SnackBarBehavior.floating),
+      );
+    } catch (_) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            isId
+                ? 'Gagal menghapus akun. Silakan coba lagi.'
+                : 'Failed to delete account. Please try again.',
+          ),
+          behavior: SnackBarBehavior.floating,
+        ),
+      );
+    }
   }
 
   @override
   Widget build(BuildContext context) {
     final user = AuthService.instance.currentUser;
-    if (FirebaseBootstrap.isInitialized && user != null) {
+    final isMember = FirebaseBootstrap.isInitialized && user != null;
+
+    if (isMember) {
       return StreamBuilder<UserProfile?>(
         stream: FirestoreService.instance.watchUserProfile(user.uid),
         builder: (context, snapshot) {
@@ -37,78 +856,80 @@ class ProfileScreen extends StatelessWidget {
           final email = (profile?.email.isNotEmpty ?? false)
               ? profile!.email
               : (user.email ?? '');
-          final favF1 = profile?.favoriteF1Driver ?? 'Max Verstappen • VER';
-          final favMoto =
-              profile?.favoriteMotoRider ?? 'Francesco Bagnaia • BAG';
-          final remindersOn = profile?.raceRemindersEnabled ?? true;
 
-          return _buildScaffold(
-            context,
-            name: name,
-            email: email,
-            favF1Name: _formatFavoriteName(favF1),
-            favF1Team: _formatFavoriteSubtitle(favF1, 'Formula 1'),
-            favMotoName: _formatFavoriteName(favMoto),
-            favMotoTeam: _formatFavoriteSubtitle(favMoto, 'MotoGP'),
-            remindersOn: remindersOn,
-            onToggleReminders: (val) async {
-              try {
-                await FirestoreService.instance.updateUserProfile(
-                  uid: user.uid,
-                  raceRemindersEnabled: val,
-                );
-              } catch (_) {
-                if (context.mounted) {
-                  ScaffoldMessenger.of(context).showSnackBar(
-                    const SnackBar(
-                      content: Text('Failed to update notification setting.'),
-                      behavior: SnackBarBehavior.floating,
-                    ),
-                  );
-                }
-              }
+          return ValueListenableBuilder<PitWallPreferences>(
+            valueListenable: UserPreferencesService.instance.notifier,
+            builder: (context, prefs, _) {
+              return _buildScaffold(
+                context,
+                uid: user.uid,
+                isMember: true,
+                name: name,
+                email: email,
+                prefs: prefs,
+              );
             },
           );
         },
       );
     }
 
-    return _buildScaffold(
-      context,
-      name: 'Alex Pratama',
-      email: 'alex@example.com',
-      favF1Name: 'Max Verstappen',
-      favF1Team: 'Red Bull Racing',
-      favMotoName: 'Francesco Bagnaia',
-      favMotoTeam: 'Ducati Lenovo',
-      remindersOn: true,
-      onToggleReminders: null,
+    return ValueListenableBuilder<PitWallPreferences>(
+      valueListenable: UserPreferencesService.instance.notifier,
+      builder: (context, prefs, _) {
+        final strings = AppStrings.of(prefs.language);
+        return _buildScaffold(
+          context,
+          uid: null,
+          isMember: false,
+          name: strings.guestName,
+          email: strings.guestSubtitle,
+          prefs: prefs,
+        );
+      },
     );
+  }
+
+  String _timezoneLabel(String tz) {
+    switch (tz) {
+      case 'WITA':
+        return 'WITA (UTC+8)';
+      case 'WIT':
+        return 'WIT (UTC+9)';
+      default:
+        return 'WIB (UTC+7)';
+    }
   }
 
   Widget _buildScaffold(
     BuildContext context, {
+    required String? uid,
+    required bool isMember,
     required String name,
     required String email,
-    required String favF1Name,
-    required String favF1Team,
-    required String favMotoName,
-    required String favMotoTeam,
-    required bool remindersOn,
-    required ValueChanged<bool>? onToggleReminders,
+    required PitWallPreferences prefs,
   }) {
+    final palette = PitWallPalette.of(context);
+    final strings = AppStrings.of(prefs.language);
+    final favF1DriverProfile =
+        MotorsportProfiles.findDriver(prefs.favoriteF1Driver);
+    final favMotoDriverProfile =
+        MotorsportProfiles.findDriver(prefs.favoriteMotoRider);
+    final favF1TeamInfo = TeamCatalog.findTeam(prefs.favoriteF1Team);
+    final favMotoTeamInfo = TeamCatalog.findTeam(prefs.favoriteMotoTeam);
+
     return Scaffold(
-      backgroundColor: AppColors.background,
+      backgroundColor: palette.background,
       body: SafeArea(
         child: Column(
           children: [
             // 1. Sticky Header
             Container(
               decoration: BoxDecoration(
-                color: AppColors.background.withValues(alpha: 0.96),
+                color: palette.background.withValues(alpha: 0.96),
                 border: Border(
                   bottom: BorderSide(
-                    color: AppColors.border.withValues(alpha: 0.6),
+                    color: palette.border.withValues(alpha: 0.7),
                     width: 1,
                   ),
                 ),
@@ -126,19 +947,19 @@ class ProfileScreen extends StatelessWidget {
                     child: Row(
                       children: [
                         Material(
-                          color: AppColors.surface,
-                          shape: const CircleBorder(
-                            side: BorderSide(color: AppColors.border),
+                          color: palette.surface,
+                          shape: CircleBorder(
+                            side: BorderSide(color: palette.border),
                           ),
                           clipBehavior: Clip.antiAlias,
                           child: InkWell(
                             onTap: () => Navigator.of(context).pop(),
-                            child: const SizedBox(
+                            child: SizedBox(
                               width: 36,
                               height: 36,
                               child: Icon(
                                 Icons.arrow_back_rounded,
-                                color: AppColors.textPrimary,
+                                color: palette.textPrimary,
                                 size: 20,
                               ),
                             ),
@@ -146,10 +967,10 @@ class ProfileScreen extends StatelessWidget {
                         ),
                         Expanded(
                           child: Text(
-                            'PROFILE',
+                            strings.profileTitle,
                             textAlign: TextAlign.center,
                             style: GoogleFonts.rajdhani(
-                              color: AppColors.textPrimary,
+                              color: palette.textPrimary,
                               fontSize: 22,
                               fontWeight: FontWeight.w700,
                               letterSpacing: 0.8,
@@ -158,25 +979,35 @@ class ProfileScreen extends StatelessWidget {
                           ),
                         ),
                         Material(
-                          color: AppColors.surface,
-                          shape: const CircleBorder(
-                            side: BorderSide(color: AppColors.border),
+                          color: palette.surface,
+                          shape: CircleBorder(
+                            side: BorderSide(color: palette.border),
                           ),
                           clipBehavior: Clip.antiAlias,
                           child: InkWell(
                             onTap: () {
-                              Navigator.of(context).push(
-                                MaterialPageRoute(
-                                  builder: (_) => const EditProfileScreen(),
-                                ),
-                              );
+                              if (isMember) {
+                                Navigator.of(context).push(
+                                  MaterialPageRoute(
+                                    builder: (_) => const EditProfileScreen(),
+                                  ),
+                                );
+                              } else {
+                                Navigator.of(context).push(
+                                  MaterialPageRoute(
+                                    builder: (_) => const LoginScreen(),
+                                  ),
+                                );
+                              }
                             },
-                            child: const SizedBox(
+                            child: SizedBox(
                               width: 36,
                               height: 36,
                               child: Icon(
-                                Icons.settings_outlined,
-                                color: AppColors.textSecondary,
+                                isMember
+                                    ? Icons.edit_outlined
+                                    : Icons.login_rounded,
+                                color: palette.textSecondary,
                                 size: 19,
                               ),
                             ),
@@ -202,22 +1033,22 @@ class ProfileScreen extends StatelessWidget {
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.stretch,
                         children: [
-                          // User Identity Card (Stitch centered layout)
+                          // User Identity Card
                           Container(
                             padding: const EdgeInsets.symmetric(
                               horizontal: 20,
-                              vertical: 22,
+                              vertical: 20,
                             ),
                             decoration: BoxDecoration(
-                              color: AppColors.surface,
+                              color: palette.surface,
                               borderRadius: BorderRadius.circular(20),
-                              border: Border.all(color: AppColors.border),
+                              border: Border.all(color: palette.border),
                             ),
                             child: Column(
                               children: [
                                 Container(
-                                  width: 82,
-                                  height: 82,
+                                  width: 78,
+                                  height: 78,
                                   padding: const EdgeInsets.all(3),
                                   decoration: const BoxDecoration(
                                     shape: BoxShape.circle,
@@ -231,71 +1062,121 @@ class ProfileScreen extends StatelessWidget {
                                     ),
                                   ),
                                   child: Container(
-                                    decoration: const BoxDecoration(
+                                    decoration: BoxDecoration(
                                       shape: BoxShape.circle,
-                                      color: AppColors.surfaceElevated,
+                                      color: palette.surfaceElevated,
                                     ),
-                                    child: const Icon(
-                                      Icons.person_rounded,
-                                      color: AppColors.textPrimary,
-                                      size: 40,
+                                    alignment: Alignment.center,
+                                    child: Text(
+                                      _initialsFromName(name),
+                                      style: GoogleFonts.rajdhani(
+                                        color: palette.textPrimary,
+                                        fontSize: 28,
+                                        fontWeight: FontWeight.w700,
+                                        height: 1.0,
+                                      ),
                                     ),
                                   ),
                                 ),
-                                const SizedBox(height: 14),
+                                const SizedBox(height: 12),
+                                Container(
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 10,
+                                    vertical: 3,
+                                  ),
+                                  decoration: BoxDecoration(
+                                    color: isMember
+                                        ? AppColors.success
+                                            .withValues(alpha: 0.14)
+                                        : palette.surfaceElevated,
+                                    borderRadius: BorderRadius.circular(999),
+                                    border: Border.all(
+                                      color: isMember
+                                          ? AppColors.success
+                                              .withValues(alpha: 0.45)
+                                          : palette.border,
+                                    ),
+                                  ),
+                                  child: Text(
+                                    isMember
+                                        ? strings.paddockMember
+                                        : strings.guestMode,
+                                    style: AppTextStyles.labelSm(
+                                      color: isMember
+                                          ? AppColors.success
+                                          : palette.textSecondary,
+                                      fontWeight: FontWeight.w700,
+                                    ).copyWith(fontSize: 9.5),
+                                  ),
+                                ),
+                                const SizedBox(height: 8),
                                 Text(
                                   name,
                                   maxLines: 1,
                                   overflow: TextOverflow.ellipsis,
                                   style: GoogleFonts.rajdhani(
-                                    color: AppColors.textPrimary,
-                                    fontSize: 22,
+                                    color: palette.textPrimary,
+                                    fontSize: 23,
                                     fontWeight: FontWeight.w700,
                                     height: 1.1,
                                   ),
                                 ),
-                                const SizedBox(height: 4),
+                                const SizedBox(height: 3),
                                 Text(
                                   email,
+                                  textAlign: TextAlign.center,
                                   maxLines: 1,
                                   overflow: TextOverflow.ellipsis,
                                   style: AppTextStyles.telemetrySm(
-                                    color: AppColors.textSecondary,
+                                    color: palette.textSecondary,
                                   ),
                                 ),
                                 const SizedBox(height: 14),
-                                Material(
-                                  color: AppColors.surfaceElevated,
-                                  clipBehavior: Clip.antiAlias,
-                                  shape: RoundedRectangleBorder(
-                                    borderRadius: BorderRadius.circular(999),
-                                    side: const BorderSide(
-                                      color: AppColors.border,
-                                    ),
-                                  ),
-                                  child: InkWell(
-                                    onTap: () {
-                                      Navigator.of(context).push(
-                                        MaterialPageRoute(
-                                          builder: (_) =>
-                                              const EditProfileScreen(),
-                                        ),
-                                      );
-                                    },
-                                    child: Padding(
-                                      padding: const EdgeInsets.symmetric(
-                                        horizontal: 18,
-                                        vertical: 8,
+                                Wrap(
+                                  spacing: 8,
+                                  runSpacing: 8,
+                                  alignment: WrapAlignment.center,
+                                  children: [
+                                    if (isMember) ...[
+                                      _PillActionButton(
+                                        label: strings.editProfile,
+                                        icon: Icons.edit_outlined,
+                                        onTap: () {
+                                          Navigator.of(context).push(
+                                            MaterialPageRoute(
+                                              builder: (_) =>
+                                                  const EditProfileScreen(),
+                                            ),
+                                          );
+                                        },
                                       ),
-                                      child: Text(
-                                        'Edit Profile',
-                                        style: AppTextStyles.labelMd(
-                                          color: AppColors.textPrimary,
-                                          fontWeight: FontWeight.w600,
-                                        ),
+                                      _PillActionButton(
+                                        label: strings.passwordLabel,
+                                        icon: Icons.lock_reset_rounded,
+                                        onTap: () {
+                                          Navigator.of(context).push(
+                                            MaterialPageRoute(
+                                              builder: (_) =>
+                                                  const ChangePasswordScreen(),
+                                            ),
+                                          );
+                                        },
                                       ),
-                                    ),
-                                  ),
+                                    ] else
+                                      _PillActionButton(
+                                        label: strings.signInJoin,
+                                        icon: Icons.login_rounded,
+                                        accent: AppColors.primary,
+                                        onTap: () {
+                                          Navigator.of(context).push(
+                                            MaterialPageRoute(
+                                              builder: (_) =>
+                                                  const LoginScreen(),
+                                            ),
+                                          );
+                                        },
+                                      ),
+                                  ],
                                 ),
                               ],
                             ),
@@ -303,33 +1184,110 @@ class ProfileScreen extends StatelessWidget {
 
                           const SizedBox(height: 22),
 
-                          // Favorites Section
-                          const _SectionHeader(title: 'MY FAVORITES'),
+                          // MY GARAGE (4 Interactive Favorite Slots — dipertahankan utuh)
+                          Row(
+                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                            children: [
+                              _SectionHeader(title: strings.myGarage),
+                              Text(
+                                strings.tapSlotToChange,
+                                style: AppTextStyles.telemetrySm(
+                                  color: palette.textMuted,
+                                ).copyWith(fontSize: 10),
+                              ),
+                            ],
+                          ),
                           const SizedBox(height: 10),
                           IntrinsicHeight(
                             child: Row(
                               crossAxisAlignment: CrossAxisAlignment.stretch,
                               children: [
                                 Expanded(
-                                  child: _FavoriteCard(
-                                    series: 'FORMULA 1',
-                                    name: favF1Name,
-                                    team: favF1Team,
+                                  child: _GarageDriverSlot(
+                                    badge: 'F1 DRIVER',
+                                    name: prefs.favoriteF1Driver,
+                                    number: favF1DriverProfile?.number ?? '',
+                                    wikiTitle: favF1DriverProfile?.wikiTitle,
+                                    code: favF1DriverProfile?.code ?? '',
+                                    isF1: true,
                                     accentColor: AppColors.f1Red,
                                     badgeBg: AppColors.f1RedContainer,
                                     badgeText: AppColors.onF1RedContainer,
+                                    onTap: () => _showDriverPicker(
+                                      series: 'f1',
+                                      currentName: prefs.favoriteF1Driver,
+                                      uid: uid,
+                                      strings: strings,
+                                    ),
                                   ),
                                 ),
                                 const SizedBox(width: 12),
                                 Expanded(
-                                  child: _FavoriteCard(
-                                    series: 'MOTOGP',
-                                    name: favMotoName,
-                                    team: favMotoTeam,
+                                  child: _GarageTeamSlot(
+                                    badge: 'F1 TEAM',
+                                    teamName: prefs.favoriteF1Team,
+                                    teamCode: favF1TeamInfo?.code ?? 'F1',
+                                    teamColor: favF1TeamInfo != null
+                                        ? Color(favF1TeamInfo.colorValue)
+                                        : AppColors.f1Red,
+                                    accentColor: AppColors.f1Red,
+                                    badgeBg: AppColors.f1RedContainer,
+                                    badgeText: AppColors.onF1RedContainer,
+                                    onTap: () => _showTeamPicker(
+                                      series: 'f1',
+                                      currentTeam: prefs.favoriteF1Team,
+                                      uid: uid,
+                                      strings: strings,
+                                    ),
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                          const SizedBox(height: 12),
+                          IntrinsicHeight(
+                            child: Row(
+                              crossAxisAlignment: CrossAxisAlignment.stretch,
+                              children: [
+                                Expanded(
+                                  child: _GarageDriverSlot(
+                                    badge: 'MOTOGP RIDER',
+                                    name: prefs.favoriteMotoRider,
+                                    number: favMotoDriverProfile?.number ?? '',
+                                    wikiTitle: favMotoDriverProfile?.wikiTitle,
+                                    code: favMotoDriverProfile?.code ?? '',
+                                    isF1: false,
                                     accentColor: AppColors.motoGpOrange,
                                     badgeBg: AppColors.motoGpOrangeContainer,
                                     badgeText:
                                         AppColors.onMotoGpOrangeContainer,
+                                    onTap: () => _showDriverPicker(
+                                      series: 'motogp',
+                                      currentName: prefs.favoriteMotoRider,
+                                      uid: uid,
+                                      strings: strings,
+                                    ),
+                                  ),
+                                ),
+                                const SizedBox(width: 12),
+                                Expanded(
+                                  child: _GarageTeamSlot(
+                                    badge: 'MOTOGP TEAM',
+                                    teamName: prefs.favoriteMotoTeam,
+                                    teamCode: favMotoTeamInfo?.code ?? 'MGP',
+                                    teamColor: favMotoTeamInfo != null
+                                        ? Color(favMotoTeamInfo.colorValue)
+                                        : AppColors.motoGpOrange,
+                                    accentColor: AppColors.motoGpOrange,
+                                    badgeBg: AppColors.motoGpOrangeContainer,
+                                    badgeText:
+                                        AppColors.onMotoGpOrangeContainer,
+                                    onTap: () => _showTeamPicker(
+                                      series: 'motogp',
+                                      currentTeam: prefs.favoriteMotoTeam,
+                                      uid: uid,
+                                      strings: strings,
+                                    ),
                                   ),
                                 ),
                               ],
@@ -338,74 +1296,178 @@ class ProfileScreen extends StatelessWidget {
 
                           const SizedBox(height: 22),
 
-                          // Preferences Section
-                          const _SectionHeader(title: 'PREFERENCES'),
+                          // PREFERENCES (termasuk Language & App Appearance real-time)
+                          _SectionHeader(title: strings.preferences),
                           const SizedBox(height: 10),
                           Material(
-                            color: AppColors.surface,
+                            color: palette.surface,
                             clipBehavior: Clip.antiAlias,
                             shape: RoundedRectangleBorder(
                               borderRadius: BorderRadius.circular(20),
-                              side: const BorderSide(color: AppColors.border),
+                              side: BorderSide(color: palette.border),
                             ),
                             child: Column(
                               children: [
+                                _SettingsTile(
+                                  icon: Icons.sports_score_rounded,
+                                  title: strings.defaultSeries,
+                                  trailingText: prefs.defaultSeries,
+                                  onTap: () => _showOptionPicker(
+                                    title: strings.defaultSeries,
+                                    options: const [
+                                      (
+                                        value: 'Formula 1',
+                                        label: 'Formula 1',
+                                        subtitle: null
+                                      ),
+                                      (
+                                        value: 'MotoGP',
+                                        label: 'MotoGP',
+                                        subtitle: null
+                                      ),
+                                    ],
+                                    currentValue: prefs.defaultSeries,
+                                    onSelected: (val) {
+                                      UserPreferencesService.instance.update(
+                                        uid: uid,
+                                        defaultSeries: val,
+                                      );
+                                    },
+                                  ),
+                                ),
+                                Divider(height: 1, color: palette.border),
+                                _SettingsTile(
+                                  icon: Icons.schedule_rounded,
+                                  title: strings.timezone,
+                                  trailingText: _timezoneLabel(prefs.timezone),
+                                  onTap: () => _showOptionPicker(
+                                    title: strings.timezone,
+                                    options: const [
+                                      (
+                                        value: 'WIB',
+                                        label: 'WIB (UTC+7)',
+                                        subtitle: null
+                                      ),
+                                      (
+                                        value: 'WITA',
+                                        label: 'WITA (UTC+8)',
+                                        subtitle: null
+                                      ),
+                                      (
+                                        value: 'WIT',
+                                        label: 'WIT (UTC+9)',
+                                        subtitle: null
+                                      ),
+                                    ],
+                                    currentValue: prefs.timezone,
+                                    onSelected: (val) {
+                                      UserPreferencesService.instance.update(
+                                        uid: uid,
+                                        timezone: val,
+                                      );
+                                    },
+                                  ),
+                                ),
+                                Divider(height: 1, color: palette.border),
+                                _SettingsTile(
+                                  icon: Icons.speed_rounded,
+                                  title: strings.speedUnit,
+                                  trailingText: prefs.speedUnit,
+                                  onTap: () => _showOptionPicker(
+                                    title: strings.speedUnit,
+                                    options: const [
+                                      (
+                                        value: 'km/h',
+                                        label: 'km/h',
+                                        subtitle: null
+                                      ),
+                                      (
+                                        value: 'mph',
+                                        label: 'mph',
+                                        subtitle: null
+                                      ),
+                                    ],
+                                    currentValue: prefs.speedUnit,
+                                    onSelected: (val) {
+                                      UserPreferencesService.instance.update(
+                                        uid: uid,
+                                        speedUnit: val,
+                                      );
+                                    },
+                                  ),
+                                ),
+                                Divider(height: 1, color: palette.border),
+                                _SettingsTile(
+                                  icon: Icons.translate_rounded,
+                                  title: strings.language,
+                                  trailingText: strings.languageDisplay,
+                                  onTap: () => _showOptionPicker(
+                                    title: strings.language,
+                                    options: const [
+                                      (
+                                        value: 'id',
+                                        label: 'Indonesia',
+                                        subtitle: 'Bahasa Indonesia'
+                                      ),
+                                      (
+                                        value: 'en',
+                                        label: 'English',
+                                        subtitle: 'English (International)'
+                                      ),
+                                    ],
+                                    currentValue: prefs.language,
+                                    onSelected: (val) {
+                                      UserPreferencesService.instance.update(
+                                        uid: uid,
+                                        language: val,
+                                      );
+                                    },
+                                  ),
+                                ),
+                                Divider(height: 1, color: palette.border),
+                                _SettingsTile(
+                                  icon: Icons.palette_outlined,
+                                  title: strings.appAppearance,
+                                  trailingText:
+                                      strings.appearanceLabel(prefs.appearance),
+                                  onTap: () => _showAppearancePicker(
+                                    currentAppearance: prefs.appearance,
+                                    uid: uid,
+                                    strings: strings,
+                                  ),
+                                ),
+                                Divider(height: 1, color: palette.border),
                                 ListTile(
-                                  leading: const Icon(
+                                  leading: Icon(
                                     Icons.notifications_active_outlined,
-                                    color: AppColors.textPrimary,
+                                    color: palette.textPrimary,
                                     size: 20,
                                   ),
                                   title: Text(
-                                    'Race Notifications',
+                                    strings.raceReminderTitle,
                                     style: AppTextStyles.bodyMd(
-                                      color: AppColors.textPrimary,
+                                      color: palette.textPrimary,
                                     ).copyWith(fontWeight: FontWeight.w500),
                                   ),
                                   subtitle: Text(
-                                    'Qualifying, Sprint & Race reminders',
+                                    strings.raceReminderSubtitle,
                                     style: AppTextStyles.bodySm(
-                                      color: AppColors.textSecondary,
+                                      color: palette.textSecondary,
                                     ),
                                   ),
                                   trailing: Switch(
-                                    value: remindersOn,
-                                    activeThumbColor: AppColors.textPrimary,
+                                    value: prefs.raceRemindersEnabled,
+                                    activeThumbColor: Colors.white,
                                     activeTrackColor: AppColors.primary,
-                                    inactiveThumbColor: AppColors.textSecondary,
-                                    inactiveTrackColor: AppColors.surfaceHighest,
-                                    onChanged: onToggleReminders ?? (_) {},
+                                    inactiveThumbColor: palette.textSecondary,
+                                    inactiveTrackColor: palette.surfaceHighest,
+                                    onChanged: (val) {
+                                      UserPreferencesService.instance.update(
+                                        uid: uid,
+                                        raceRemindersEnabled: val,
+                                      );
+                                    },
                                   ),
-                                ),
-                                const Divider(
-                                  height: 1,
-                                  color: AppColors.border,
-                                ),
-                                _SettingsTile(
-                                  icon: Icons.schedule_rounded,
-                                  title: 'Timezone',
-                                  trailingText: 'WIB (UTC+7)',
-                                  onTap: () {},
-                                ),
-                                const Divider(
-                                  height: 1,
-                                  color: AppColors.border,
-                                ),
-                                _SettingsTile(
-                                  icon: Icons.sports_score_rounded,
-                                  title: 'Followed Series',
-                                  trailingText: 'F1 & MotoGP',
-                                  onTap: () {},
-                                ),
-                                const Divider(
-                                  height: 1,
-                                  color: AppColors.border,
-                                ),
-                                _SettingsTile(
-                                  icon: Icons.dark_mode_outlined,
-                                  title: 'App Appearance',
-                                  trailingText: 'Dark',
-                                  onTap: () {},
                                 ),
                               ],
                             ),
@@ -413,114 +1475,145 @@ class ProfileScreen extends StatelessWidget {
 
                           const SizedBox(height: 22),
 
-                          // Account & Support Section
-                          const _SectionHeader(title: 'ACCOUNT & SUPPORT'),
+                          // ACCOUNT & SUPPORT (tepat di atas ABOUT PITWALL)
+                          _SectionHeader(title: strings.accountAndSupport),
                           const SizedBox(height: 10),
                           Material(
-                            color: AppColors.surface,
+                            color: palette.surface,
                             clipBehavior: Clip.antiAlias,
                             shape: RoundedRectangleBorder(
                               borderRadius: BorderRadius.circular(20),
-                              side: const BorderSide(color: AppColors.border),
+                              side: BorderSide(color: palette.border),
                             ),
                             child: Column(
                               children: [
                                 _SettingsTile(
-                                  icon: Icons.lock_reset_rounded,
-                                  title: 'Change Password',
-                                  onTap: () {
-                                    Navigator.of(context).push(
-                                      MaterialPageRoute(
-                                        builder: (_) =>
-                                            const ChangePasswordScreen(),
-                                      ),
-                                    );
-                                  },
-                                ),
-                                const Divider(
-                                  height: 1,
-                                  color: AppColors.border,
-                                ),
-                                _SettingsTile(
                                   icon: Icons.help_outline_rounded,
-                                  title: 'Help & Feedback',
-                                  onTap: () {
-                                    ScaffoldMessenger.of(context).showSnackBar(
-                                      const SnackBar(
-                                        content: Text(
-                                          'PitWall Support • support@pitwall.app',
-                                        ),
-                                        behavior: SnackBarBehavior.floating,
-                                      ),
-                                    );
-                                  },
+                                  title: strings.helpAndFaq,
+                                  onTap: () => _showHelpFaqSheet(strings),
                                 ),
-                                const Divider(
-                                  height: 1,
-                                  color: AppColors.border,
+                                Divider(height: 1, color: palette.border),
+                                _SettingsTile(
+                                  icon: Icons.bug_report_outlined,
+                                  title: strings.reportBugFeedback,
+                                  onTap: () => _showFeedbackSheet(
+                                    uid: uid,
+                                    email: email,
+                                    strings: strings,
+                                  ),
                                 ),
+                                Divider(height: 1, color: palette.border),
                                 _SettingsTile(
                                   icon: Icons.verified_user_outlined,
-                                  title: 'Privacy Policy',
-                                  onTap: () {
-                                    ScaffoldMessenger.of(context).showSnackBar(
-                                      const SnackBar(
-                                        content: Text(
-                                          'Your profile data is secured with Firebase.',
-                                        ),
-                                        behavior: SnackBarBehavior.floating,
+                                  title: strings.privacyAndTerms,
+                                  onTap: () => _showPrivacyTermsSheet(strings),
+                                ),
+                                Divider(height: 1, color: palette.border),
+                                _SettingsTile(
+                                  icon: isMember
+                                      ? Icons.logout_rounded
+                                      : Icons.login_rounded,
+                                  title: isMember
+                                      ? strings.signOut
+                                      : strings.signIn,
+                                  titleColor: isMember
+                                      ? AppColors.error
+                                      : AppColors.primary,
+                                  iconColor: isMember
+                                      ? AppColors.error
+                                      : AppColors.primary,
+                                  onTap: () async {
+                                    if (isMember) {
+                                      await AuthService.instance.signOut();
+                                      UserPreferencesService.instance
+                                          .resetLoadedUser();
+                                    }
+                                    if (!context.mounted) return;
+                                    Navigator.of(context).pushAndRemoveUntil(
+                                      MaterialPageRoute(
+                                        builder: (_) => const LoginScreen(),
                                       ),
+                                      (route) => false,
                                     );
                                   },
                                 ),
+                                if (isMember) ...[
+                                  Divider(height: 1, color: palette.border),
+                                  _SettingsTile(
+                                    icon: Icons.delete_forever_outlined,
+                                    title: strings.deleteAccount,
+                                    titleColor:
+                                        AppColors.error.withValues(alpha: 0.9),
+                                    iconColor:
+                                        AppColors.error.withValues(alpha: 0.9),
+                                    onTap: () =>
+                                        _confirmAndDeleteAccount(strings),
+                                  ),
+                                ],
                               ],
                             ),
                           ),
 
                           const SizedBox(height: 22),
 
-                          // Logout Pill Button
-                          SizedBox(
-                            height: 50,
-                            child: OutlinedButton.icon(
-                              onPressed: () async {
-                                await AuthService.instance.signOut();
-                                if (!context.mounted) return;
-                                Navigator.of(context).pushAndRemoveUntil(
-                                  MaterialPageRoute(
-                                    builder: (_) => const LoginScreen(),
-                                  ),
-                                  (route) => false,
-                                );
-                              },
-                              icon: const Icon(Icons.logout_rounded, size: 18),
-                              label: Text(
-                                'Sign Out',
-                                style: AppTextStyles.labelMd(
-                                  color: AppColors.error,
-                                  fontWeight: FontWeight.w700,
-                                ).copyWith(fontSize: 14),
-                              ),
-                              style: OutlinedButton.styleFrom(
-                                backgroundColor: AppColors.surface,
-                                foregroundColor: AppColors.error,
-                                side: BorderSide(
-                                  color:
-                                      AppColors.f1Red.withValues(alpha: 0.55),
-                                ),
-                                shape: RoundedRectangleBorder(
-                                  borderRadius: BorderRadius.circular(999),
-                                ),
-                              ),
+                          // ABOUT PITWALL
+                          _SectionHeader(title: strings.aboutPitwall),
+                          const SizedBox(height: 10),
+                          Container(
+                            padding: const EdgeInsets.all(16),
+                            decoration: BoxDecoration(
+                              color: palette.surface,
+                              borderRadius: BorderRadius.circular(20),
+                              border: Border.all(color: palette.border),
                             ),
-                          ),
-
-                          const SizedBox(height: 14),
-                          Text(
-                            'Version 1.0.0',
-                            textAlign: TextAlign.center,
-                            style: AppTextStyles.telemetrySm(
-                              color: AppColors.textMuted,
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Row(
+                                  mainAxisAlignment:
+                                      MainAxisAlignment.spaceBetween,
+                                  children: [
+                                    Expanded(
+                                      child: Text(
+                                        strings.aboutTitle,
+                                        maxLines: 1,
+                                        overflow: TextOverflow.ellipsis,
+                                        style: AppTextStyles.titleSm(
+                                          color: palette.textPrimary,
+                                        ),
+                                      ),
+                                    ),
+                                    const SizedBox(width: 8),
+                                    Container(
+                                      padding: const EdgeInsets.symmetric(
+                                        horizontal: 8,
+                                        vertical: 3,
+                                      ),
+                                      decoration: BoxDecoration(
+                                        color: palette.surfaceElevated,
+                                        borderRadius:
+                                            BorderRadius.circular(999),
+                                        border: Border.all(
+                                          color: palette.border,
+                                        ),
+                                      ),
+                                      child: Text(
+                                        'v1.1.0',
+                                        style: AppTextStyles.telemetrySm(
+                                          color: AppColors.primary,
+                                        ).copyWith(fontSize: 10),
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                                const SizedBox(height: 8),
+                                Text(
+                                  strings.aboutSources,
+                                  style: AppTextStyles.bodySm(
+                                    color: palette.textSecondary,
+                                  ).copyWith(height: 1.45),
+                                ),
+                              ],
                             ),
                           ),
                         ],
@@ -543,87 +1636,311 @@ class _SectionHeader extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final palette = PitWallPalette.of(context);
     return Text(
       title,
-      style: AppTextStyles.headlineSm(color: AppColors.textSecondary)
+      style: AppTextStyles.headlineSm(color: palette.textSecondary)
           .copyWith(fontSize: 15, letterSpacing: 0.8),
     );
   }
 }
 
-class _FavoriteCard extends StatelessWidget {
-  final String series;
-  final String name;
-  final String team;
-  final Color accentColor;
-  final Color badgeBg;
-  final Color badgeText;
+class _PillActionButton extends StatelessWidget {
+  final String label;
+  final IconData icon;
+  final Color? accent;
+  final VoidCallback onTap;
 
-  const _FavoriteCard({
-    required this.series,
-    required this.name,
-    required this.team,
-    required this.accentColor,
-    required this.badgeBg,
-    required this.badgeText,
+  const _PillActionButton({
+    required this.label,
+    required this.icon,
+    this.accent,
+    required this.onTap,
   });
 
   @override
   Widget build(BuildContext context) {
+    final palette = PitWallPalette.of(context);
+    final bg = accent != null
+        ? accent!.withValues(alpha: 0.18)
+        : palette.surfaceElevated;
+    final border = accent ?? palette.border;
+
     return Material(
-      color: AppColors.surface,
+      color: bg,
+      clipBehavior: Clip.antiAlias,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(999),
+        side: BorderSide(color: border),
+      ),
+      child: InkWell(
+        onTap: onTap,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Icon(icon, size: 15, color: palette.textPrimary),
+              const SizedBox(width: 6),
+              Text(
+                label,
+                style: AppTextStyles.labelMd(
+                  color: palette.textPrimary,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _GarageDriverSlot extends StatelessWidget {
+  final String badge;
+  final String name;
+  final String number;
+  final String? wikiTitle;
+  final String code;
+  final bool isF1;
+  final Color accentColor;
+  final Color badgeBg;
+  final Color badgeText;
+  final VoidCallback onTap;
+
+  const _GarageDriverSlot({
+    required this.badge,
+    required this.name,
+    required this.number,
+    required this.wikiTitle,
+    required this.code,
+    required this.isF1,
+    required this.accentColor,
+    required this.badgeBg,
+    required this.badgeText,
+    required this.onTap,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final palette = PitWallPalette.of(context);
+    return Material(
+      color: palette.surface,
       clipBehavior: Clip.antiAlias,
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(20),
-        side: const BorderSide(color: AppColors.border),
+        side: BorderSide(color: palette.border),
       ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Container(height: 3, color: accentColor),
-          Padding(
-            padding: const EdgeInsets.all(14),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Container(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 8,
-                    vertical: 3,
+      child: InkWell(
+        onTap: onTap,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Container(height: 3, color: accentColor),
+            Padding(
+              padding: const EdgeInsets.all(12),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      Flexible(
+                        child: Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 7,
+                            vertical: 2,
+                          ),
+                          decoration: BoxDecoration(
+                            color: badgeBg,
+                            borderRadius: BorderRadius.circular(999),
+                            border: Border.all(
+                              color: accentColor.withValues(alpha: 0.45),
+                            ),
+                          ),
+                          child: Text(
+                            badge,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: AppTextStyles.labelSm(
+                              color: badgeText,
+                              fontWeight: FontWeight.w700,
+                            ).copyWith(fontSize: 9),
+                          ),
+                        ),
+                      ),
+                      Icon(
+                        Icons.swap_horiz_rounded,
+                        size: 16,
+                        color: palette.textMuted,
+                      ),
+                    ],
                   ),
-                  decoration: BoxDecoration(
-                    color: badgeBg,
-                    borderRadius: BorderRadius.circular(999),
-                    border: Border.all(
-                      color: accentColor.withValues(alpha: 0.5),
-                    ),
+                  const SizedBox(height: 10),
+                  Row(
+                    children: [
+                      DriverPortrait(
+                        name: name,
+                        code: code,
+                        number: number,
+                        wikiTitle: wikiTitle,
+                        isF1: isF1,
+                        accentColor: accentColor,
+                        size: 40,
+                      ),
+                      const SizedBox(width: 10),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              name,
+                              maxLines: 2,
+                              overflow: TextOverflow.ellipsis,
+                              style: AppTextStyles.titleSm(
+                                color: palette.textPrimary,
+                              ).copyWith(height: 1.15),
+                            ),
+                            if (number.isNotEmpty) ...[
+                              const SizedBox(height: 2),
+                              Text(
+                                '#$number',
+                                style: AppTextStyles.telemetrySm(
+                                  color: accentColor,
+                                ).copyWith(fontSize: 11),
+                              ),
+                            ],
+                          ],
+                        ),
+                      ),
+                    ],
                   ),
-                  child: Text(
-                    series,
-                    style: AppTextStyles.labelSm(
-                      color: badgeText,
-                      fontWeight: FontWeight.w600,
-                    ).copyWith(fontSize: 10),
-                  ),
-                ),
-                const SizedBox(height: 10),
-                Text(
-                  name,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: AppTextStyles.titleMd(color: AppColors.textPrimary),
-                ),
-                const SizedBox(height: 2),
-                Text(
-                  team,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: AppTextStyles.bodySm(color: AppColors.textSecondary),
-                ),
-              ],
+                ],
+              ),
             ),
-          ),
-        ],
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _GarageTeamSlot extends StatelessWidget {
+  final String badge;
+  final String teamName;
+  final String teamCode;
+  final Color teamColor;
+  final Color accentColor;
+  final Color badgeBg;
+  final Color badgeText;
+  final VoidCallback onTap;
+
+  const _GarageTeamSlot({
+    required this.badge,
+    required this.teamName,
+    required this.teamCode,
+    required this.teamColor,
+    required this.accentColor,
+    required this.badgeBg,
+    required this.badgeText,
+    required this.onTap,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final palette = PitWallPalette.of(context);
+    return Material(
+      color: palette.surface,
+      clipBehavior: Clip.antiAlias,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(20),
+        side: BorderSide(color: palette.border),
+      ),
+      child: InkWell(
+        onTap: onTap,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Container(height: 3, color: teamColor),
+            Padding(
+              padding: const EdgeInsets.all(12),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      Flexible(
+                        child: Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 7,
+                            vertical: 2,
+                          ),
+                          decoration: BoxDecoration(
+                            color: badgeBg,
+                            borderRadius: BorderRadius.circular(999),
+                            border: Border.all(
+                              color: accentColor.withValues(alpha: 0.45),
+                            ),
+                          ),
+                          child: Text(
+                            badge,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: AppTextStyles.labelSm(
+                              color: badgeText,
+                              fontWeight: FontWeight.w700,
+                            ).copyWith(fontSize: 9),
+                          ),
+                        ),
+                      ),
+                      Icon(
+                        Icons.swap_horiz_rounded,
+                        size: 16,
+                        color: palette.textMuted,
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 10),
+                  Row(
+                    children: [
+                      TeamLogoBadge(
+                        teamName: teamName,
+                        fallbackColor: teamColor,
+                        size: 40,
+                        borderRadius: 10,
+                      ),
+                      const SizedBox(width: 10),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              teamName,
+                              maxLines: 2,
+                              overflow: TextOverflow.ellipsis,
+                              style: AppTextStyles.titleSm(
+                                color: palette.textPrimary,
+                              ).copyWith(height: 1.15),
+                            ),
+                            const SizedBox(height: 2),
+                            Text(
+                              teamCode,
+                              style: AppTextStyles.telemetrySm(
+                                color: palette.textSecondary,
+                              ).copyWith(fontSize: 10.5),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ],
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }
@@ -633,23 +1950,28 @@ class _SettingsTile extends StatelessWidget {
   final IconData icon;
   final String title;
   final String? trailingText;
+  final Color? titleColor;
+  final Color? iconColor;
   final VoidCallback onTap;
 
   const _SettingsTile({
     required this.icon,
     required this.title,
     this.trailingText,
+    this.titleColor,
+    this.iconColor,
     required this.onTap,
   });
 
   @override
   Widget build(BuildContext context) {
+    final palette = PitWallPalette.of(context);
     return ListTile(
       onTap: onTap,
-      leading: Icon(icon, color: AppColors.textSecondary, size: 20),
+      leading: Icon(icon, color: iconColor ?? palette.textSecondary, size: 20),
       title: Text(
         title,
-        style: AppTextStyles.bodyMd(color: AppColors.textPrimary)
+        style: AppTextStyles.bodyMd(color: titleColor ?? palette.textPrimary)
             .copyWith(fontWeight: FontWeight.w500),
       ),
       trailing: Row(
@@ -658,17 +1980,314 @@ class _SettingsTile extends StatelessWidget {
           if (trailingText != null) ...[
             Text(
               trailingText!,
-              style: AppTextStyles.bodySm(color: AppColors.textSecondary),
+              style: AppTextStyles.bodySm(color: palette.textSecondary),
             ),
             const SizedBox(width: 4),
           ],
-          const Icon(
+          Icon(
             Icons.chevron_right_rounded,
-            color: AppColors.textMuted,
+            color: palette.textMuted,
             size: 20,
           ),
         ],
       ),
+    );
+  }
+}
+
+class _DriverPickerSheet extends StatefulWidget {
+  final String title;
+  final String searchHint;
+  final List<DriverCharacterProfile> drivers;
+  final String currentName;
+  final Color accentColor;
+
+  const _DriverPickerSheet({
+    required this.title,
+    required this.searchHint,
+    required this.drivers,
+    required this.currentName,
+    required this.accentColor,
+  });
+
+  @override
+  State<_DriverPickerSheet> createState() => _DriverPickerSheetState();
+}
+
+class _DriverPickerSheetState extends State<_DriverPickerSheet> {
+  String _query = '';
+
+  @override
+  Widget build(BuildContext context) {
+    final p = PitWallPalette.of(context);
+    final filtered = widget.drivers.where((d) {
+      if (_query.isEmpty) return true;
+      final q = _query.toLowerCase();
+      return d.name.toLowerCase().contains(q) ||
+          d.code.toLowerCase().contains(q) ||
+          d.number.contains(q);
+    }).toList();
+
+    return DraggableScrollableSheet(
+      initialChildSize: 0.72,
+      minChildSize: 0.45,
+      maxChildSize: 0.9,
+      expand: false,
+      builder: (ctx, scrollController) {
+        return Padding(
+          padding: const EdgeInsets.fromLTRB(16, 12, 16, 16),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Center(
+                child: Container(
+                  width: 40,
+                  height: 4,
+                  decoration: BoxDecoration(
+                    color: p.border,
+                    borderRadius: BorderRadius.circular(999),
+                  ),
+                ),
+              ),
+              const SizedBox(height: 14),
+              Text(
+                widget.title,
+                style: AppTextStyles.headlineSm(color: p.textPrimary),
+              ),
+              const SizedBox(height: 10),
+              TextField(
+                onChanged: (v) => setState(() => _query = v.trim()),
+                style: AppTextStyles.bodyMd(color: p.textPrimary),
+                decoration: InputDecoration(
+                  hintText: widget.searchHint,
+                  hintStyle: AppTextStyles.bodySm(color: p.textMuted),
+                  prefixIcon: Icon(
+                    Icons.search_rounded,
+                    color: p.textSecondary,
+                    size: 19,
+                  ),
+                  filled: true,
+                  fillColor: p.surfaceLow,
+                  contentPadding: const EdgeInsets.symmetric(
+                    horizontal: 14,
+                    vertical: 10,
+                  ),
+                  border: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(14),
+                    borderSide: BorderSide(color: p.border),
+                  ),
+                  enabledBorder: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(14),
+                    borderSide: BorderSide(color: p.border),
+                  ),
+                ),
+              ),
+              const SizedBox(height: 12),
+              Expanded(
+                child: ListView.separated(
+                  controller: scrollController,
+                  itemCount: filtered.length,
+                  separatorBuilder: (_, _) => const SizedBox(height: 8),
+                  itemBuilder: (context, index) {
+                    final d = filtered[index];
+                    final isSelected =
+                        d.name.toLowerCase() == widget.currentName.toLowerCase();
+                    return Material(
+                      color: isSelected
+                          ? widget.accentColor.withValues(alpha: 0.14)
+                          : p.surfaceLow,
+                      clipBehavior: Clip.antiAlias,
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(14),
+                        side: BorderSide(
+                          color: isSelected ? widget.accentColor : p.border,
+                        ),
+                      ),
+                      child: ListTile(
+                        onTap: () => Navigator.of(context).pop(d),
+                        leading: DriverPortrait(
+                          name: d.name,
+                          code: d.code,
+                          number: d.number,
+                          wikiTitle: d.wikiTitle,
+                          isF1: d.series == 'f1',
+                          accentColor: widget.accentColor,
+                          size: 40,
+                        ),
+                        title: Text(
+                          d.name,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: AppTextStyles.titleSm(color: p.textPrimary),
+                        ),
+                        subtitle: Text(
+                          '#${d.number} • ${d.nationality}',
+                          style: AppTextStyles.bodySm(color: p.textSecondary),
+                        ),
+                        trailing: isSelected
+                            ? Icon(
+                                Icons.check_circle_rounded,
+                                color: widget.accentColor,
+                                size: 20,
+                              )
+                            : null,
+                      ),
+                    );
+                  },
+                ),
+              ),
+            ],
+          ),
+        );
+      },
+    );
+  }
+}
+
+class _TeamPickerSheet extends StatefulWidget {
+  final String title;
+  final String searchHint;
+  final List<TeamInfo> teams;
+  final String currentTeam;
+  final Color accentColor;
+
+  const _TeamPickerSheet({
+    required this.title,
+    required this.searchHint,
+    required this.teams,
+    required this.currentTeam,
+    required this.accentColor,
+  });
+
+  @override
+  State<_TeamPickerSheet> createState() => _TeamPickerSheetState();
+}
+
+class _TeamPickerSheetState extends State<_TeamPickerSheet> {
+  String _query = '';
+
+  @override
+  Widget build(BuildContext context) {
+    final p = PitWallPalette.of(context);
+    final filtered = widget.teams.where((t) {
+      if (_query.isEmpty) return true;
+      final q = _query.toLowerCase();
+      return t.name.toLowerCase().contains(q) ||
+          t.code.toLowerCase().contains(q);
+    }).toList();
+
+    return DraggableScrollableSheet(
+      initialChildSize: 0.68,
+      minChildSize: 0.45,
+      maxChildSize: 0.88,
+      expand: false,
+      builder: (ctx, scrollController) {
+        return Padding(
+          padding: const EdgeInsets.fromLTRB(16, 12, 16, 16),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Center(
+                child: Container(
+                  width: 40,
+                  height: 4,
+                  decoration: BoxDecoration(
+                    color: p.border,
+                    borderRadius: BorderRadius.circular(999),
+                  ),
+                ),
+              ),
+              const SizedBox(height: 14),
+              Text(
+                widget.title,
+                style: AppTextStyles.headlineSm(color: p.textPrimary),
+              ),
+              const SizedBox(height: 10),
+              TextField(
+                onChanged: (v) => setState(() => _query = v.trim()),
+                style: AppTextStyles.bodyMd(color: p.textPrimary),
+                decoration: InputDecoration(
+                  hintText: widget.searchHint,
+                  hintStyle: AppTextStyles.bodySm(color: p.textMuted),
+                  prefixIcon: Icon(
+                    Icons.search_rounded,
+                    color: p.textSecondary,
+                    size: 19,
+                  ),
+                  filled: true,
+                  fillColor: p.surfaceLow,
+                  contentPadding: const EdgeInsets.symmetric(
+                    horizontal: 14,
+                    vertical: 10,
+                  ),
+                  border: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(14),
+                    borderSide: BorderSide(color: p.border),
+                  ),
+                  enabledBorder: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(14),
+                    borderSide: BorderSide(color: p.border),
+                  ),
+                ),
+              ),
+              const SizedBox(height: 12),
+              Expanded(
+                child: ListView.separated(
+                  controller: scrollController,
+                  itemCount: filtered.length,
+                  separatorBuilder: (_, _) => const SizedBox(height: 8),
+                  itemBuilder: (context, index) {
+                    final team = filtered[index];
+                    final isSelected = team.name.toLowerCase() ==
+                        widget.currentTeam.toLowerCase();
+                    final teamColor = Color(team.colorValue);
+                    return Material(
+                      color: isSelected
+                          ? teamColor.withValues(alpha: 0.16)
+                          : p.surfaceLow,
+                      clipBehavior: Clip.antiAlias,
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(14),
+                        side: BorderSide(
+                          color: isSelected ? teamColor : p.border,
+                        ),
+                      ),
+                      child: ListTile(
+                        onTap: () => Navigator.of(context).pop(team),
+                        leading: TeamLogoBadge(
+                          teamName: team.name,
+                          fallbackColor: teamColor,
+                          size: 38,
+                          borderRadius: 10,
+                        ),
+                        title: Text(
+                          team.name,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: AppTextStyles.titleSm(color: p.textPrimary),
+                        ),
+                        subtitle: Text(
+                          team.code,
+                          style: AppTextStyles.telemetrySm(
+                            color: p.textSecondary,
+                          ),
+                        ),
+                        trailing: isSelected
+                            ? Icon(
+                                Icons.check_circle_rounded,
+                                color: teamColor,
+                                size: 20,
+                              )
+                            : null,
+                      ),
+                    );
+                  },
+                ),
+              ),
+            ],
+          ),
+        );
+      },
     );
   }
 }

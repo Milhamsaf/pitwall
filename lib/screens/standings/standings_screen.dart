@@ -9,6 +9,7 @@ import '../../services/firestore_service.dart';
 import '../../services/jolpica_f1_service.dart';
 import '../../widgets/driver_portrait.dart';
 import '../../widgets/series_toggle.dart';
+import '../../widgets/team_logo_badge.dart';
 import 'legend_detail_screen.dart';
 
 class StandingsScreen extends StatefulWidget {
@@ -170,6 +171,7 @@ class _StandingsScreenState extends State<StandingsScreen> {
   ];
 
   Widget _buildStandingsList(List<Map<String, dynamic>> items) {
+    final isTeamTab = _activeTab == _StandingsTab.teams;
     return ListView.separated(
       padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
       itemCount: items.length,
@@ -190,6 +192,7 @@ class _StandingsScreenState extends State<StandingsScreen> {
               stats: item['stats'] as String,
               stripeColor: item['color'] as Color,
               isLeader: index == 0,
+              isTeamCard: isTeamTab,
               onDetailTap: () => widget.onOpenDetail?.call(item),
             ),
           ),
@@ -533,6 +536,7 @@ class _StandingCard extends StatelessWidget {
   final String stats;
   final Color stripeColor;
   final bool isLeader;
+  final bool isTeamCard;
   final VoidCallback? onDetailTap;
 
   const _StandingCard({
@@ -544,6 +548,7 @@ class _StandingCard extends StatelessWidget {
     required this.stats,
     required this.stripeColor,
     required this.isLeader,
+    this.isTeamCard = false,
     this.onDetailTap,
   });
 
@@ -594,6 +599,15 @@ class _StandingCard extends StatelessWidget {
                       ),
                     ),
                     const SizedBox(width: 6),
+                    if (isTeamCard) ...[
+                      TeamLogoBadge(
+                        teamName: name,
+                        fallbackColor: stripeColor,
+                        size: 40,
+                        borderRadius: 10,
+                      ),
+                      const SizedBox(width: 10),
+                    ],
                     Expanded(
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
@@ -610,15 +624,38 @@ class _StandingCard extends StatelessWidget {
                               height: 1.15,
                             ),
                           ),
-                          const SizedBox(height: 2),
-                          Text(
-                            subtitle,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: AppTextStyles.bodySm(
-                              color: AppColors.textSecondary,
+                          const SizedBox(height: 3),
+                          if (isTeamCard)
+                            Text(
+                              subtitle,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: AppTextStyles.bodySm(
+                                color: AppColors.textSecondary,
+                              ),
+                            )
+                          else
+                            Row(
+                              children: [
+                                TeamLogoBadge(
+                                  teamName: subtitle,
+                                  fallbackColor: stripeColor,
+                                  size: 18,
+                                  borderRadius: 5,
+                                ),
+                                const SizedBox(width: 6),
+                                Expanded(
+                                  child: Text(
+                                    subtitle,
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: AppTextStyles.bodySm(
+                                      color: AppColors.textSecondary,
+                                    ),
+                                  ),
+                                ),
+                              ],
                             ),
-                          ),
                         ],
                       ),
                     ),

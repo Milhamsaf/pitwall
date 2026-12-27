@@ -246,7 +246,7 @@ class LegendDetailScreen extends StatelessWidget {
 
                           const SizedBox(height: 16),
 
-                          // Character & Biography Card
+                          // Character & Legacy Structured Card
                           Container(
                             padding: const EdgeInsets.all(16),
                             decoration: BoxDecoration(
@@ -257,22 +257,96 @@ class LegendDetailScreen extends StatelessWidget {
                             child: Column(
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
+                                _LegendSectionHeader(
+                                  title: 'PROFILE',
+                                  accentColor: accent,
+                                ),
+                                const SizedBox(height: 8),
                                 Text(
-                                  'RACING CHARACTER & LEGACY',
-                                  style: AppTextStyles.labelSm(
-                                    color: AppColors.textSecondary,
-                                    fontWeight: FontWeight.w700,
+                                  legend.summary,
+                                  style: AppTextStyles.bodyMd(
+                                    color: AppColors.textPrimary
+                                        .withValues(alpha: 0.92),
+                                  ).copyWith(height: 1.45),
+                                ),
+                                Divider(
+                                  height: 26,
+                                  color: AppColors.border
+                                      .withValues(alpha: 0.7),
+                                ),
+                                _LegendSectionHeader(
+                                  title: 'KEY STRENGTHS',
+                                  accentColor: accent,
+                                ),
+                                const SizedBox(height: 8),
+                                ...legend.strengths.map(
+                                  (item) => Padding(
+                                    padding: const EdgeInsets.only(bottom: 6),
+                                    child: Row(
+                                      crossAxisAlignment:
+                                          CrossAxisAlignment.start,
+                                      children: [
+                                        Padding(
+                                          padding:
+                                              const EdgeInsets.only(top: 7),
+                                          child: Container(
+                                            width: 6,
+                                            height: 6,
+                                            decoration: BoxDecoration(
+                                              shape: BoxShape.circle,
+                                              color: accent,
+                                            ),
+                                          ),
+                                        ),
+                                        const SizedBox(width: 10),
+                                        Expanded(
+                                          child: Text(
+                                            item,
+                                            style: AppTextStyles.bodyMd(
+                                              color: AppColors.textPrimary
+                                                  .withValues(alpha: 0.9),
+                                            ).copyWith(height: 1.45),
+                                          ),
+                                        ),
+                                      ],
+                                    ),
                                   ),
+                                ),
+                                Divider(
+                                  height: 22,
+                                  color: AppColors.border
+                                      .withValues(alpha: 0.7),
+                                ),
+                                _LegendSectionHeader(
+                                  title: 'DRIVING STYLE',
+                                  accentColor: accent,
+                                ),
+                                const SizedBox(height: 8),
+                                Text(
+                                  legend.drivingStyle,
+                                  style: AppTextStyles.bodyMd(
+                                    color: AppColors.textPrimary
+                                        .withValues(alpha: 0.92),
+                                  ).copyWith(height: 1.45),
+                                ),
+                                Divider(
+                                  height: 26,
+                                  color: AppColors.border
+                                      .withValues(alpha: 0.7),
+                                ),
+                                _LegendSectionHeader(
+                                  title: 'STYLE TAGS',
+                                  accentColor: accent,
                                 ),
                                 const SizedBox(height: 10),
                                 Wrap(
-                                  spacing: 6,
-                                  runSpacing: 6,
+                                  spacing: 8,
+                                  runSpacing: 8,
                                   children: legend.styleTags
                                       .map(
                                         (tag) => Container(
                                           padding: const EdgeInsets.symmetric(
-                                            horizontal: 10,
+                                            horizontal: 11,
                                             vertical: 5,
                                           ),
                                           decoration: BoxDecoration(
@@ -292,19 +366,11 @@ class LegendDetailScreen extends StatelessWidget {
                                             style: AppTextStyles.labelSm(
                                               color: AppColors.textPrimary,
                                               fontWeight: FontWeight.w600,
-                                            ).copyWith(fontSize: 10),
+                                            ).copyWith(fontSize: 11),
                                           ),
                                         ),
                                       )
                                       .toList(),
-                                ),
-                                const SizedBox(height: 14),
-                                Text(
-                                  legend.bio,
-                                  style: AppTextStyles.bodyMd(
-                                    color: AppColors.textPrimary
-                                        .withValues(alpha: 0.92),
-                                  ).copyWith(height: 1.65),
                                 ),
                               ],
                             ),
@@ -319,6 +385,40 @@ class LegendDetailScreen extends StatelessWidget {
           ],
         ),
       ),
+    );
+  }
+}
+
+class _LegendSectionHeader extends StatelessWidget {
+  final String title;
+  final Color accentColor;
+
+  const _LegendSectionHeader({
+    required this.title,
+    required this.accentColor,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Row(
+      children: [
+        Container(
+          width: 3,
+          height: 12,
+          decoration: BoxDecoration(
+            color: accentColor,
+            borderRadius: BorderRadius.circular(2),
+          ),
+        ),
+        const SizedBox(width: 8),
+        Text(
+          title,
+          style: AppTextStyles.labelSm(
+            color: AppColors.textSecondary,
+            fontWeight: FontWeight.w700,
+          ).copyWith(letterSpacing: 0.9),
+        ),
+      ],
     );
   }
 }
