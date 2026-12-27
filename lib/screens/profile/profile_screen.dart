@@ -15,6 +15,7 @@ import '../../services/user_preferences_service.dart';
 import '../../widgets/driver_portrait.dart';
 import '../../widgets/team_logo_badge.dart';
 import '../auth/login_screen.dart';
+import '../splash/animated_splash_screen.dart';
 import 'change_password_screen.dart';
 import 'edit_profile_screen.dart';
 
@@ -1574,9 +1575,25 @@ class _ProfileScreenState extends State<ProfileScreen> {
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
                                 Row(
-                                  mainAxisAlignment:
-                                      MainAxisAlignment.spaceBetween,
                                   children: [
+                                    Container(
+                                      width: 40,
+                                      height: 40,
+                                      decoration: BoxDecoration(
+                                        borderRadius: BorderRadius.circular(11),
+                                        border: Border.all(
+                                          color: palette.border,
+                                        ),
+                                      ),
+                                      child: ClipRRect(
+                                        borderRadius: BorderRadius.circular(10),
+                                        child: Image.asset(
+                                          'assets/branding/pitwall_icon.png',
+                                          fit: BoxFit.cover,
+                                        ),
+                                      ),
+                                    ),
+                                    const SizedBox(width: 12),
                                     Expanded(
                                       child: Text(
                                         strings.aboutTitle,
@@ -1602,7 +1619,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                                         ),
                                       ),
                                       child: Text(
-                                        'v1.1.0',
+                                        'v1.2.0',
                                         style: AppTextStyles.telemetrySm(
                                           color: AppColors.primary,
                                         ).copyWith(fontSize: 10),
@@ -1616,6 +1633,44 @@ class _ProfileScreenState extends State<ProfileScreen> {
                                   style: AppTextStyles.bodySm(
                                     color: palette.textSecondary,
                                   ).copyWith(height: 1.45),
+                                ),
+                                const SizedBox(height: 12),
+                                Align(
+                                  alignment: Alignment.centerLeft,
+                                  child: OutlinedButton.icon(
+                                    onPressed: () {
+                                      Navigator.of(context).push(
+                                        MaterialPageRoute(
+                                          builder: (_) =>
+                                              const AnimatedSplashScreen(
+                                            replayMode: true,
+                                          ),
+                                        ),
+                                      );
+                                    },
+                                    icon: const Icon(
+                                      Icons.play_circle_outline_rounded,
+                                      size: 16,
+                                    ),
+                                    label: Text(
+                                      strings.replayOpening,
+                                      style: AppTextStyles.labelSm(
+                                        color: palette.textPrimary,
+                                        fontWeight: FontWeight.w600,
+                                      ),
+                                    ),
+                                    style: OutlinedButton.styleFrom(
+                                      foregroundColor: palette.textPrimary,
+                                      side: BorderSide(color: palette.border),
+                                      padding: const EdgeInsets.symmetric(
+                                        horizontal: 14,
+                                        vertical: 8,
+                                      ),
+                                      shape: RoundedRectangleBorder(
+                                        borderRadius: BorderRadius.circular(999),
+                                      ),
+                                    ),
+                                  ),
                                 ),
                               ],
                             ),

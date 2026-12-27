@@ -7,7 +7,6 @@ import '../../data/circuit_catalog.dart';
 import '../../data/motogp_schedule.dart';
 import '../../l10n/app_strings.dart';
 import '../../models/race_event.dart';
-import '../../models/standing_entry.dart';
 import '../../services/jolpica_f1_service.dart';
 import '../../services/openf1_service.dart';
 import '../../services/user_preferences_service.dart';
@@ -50,7 +49,6 @@ class _RaceScreenState extends State<RaceScreen>
   late final AnimationController _pulseController;
   late final Future<JolpicaNextRace?> _f1NextRaceFuture;
   late final Future<List<RaceEvent>> _f1ScheduleFuture;
-  late final Future<List<StandingEntry>> _f1DriversFuture;
   late final Future<List<HighlightVideo>> _f1HighlightsFuture;
   late final Future<List<HighlightVideo>> _motoHighlightsFuture;
 
@@ -108,7 +106,6 @@ class _RaceScreenState extends State<RaceScreen>
     _f1ScheduleFuture = JolpicaF1Service.instance.getCurrentSchedule();
     _f1ClassificationFuture =
         JolpicaF1Service.instance.getRaceResultsByRound();
-    _f1DriversFuture = JolpicaF1Service.instance.getDriverStandings();
     _f1HighlightsFuture = YouTubeHighlightsService.instance.getHighlights(
       isF1: true,
     );
@@ -357,105 +354,6 @@ class _RaceScreenState extends State<RaceScreen>
                         ),
                         const SizedBox(height: 10),
                         _buildHighlightsSection(activeAccent),
-
-                        const SizedBox(height: 22),
-
-                        // SECTION 4: Quick Series Hub Navigation
-                        const _SectionTitle(title: 'SERIES HUB'),
-                        const SizedBox(height: 10),
-                        IntrinsicHeight(
-                          child: Row(
-                            crossAxisAlignment: CrossAxisAlignment.stretch,
-                            children: [
-                              Expanded(
-                                child: _isF1Selected
-                                    ? FutureBuilder<List<RaceEvent>>(
-                                        future: _f1ScheduleFuture,
-                                        builder: (context, snapshot) {
-                                          final count = snapshot.data?.length;
-                                          final subtitle =
-                                              (count != null && count > 0)
-                                                  ? '$count Grands Prix'
-                                                  : '24 Grands Prix';
-                                          return _HubGridCard(
-                                            icon: Icons.flag_outlined,
-                                            title: 'Races & Results',
-                                            subtitle: subtitle,
-                                            accentColor: activeAccent,
-                                            onTap: widget.onOpenCalendar,
-                                          );
-                                        },
-                                      )
-                                    : _HubGridCard(
-                                        icon: Icons.flag_outlined,
-                                        title: 'Races & Results',
-                                        subtitle: '22 Grands Prix',
-                                        accentColor: activeAccent,
-                                        onTap: widget.onOpenCalendar,
-                                      ),
-                              ),
-                              const SizedBox(width: 12),
-                              Expanded(
-                                child: _HubGridCard(
-                                  icon: Icons.leaderboard_outlined,
-                                  title: 'Standings',
-                                  subtitle: _isF1Selected
-                                      ? 'Drivers & Teams'
-                                      : 'Riders & Teams',
-                                  accentColor: activeAccent,
-                                  onTap: widget.onOpenStandings,
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
-                        const SizedBox(height: 12),
-                        IntrinsicHeight(
-                          child: Row(
-                            crossAxisAlignment: CrossAxisAlignment.stretch,
-                            children: [
-                              Expanded(
-                                child: _isF1Selected
-                                    ? FutureBuilder<List<StandingEntry>>(
-                                        future: _f1DriversFuture,
-                                        builder: (context, snapshot) {
-                                          final count = snapshot.data?.length;
-                                          final subtitle =
-                                              (count != null && count > 0)
-                                                  ? '$count Grid Profiles'
-                                                  : '20 Grid Profiles';
-                                          return _HubGridCard(
-                                            icon: Icons
-                                                .sports_motorsports_outlined,
-                                            title: 'Active Drivers',
-                                            subtitle: subtitle,
-                                            accentColor: activeAccent,
-                                            onTap: widget.onOpenStandings,
-                                          );
-                                        },
-                                      )
-                                    : _HubGridCard(
-                                        icon:
-                                            Icons.sports_motorsports_outlined,
-                                        title: 'Active Riders',
-                                        subtitle: '22 Grid Riders',
-                                        accentColor: activeAccent,
-                                        onTap: widget.onOpenStandings,
-                                      ),
-                              ),
-                              const SizedBox(width: 12),
-                              Expanded(
-                                child: _HubGridCard(
-                                  icon: Icons.emoji_events_outlined,
-                                  title: 'Legends',
-                                  subtitle: 'Hall of Champions',
-                                  accentColor: activeAccent,
-                                  onTap: widget.onOpenStandings,
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
                       ],
                     ),
                   ),
@@ -945,150 +843,192 @@ class _RaceScreenState extends State<RaceScreen>
         final visible =
             _showAllTiming || rows.length <= 10 ? rows : rows.sublist(0, 10);
 
-        return Material(
-          color: AppColors.surface,
-          clipBehavior: Clip.antiAlias,
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(20),
-            side: const BorderSide(color: AppColors.border),
-          ),
-          child: Column(
-            children: [
-              Padding(
-                padding: const EdgeInsets.fromLTRB(14, 12, 14, 8),
-                child: Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                  children: [
-                    Expanded(
-                      child: Text(
-                        'R${classification.round.toString().padLeft(2, '0')} • ${classification.raceName.toUpperCase()}',
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: AppTextStyles.labelSm(
-                          color: AppColors.textPrimary,
-                          fontWeight: FontWeight.w700,
+        // Gabungkan OpenF1 Race Control (jika sedang melihat sesi terbaru) + Jolpica incidents
+        final combinedIncidents = <RaceIncidentEvent>[
+          if (_selectedF1Round == null && _openF1Data != null)
+            ..._openF1Data!.raceControl.take(3).map(
+                  (rc) => RaceIncidentEvent(
+                    badge: rc.flag.isNotEmpty ? rc.flag : 'RACE CONTROL',
+                    title: 'FIA Race Control',
+                    detail: rc.message,
+                    severity: rc.flag.contains('YELLOW') ||
+                            rc.message.toUpperCase().contains('SAFETY')
+                        ? 'safety_car'
+                        : (rc.flag.contains('RED') ? 'dnf' : 'vsc'),
+                  ),
+                ),
+          ...classification.incidents,
+        ];
+
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Material(
+              color: AppColors.surface,
+              clipBehavior: Clip.antiAlias,
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(20),
+                side: const BorderSide(color: AppColors.border),
+              ),
+              child: Column(
+                children: [
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(14, 12, 14, 8),
+                    child: Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      children: [
+                        Expanded(
+                          child: Text(
+                            'R${classification.round.toString().padLeft(2, '0')} • ${classification.raceName.toUpperCase()}',
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: AppTextStyles.labelSm(
+                              color: AppColors.textPrimary,
+                              fontWeight: FontWeight.w700,
+                            ),
+                          ),
                         ),
-                      ),
+                        if (rows.length > 10)
+                          GestureDetector(
+                            onTap: () =>
+                                setState(() => _showAllTiming = !_showAllTiming),
+                            child: Text(
+                              _showAllTiming
+                                  ? 'Top 10'
+                                  : 'See All (${rows.length})',
+                              style: AppTextStyles.labelSm(
+                                color: AppColors.onPrimaryContainer,
+                                fontWeight: FontWeight.w600,
+                              ),
+                            ),
+                          ),
+                      ],
                     ),
-                    if (rows.length > 10)
-                      GestureDetector(
-                        onTap: () =>
-                            setState(() => _showAllTiming = !_showAllTiming),
+                  ),
+                  const Divider(height: 1, color: AppColors.border),
+                  ...List.generate(visible.length, (i) {
+                    final row = visible[i];
+                    final isLast = i == visible.length - 1;
+                    return Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 14,
+                        vertical: 10,
+                      ),
+                      decoration: BoxDecoration(
+                        border: isLast
+                            ? null
+                            : Border(
+                                bottom: BorderSide(
+                                  color: AppColors.border.withValues(alpha: 0.6),
+                                ),
+                              ),
+                      ),
+                      child: Row(
+                        children: [
+                          SizedBox(
+                            width: 26,
+                            child: Text(
+                              row.position.toString().padLeft(2, '0'),
+                              style: AppTextStyles.titleSm(
+                                color: row.position == 1
+                                    ? AppColors.metallicGold
+                                    : AppColors.textSecondary,
+                              ).copyWith(
+                                fontFeatures: const [
+                                  FontFeature.tabularFigures(),
+                                ],
+                              ),
+                            ),
+                          ),
+                          const SizedBox(width: 8),
+                          Container(
+                            width: 3,
+                            height: 24,
+                            decoration: BoxDecoration(
+                              color: Color(row.teamColorValue),
+                              borderRadius: BorderRadius.circular(999),
+                            ),
+                          ),
+                          const SizedBox(width: 10),
+                          SizedBox(
+                            width: 44,
+                            child: Text(
+                              row.code,
+                              style: AppTextStyles.titleMd(
+                                color: AppColors.textPrimary,
+                              ),
+                            ),
+                          ),
+                          const SizedBox(width: 6),
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  row.teamName,
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: AppTextStyles.bodySm(
+                                    color: AppColors.textSecondary,
+                                  ),
+                                ),
+                                if (row.isDnf && row.statusReason.isNotEmpty)
+                                  Text(
+                                    row.statusReason,
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: AppTextStyles.telemetrySm(
+                                      color: AppColors.error,
+                                    ).copyWith(fontSize: 9.5),
+                                  ),
+                              ],
+                            ),
+                          ),
+                          const SizedBox(width: 8),
+                          _GapOrStatusBadge(
+                            gap: row.gap,
+                            isLeader: row.position == 1,
+                            isDnf: row.isDnf,
+                            isLapped: row.isLapped,
+                          ),
+                        ],
+                      ),
+                    );
+                  }),
+                  if (rows.length > 10)
+                    InkWell(
+                      onTap: () =>
+                          setState(() => _showAllTiming = !_showAllTiming),
+                      child: Container(
+                        width: double.infinity,
+                        padding: const EdgeInsets.symmetric(vertical: 11),
+                        decoration: const BoxDecoration(
+                          border: Border(
+                            top: BorderSide(color: AppColors.border),
+                          ),
+                        ),
+                        alignment: Alignment.center,
                         child: Text(
                           _showAllTiming
-                              ? 'Top 10'
-                              : 'See All (${rows.length})',
+                              ? 'Show Top 10'
+                              : 'See All ${rows.length} Drivers',
                           style: AppTextStyles.labelSm(
                             color: AppColors.onPrimaryContainer,
                             fontWeight: FontWeight.w600,
                           ),
                         ),
                       ),
-                  ],
-                ),
+                    ),
+                ],
               ),
-              const Divider(height: 1, color: AppColors.border),
-              ...List.generate(visible.length, (i) {
-                final row = visible[i];
-                final isLast = i == visible.length - 1;
-                return Container(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 14,
-                    vertical: 10,
-                  ),
-                  decoration: BoxDecoration(
-                    border: isLast
-                        ? null
-                        : Border(
-                            bottom: BorderSide(
-                              color: AppColors.border.withValues(alpha: 0.6),
-                            ),
-                          ),
-                  ),
-                  child: Row(
-                    children: [
-                      SizedBox(
-                        width: 26,
-                        child: Text(
-                          row.position.toString().padLeft(2, '0'),
-                          style: AppTextStyles.titleSm(
-                            color: row.position == 1
-                                ? AppColors.metallicGold
-                                : AppColors.textSecondary,
-                          ).copyWith(
-                            fontFeatures: const [FontFeature.tabularFigures()],
-                          ),
-                        ),
-                      ),
-                      const SizedBox(width: 8),
-                      Container(
-                        width: 3,
-                        height: 22,
-                        decoration: BoxDecoration(
-                          color: Color(row.teamColorValue),
-                          borderRadius: BorderRadius.circular(999),
-                        ),
-                      ),
-                      const SizedBox(width: 10),
-                      SizedBox(
-                        width: 44,
-                        child: Text(
-                          row.code,
-                          style: AppTextStyles.titleMd(
-                            color: AppColors.textPrimary,
-                          ),
-                        ),
-                      ),
-                      const SizedBox(width: 6),
-                      Expanded(
-                        child: Text(
-                          row.teamName,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: AppTextStyles.bodySm(
-                            color: AppColors.textSecondary,
-                          ),
-                        ),
-                      ),
-                      const SizedBox(width: 8),
-                      Text(
-                        row.gap,
-                        style: AppTextStyles.telemetrySm(
-                          color: row.position == 1
-                              ? AppColors.success
-                              : AppColors.textPrimary,
-                        ),
-                      ),
-                    ],
-                  ),
-                );
-              }),
-              if (rows.length > 10)
-                InkWell(
-                  onTap: () =>
-                      setState(() => _showAllTiming = !_showAllTiming),
-                  child: Container(
-                    width: double.infinity,
-                    padding: const EdgeInsets.symmetric(vertical: 11),
-                    decoration: const BoxDecoration(
-                      border: Border(
-                        top: BorderSide(color: AppColors.border),
-                      ),
-                    ),
-                    alignment: Alignment.center,
-                    child: Text(
-                      _showAllTiming
-                          ? 'Show Top 10'
-                          : 'See All ${rows.length} Drivers',
-                      style: AppTextStyles.labelSm(
-                        color: AppColors.onPrimaryContainer,
-                        fontWeight: FontWeight.w600,
-                      ),
-                    ),
-                  ),
-                ),
+            ),
+            if (combinedIncidents.isNotEmpty) ...[
+              const SizedBox(height: 14),
+              _RaceIncidentsCard(
+                events: combinedIncidents,
+              ),
             ],
-          ),
+          ],
         );
       },
     );
@@ -1611,6 +1551,17 @@ class _RaceScreenState extends State<RaceScreen>
 
     final motoRows =
         MotoGpSchedule.classificationForRound(selectedRound.roundNumber, now);
+    final motoIncidents =
+        MotoGpSchedule.incidentsForRound(selectedRound.roundNumber, now)
+            .map(
+              (e) => RaceIncidentEvent(
+                badge: e.badge,
+                title: e.title,
+                detail: e.detail,
+                severity: e.severity,
+              ),
+            )
+            .toList();
     final visibleMotoRows = _showAllMotoTiming || motoRows.length <= 10
         ? motoRows
         : motoRows.sublist(0, 10);
@@ -1916,24 +1867,26 @@ class _RaceScreenState extends State<RaceScreen>
                                 ),
                               ),
                               Text(
-                                row.teamName,
+                                row.isDnf && row.statusReason.isNotEmpty
+                                    ? '${row.teamName} • ${row.statusReason}'
+                                    : row.teamName,
                                 maxLines: 1,
                                 overflow: TextOverflow.ellipsis,
                                 style: AppTextStyles.bodySm(
-                                  color: AppColors.textSecondary,
+                                  color: row.isDnf
+                                      ? AppColors.error
+                                      : AppColors.textSecondary,
                                 ).copyWith(fontSize: 11),
                               ),
                             ],
                           ),
                         ),
                         const SizedBox(width: 8),
-                        Text(
-                          row.gap,
-                          style: AppTextStyles.telemetrySm(
-                            color: row.position == 1
-                                ? AppColors.success
-                                : AppColors.textPrimary,
-                          ),
+                        _GapOrStatusBadge(
+                          gap: row.gap,
+                          isLeader: row.position == 1,
+                          isDnf: row.isDnf,
+                          isLapped: false,
                         ),
                       ],
                     ),
@@ -1967,6 +1920,10 @@ class _RaceScreenState extends State<RaceScreen>
               ],
             ),
           ),
+        if (motoIncidents.isNotEmpty) ...[
+          const SizedBox(height: 14),
+          _RaceIncidentsCard(events: motoIncidents),
+        ],
       ],
     );
   }
@@ -3218,66 +3175,167 @@ class _HighlightVideoCard extends StatelessWidget {
   }
 }
 
-class _HubGridCard extends StatelessWidget {
-  final IconData icon;
-  final String title;
-  final String subtitle;
-  final Color accentColor;
-  final VoidCallback? onTap;
+class _GapOrStatusBadge extends StatelessWidget {
+  final String gap;
+  final bool isLeader;
+  final bool isDnf;
+  final bool isLapped;
 
-  const _HubGridCard({
-    required this.icon,
-    required this.title,
-    required this.subtitle,
-    required this.accentColor,
-    this.onTap,
+  const _GapOrStatusBadge({
+    required this.gap,
+    required this.isLeader,
+    required this.isDnf,
+    required this.isLapped,
   });
 
   @override
   Widget build(BuildContext context) {
-    return Material(
-      color: AppColors.surface,
-      clipBehavior: Clip.antiAlias,
-      shape: RoundedRectangleBorder(
+    if (isDnf) {
+      final isYellow = gap == 'DNS';
+      final color = isYellow ? AppColors.metallicGold : AppColors.error;
+      return Container(
+        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+        decoration: BoxDecoration(
+          color: color.withValues(alpha: 0.16),
+          borderRadius: BorderRadius.circular(999),
+          border: Border.all(color: color.withValues(alpha: 0.5)),
+        ),
+        child: Text(
+          gap,
+          style: AppTextStyles.telemetrySm(color: color)
+              .copyWith(fontSize: 10.5, fontWeight: FontWeight.w700),
+        ),
+      );
+    }
+
+    if (isLapped) {
+      return Container(
+        padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
+        decoration: BoxDecoration(
+          color: AppColors.surfaceElevated,
+          borderRadius: BorderRadius.circular(999),
+          border: Border.all(color: AppColors.border),
+        ),
+        child: Text(
+          gap,
+          style: AppTextStyles.telemetrySm(color: AppColors.textSecondary)
+              .copyWith(fontSize: 10.5),
+        ),
+      );
+    }
+
+    return Text(
+      gap,
+      style: AppTextStyles.telemetrySm(
+        color: isLeader ? AppColors.success : AppColors.textPrimary,
+      ).copyWith(fontWeight: isLeader ? FontWeight.w700 : FontWeight.w500),
+    );
+  }
+}
+
+class _RaceIncidentsCard extends StatelessWidget {
+  final List<RaceIncidentEvent> events;
+
+  const _RaceIncidentsCard({required this.events});
+
+  Color _badgeColor(String severity) {
+    switch (severity) {
+      case 'safety_car':
+      case 'vsc':
+      case 'penalty':
+        return AppColors.metallicGold;
+      case 'dnf':
+        return AppColors.error;
+      case 'fastest_lap':
+        return const Color(0xFFA855F7);
+      default:
+        return AppColors.success;
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final visible = events.take(6).toList();
+    return Container(
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(
+        color: AppColors.surface,
         borderRadius: BorderRadius.circular(20),
-        side: const BorderSide(color: AppColors.border),
+        border: Border.all(color: AppColors.border),
       ),
-      child: InkWell(
-        onTap: onTap,
-        child: Padding(
-          padding: const EdgeInsets.all(14),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
             children: [
-              Container(
-                width: 40,
-                height: 40,
-                decoration: BoxDecoration(
-                  shape: BoxShape.circle,
-                  color: accentColor.withValues(alpha: 0.14),
-                  border: Border.all(
-                    color: accentColor.withValues(alpha: 0.35),
-                  ),
-                ),
-                child: Icon(icon, color: accentColor, size: 19),
+              const Icon(
+                Icons.timeline_rounded,
+                color: AppColors.metallicGold,
+                size: 16,
               ),
-              const SizedBox(height: 12),
+              const SizedBox(width: 6),
               Text(
-                title,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: AppTextStyles.titleMd(color: AppColors.textPrimary),
-              ),
-              const SizedBox(height: 2),
-              Text(
-                subtitle,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: AppTextStyles.bodySm(color: AppColors.textSecondary),
+                'RACE INCIDENTS & KEY EVENTS',
+                style: AppTextStyles.labelSm(
+                  color: AppColors.textPrimary,
+                  fontWeight: FontWeight.w700,
+                ).copyWith(letterSpacing: 0.7),
               ),
             ],
           ),
-        ),
+          const SizedBox(height: 12),
+          ...List.generate(visible.length, (i) {
+            final ev = visible[i];
+            final isLast = i == visible.length - 1;
+            final color = _badgeColor(ev.severity);
+            return Padding(
+              padding: EdgeInsets.only(bottom: isLast ? 0 : 10),
+              child: Container(
+                padding: const EdgeInsets.all(11),
+                decoration: BoxDecoration(
+                  color: AppColors.surfaceLow,
+                  borderRadius: BorderRadius.circular(14),
+                  border: Border.all(color: AppColors.border),
+                ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 8,
+                        vertical: 2,
+                      ),
+                      decoration: BoxDecoration(
+                        color: color.withValues(alpha: 0.16),
+                        borderRadius: BorderRadius.circular(999),
+                        border: Border.all(color: color.withValues(alpha: 0.5)),
+                      ),
+                      child: Text(
+                        ev.badge,
+                        style: AppTextStyles.telemetrySm(color: color)
+                            .copyWith(fontSize: 9.5, fontWeight: FontWeight.w700),
+                      ),
+                    ),
+                    const SizedBox(height: 6),
+                    Text(
+                      ev.title,
+                      style: AppTextStyles.titleSm(
+                        color: AppColors.textPrimary,
+                      ),
+                    ),
+                    const SizedBox(height: 2),
+                    Text(
+                      ev.detail,
+                      style: AppTextStyles.bodySm(
+                        color: AppColors.textSecondary,
+                      ).copyWith(height: 1.4),
+                    ),
+                  ],
+                ),
+              ),
+            );
+          }),
+        ],
       ),
     );
   }

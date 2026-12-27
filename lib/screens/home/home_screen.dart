@@ -6,8 +6,10 @@ import '../../data/circuit_catalog.dart';
 import '../../data/motogp_schedule.dart';
 import '../../data/motorsport_profiles.dart';
 import '../../data/team_catalog.dart';
+import '../../l10n/app_strings.dart';
 import '../../models/news_article.dart';
 import '../../models/standing_entry.dart';
+import '../../services/auth_service.dart';
 import '../../services/firebase_bootstrap.dart';
 import '../../services/firestore_service.dart';
 import '../../services/jolpica_f1_service.dart';
@@ -659,6 +661,13 @@ class _HomeScreenState extends State<HomeScreen> {
                         // 3. My Garage Quick Strip
                         _buildMyGarageQuickStrip(),
 
+                        const SizedBox(height: 16),
+
+                        // 3b. Follow Favorites Carousel (4-Slide PageView + Dot Indicator)
+                        _FollowFavoritesCarousel(
+                          onManageGarage: widget.onOpenProfile,
+                        ),
+
                         const SizedBox(height: 24),
 
                         // 4. Section: CHAMPIONSHIP STANDINGS
@@ -758,6 +767,329 @@ class _HomeScreenState extends State<HomeScreen> {
             ),
           ),
         ],
+      ),
+    );
+  }
+}
+
+class _FollowFavoritesCarousel extends StatefulWidget {
+  final VoidCallback? onManageGarage;
+
+  const _FollowFavoritesCarousel({this.onManageGarage});
+
+  @override
+  State<_FollowFavoritesCarousel> createState() =>
+      _FollowFavoritesCarouselState();
+}
+
+class _FollowFavoritesCarouselState extends State<_FollowFavoritesCarousel> {
+  final PageController _pageController = PageController();
+  int _pageIndex = 0;
+
+  static const _slideTitles = [
+    'Top F1 Teams',
+    'Top F1 Drivers',
+    'Top MotoGP Teams',
+    'Top MotoGP Riders',
+  ];
+
+  static const _topF1Teams = [
+    'McLaren Formula 1 Team',
+    'Scuderia Ferrari HP',
+    'Oracle Red Bull Racing',
+    'Mercedes-AMG PETRONAS',
+  ];
+
+  static const _topF1Drivers = [
+    'Max Verstappen',
+    'Lando Norris',
+    'Charles Leclerc',
+    'Lewis Hamilton',
+  ];
+
+  static const _topMotoTeams = [
+    'Aprilia Racing',
+    'Ducati Lenovo Team',
+    'Trackhouse MotoGP Team',
+    'Red Bull KTM Factory Racing',
+  ];
+
+  static const _topMotoRiders = [
+    'Marc Márquez',
+    'Marco Bezzecchi',
+    'Jorge Martín',
+    'Pedro Acosta',
+  ];
+
+  @override
+  void dispose() {
+    _pageController.dispose();
+    super.dispose();
+  }
+
+  Future<void> _selectFavorite({
+    required int slide,
+    required String value,
+  }) async {
+    final uid = AuthService.instance.currentUser?.uid;
+    await UserPreferencesService.instance.update(
+      uid: uid,
+      favoriteF1Team: slide == 0 ? value : null,
+      favoriteF1Driver: slide == 1 ? value : null,
+      favoriteMotoTeam: slide == 2 ? value : null,
+      favoriteMotoRider: slide == 3 ? value : null,
+    );
+    if (!mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text('$value disimpan ke My Garage'),
+        behavior: SnackBarBehavior.floating,
+        duration: const Duration(seconds: 2),
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return ValueListenableBuilder<PitWallPreferences>(
+      valueListenable: UserPreferencesService.instance.notifier,
+      builder: (context, prefs, _) {
+        final strings = AppStrings.of(prefs.language);
+
+        return Container(
+          padding: const EdgeInsets.fromLTRB(14, 14, 14, 12),
+          decoration: BoxDecoration(
+            color: AppColors.surface,
+            borderRadius: BorderRadius.circular(20),
+            border: Border.all(color: AppColors.border),
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  Text(
+                    strings.recommendedForYou,
+                    style: AppTextStyles.labelSm(
+                      color: AppColors.textSecondary,
+                      fontWeight: FontWeight.w700,
+                    ).copyWith(letterSpacing: 0.7),
+                  ),
+                  Text(
+                    _slideTitles[_pageIndex],
+                    style: AppTextStyles.telemetrySm(
+                      color: _pageIndex < 2
+                          ? AppColors.f1Red
+                          : AppColors.motoGpOrange,
+                    ).copyWith(fontSize: 10.5, fontWeight: FontWeight.w600),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 10),
+              SizedBox(
+                height: 220,
+                child: PageView(
+                  controller: _pageController,
+                  onPageChanged: (i) => setState(() => _pageIndex = i),
+                  children: [
+                    _buildTeamSlide(
+                      items: _topF1Teams,
+                      isMotoGP: false,
+                      selectedValue: prefs.favoriteF1Team,
+                      slideIndex: 0,
+                    ),
+                    _buildDriverSlide(
+                      items: _topF1Drivers,
+                      isF1: true,
+                      selectedValue: prefs.favoriteF1Driver,
+                      slideIndex: 1,
+                    ),
+                    _buildTeamSlide(
+                      items: _topMotoTeams,
+                      isMotoGP: true,
+                      selectedValue: prefs.favoriteMotoTeam,
+                      slideIndex: 2,
+                    ),
+                    _buildDriverSlide(
+                      items: _topMotoRiders,
+                      isF1: false,
+                      selectedValue: prefs.favoriteMotoRider,
+                      slideIndex: 3,
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(height: 8),
+              Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  Row(
+                    children: List.generate(4, (i) {
+                      final active = i == _pageIndex;
+                      return AnimatedContainer(
+                        duration: const Duration(milliseconds: 180),
+                        margin: const EdgeInsets.only(right: 5),
+                        width: active ? 18 : 6,
+                        height: 6,
+                        decoration: BoxDecoration(
+                          color: active
+                              ? (i < 2
+                                  ? AppColors.f1Red
+                                  : AppColors.motoGpOrange)
+                              : AppColors.border,
+                          borderRadius: BorderRadius.circular(999),
+                        ),
+                      );
+                    }),
+                  ),
+                  GestureDetector(
+                    onTap: widget.onManageGarage,
+                    child: Text(
+                      strings.manageInMyGarage,
+                      style: AppTextStyles.labelSm(
+                        color: AppColors.onPrimaryContainer,
+                        fontWeight: FontWeight.w600,
+                      ).copyWith(fontSize: 10.5),
+                    ),
+                  ),
+                ],
+              ),
+            ],
+          ),
+        );
+      },
+    );
+  }
+
+  Widget _buildTeamSlide({
+    required List<String> items,
+    required bool isMotoGP,
+    required String selectedValue,
+    required int slideIndex,
+  }) {
+    return Column(
+      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+      children: items.map((teamName) {
+        final isSelected =
+            teamName.toLowerCase() == selectedValue.toLowerCase();
+        return _FavoritePillRow(
+          leading: TeamLogoBadge(
+            teamName: teamName,
+            isMotoGP: isMotoGP,
+            size: 32,
+            borderRadius: 8,
+          ),
+          title: teamName,
+          isSelected: isSelected,
+          onTap: () => _selectFavorite(slide: slideIndex, value: teamName),
+        );
+      }).toList(),
+    );
+  }
+
+  Widget _buildDriverSlide({
+    required List<String> items,
+    required bool isF1,
+    required String selectedValue,
+    required int slideIndex,
+  }) {
+    final accent = isF1 ? AppColors.f1Red : AppColors.motoGpOrange;
+    return Column(
+      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+      children: items.map((driverName) {
+        final profile = MotorsportProfiles.findDriver(driverName);
+        final isSelected =
+            driverName.toLowerCase() == selectedValue.toLowerCase();
+        return _FavoritePillRow(
+          leading: DriverPortrait(
+            name: driverName,
+            code: profile?.code,
+            number: profile?.number,
+            wikiTitle: profile?.wikiTitle,
+            isF1: isF1,
+            accentColor: accent,
+            size: 32,
+          ),
+          title: profile != null
+              ? '$driverName • #${profile.number}'
+              : driverName,
+          isSelected: isSelected,
+          onTap: () => _selectFavorite(slide: slideIndex, value: driverName),
+        );
+      }).toList(),
+    );
+  }
+}
+
+class _FavoritePillRow extends StatelessWidget {
+  final Widget leading;
+  final String title;
+  final bool isSelected;
+  final VoidCallback onTap;
+
+  const _FavoritePillRow({
+    required this.leading,
+    required this.title,
+    required this.isSelected,
+    required this.onTap,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Material(
+      color: isSelected
+          ? AppColors.success.withValues(alpha: 0.12)
+          : AppColors.surfaceLow,
+      clipBehavior: Clip.antiAlias,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(999),
+        side: BorderSide(
+          color: isSelected
+              ? AppColors.success.withValues(alpha: 0.55)
+              : AppColors.border,
+        ),
+      ),
+      child: InkWell(
+        onTap: onTap,
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(8, 7, 10, 7),
+          child: Row(
+            children: [
+              leading,
+              const SizedBox(width: 10),
+              Expanded(
+                child: Text(
+                  title,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: AppTextStyles.bodyMd(
+                    color: AppColors.textPrimary,
+                  ).copyWith(fontWeight: FontWeight.w600, fontSize: 13),
+                ),
+              ),
+              const SizedBox(width: 8),
+              Container(
+                width: 26,
+                height: 26,
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  color: isSelected
+                      ? AppColors.success
+                      : AppColors.surfaceElevated,
+                  border: Border.all(
+                    color: isSelected ? AppColors.success : AppColors.border,
+                  ),
+                ),
+                child: Icon(
+                  isSelected ? Icons.check_rounded : Icons.add_rounded,
+                  size: 16,
+                  color: Colors.white,
+                ),
+              ),
+            ],
+          ),
+        ),
       ),
     );
   }

@@ -13,6 +13,7 @@ class AppStrings {
   String get navCalendar => isId ? 'Kalender' : 'Calendar';
   String get navRace => isId ? 'Balapan' : 'Race';
   String get navStandings => isId ? 'Klasemen' : 'Standings';
+  String get navHub => 'Hub';
   String get navNews => isId ? 'Berita' : 'News';
   String get navProfile => isId ? 'Profil' : 'Profile';
   String get raceCenterTitle => isId ? 'PUSAT BALAPAN' : 'RACE CENTER';
@@ -114,6 +115,14 @@ class AppStrings {
       ? 'Sumber Data: OpenF1 Telemetry, Jolpica F1 API, Wikimedia Commons, Official Motorsport RSS & YouTube Highlights.'
       : 'Data Sources: OpenF1 Telemetry, Jolpica F1 API, Wikimedia Commons, Official Motorsport RSS & YouTube Highlights.';
 
+  // Home Favorites Carousel & Replay Opening
+  String get recommendedForYou =>
+      isId ? 'DISARANKAN UNTUK ANDA' : 'FOLLOW FAVORITES';
+  String get manageInMyGarage =>
+      isId ? 'Atur di My Garage →' : 'Manage in My Garage →';
+  String get replayOpening =>
+      isId ? 'Putar Ulang Opening' : 'Replay Opening';
+
   // Off-Season Banner
   String get offSeasonBadge =>
       isId ? 'MUSIM 2026 SELESAI • OFF-SEASON' : '2026 SEASON COMPLETE • OFF-SEASON';
@@ -123,6 +132,28 @@ class AppStrings {
       : '2026 season has concluded. Explore final standings or race recaps below.';
   String get finalStandings2026 =>
       isId ? 'Klasemen Akhir 2026' : 'Final Standings 2026';
+
+  // Auth & Paddock Quotes
+  String get signInTab => isId ? 'Masuk' : 'Sign In';
+  String get createAccountTab => isId ? 'Buat Akun' : 'Create Account';
+  String get welcomeBack => isId ? 'Selamat Datang Kembali' : 'Welcome Back';
+  String get joinPaddock => isId ? 'Gabung ke Paddock' : 'Join the Paddock';
+  String get authSubtitleSignIn => isId
+      ? 'Masuk untuk menyinkronkan My Garage, pengingat balapan, dan pengaturan Anda.'
+      : 'Sign in to sync your My Garage picks, race reminders, and preferences.';
+  String get authSubtitleSignUp => isId
+      ? 'Buat akun PitWall gratis untuk menyimpan pembalap & tim favorit Anda.'
+      : 'Create a free PitWall account to save your favorite drivers and teams.';
+  String get noAccountPrompt =>
+      isId ? 'Belum punya akun?' : "Don't have an account?";
+  String get haveAccountPrompt =>
+      isId ? 'Sudah punya akun?' : 'Already have an account?';
+  String get continueAsGuest =>
+      isId ? 'Lanjut sebagai Tamu' : 'Continue as Guest';
+  String get paddockQuoteTitle =>
+      isId ? 'KUTIPAN PADDOCK' : 'PADDOCK QUOTE';
+  String get tapForNextQuote =>
+      isId ? 'Ketuk untuk kutipan lain' : 'Tap for another quote';
 
   // Edit Profile
   String get editProfileHeader => isId ? 'EDIT PROFIL' : 'EDIT PROFILE';

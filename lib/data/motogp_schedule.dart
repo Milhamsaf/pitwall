@@ -72,6 +72,8 @@ class MotoGpClassificationRow {
   final String teamName;
   final int teamColorValue;
   final String gap;
+  final String statusReason;
+  final bool isDnf;
   final String points;
 
   const MotoGpClassificationRow({
@@ -81,7 +83,23 @@ class MotoGpClassificationRow {
     required this.teamName,
     required this.teamColorValue,
     required this.gap,
+    this.statusReason = '',
+    this.isDnf = false,
     required this.points,
+  });
+}
+
+class MotoGpIncidentEvent {
+  final String badge;
+  final String title;
+  final String detail;
+  final String severity; // 'dnf' | 'penalty' | 'fastest_lap' | 'highlight'
+
+  const MotoGpIncidentEvent({
+    required this.badge,
+    required this.title,
+    required this.detail,
+    required this.severity,
   });
 }
 
@@ -568,10 +586,14 @@ class MotoGpSchedule {
       final r = rotated[i];
       final pos = i + 1;
       String gap;
+      String statusReason = '';
+      bool isDnf = false;
       if (pos == 1) {
         gap = 'LEADER';
       } else if (pos == 22 && roundNumber.isEven) {
         gap = 'DNF';
+        statusReason = 'Crash';
+        isDnf = true;
       } else {
         final step = 0.42 + ((i * 17 + roundNumber * 13) % 19) * 0.11;
         cumulativeSeconds += step;
@@ -585,10 +607,67 @@ class MotoGpSchedule {
           teamName: r.$3,
           teamColorValue: r.$4,
           gap: gap,
+          statusReason: statusReason,
+          isDnf: isDnf,
           points: '+${ptsTable[i]}',
         ),
       );
     }
     return rows;
+  }
+
+  /// Ringkasan kejadian kunci (Incidents & Key Events) untuk setiap ronde MotoGP yang selesai.
+  static List<MotoGpIncidentEvent> incidentsForRound(
+    int roundNumber, [
+    DateTime? now,
+  ]) {
+    final rows = classificationForRound(roundNumber, now);
+    if (rows.isEmpty) return const [];
+
+    final round = allRounds.firstWhere(
+      (r) => r.roundNumber == roundNumber,
+      orElse: () => allRounds.first,
+    );
+    final winner = rows.first;
+    final runnerUp = rows[1];
+    final fastestRider = rows[roundNumber % 4];
+    final penaltyRider = rows[6 + (roundNumber % 5)];
+    final dnfRider = rows.where((r) => r.isDnf).isNotEmpty
+        ? rows.firstWhere((r) => r.isDnf)
+        : null;
+
+    final events = <MotoGpIncidentEvent>[
+      MotoGpIncidentEvent(
+        badge: 'CHEQUERED FLAG',
+        title: '${winner.riderName} Menjuarai ${round.grandPrixName}',
+        detail:
+            'Finis pertama dengan keunggulan ${runnerUp.gap} atas ${runnerUp.riderName} di ${round.circuitName}.',
+        severity: 'highlight',
+      ),
+      MotoGpIncidentEvent(
+        badge: 'LAP ${(8 + (roundNumber % 9))} • FASTEST LAP',
+        title: '${fastestRider.riderName} (${fastestRider.teamName})',
+        detail: 'Mencatatkan ritme lap balapan tercepat di lintasan kering.',
+        severity: 'fastest_lap',
+      ),
+      MotoGpIncidentEvent(
+        badge: 'LAP ${(12 + (roundNumber % 6))} • LONG LAP PENALTY',
+        title: '${penaltyRider.riderName} (${penaltyRider.teamName})',
+        detail: 'Menjalani Long Lap Penalty akibat melewati batas lintasan.',
+        severity: 'penalty',
+      ),
+    ];
+
+    if (dnfRider != null) {
+      events.add(
+        MotoGpIncidentEvent(
+          badge: 'LAP ${(15 + (roundNumber % 5))} • DNF',
+          title: '${dnfRider.riderName} (${dnfRider.teamName})',
+          detail: 'Terjatuh di sektor tengah (Crash), pembalap dalam kondisi baik.',
+          severity: 'dnf',
+        ),
+      );
+    }
+    return events;
   }
 }

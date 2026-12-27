@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'core/theme/app_theme.dart';
-import 'screens/auth/splash_screen.dart';
+import 'screens/splash/animated_splash_screen.dart';
 import 'services/firebase_bootstrap.dart';
 import 'services/user_preferences_service.dart';
 
@@ -52,8 +52,8 @@ class PitWallApp extends StatelessWidget {
           title: 'PitWall',
           debugShowCheckedModeBanner: false,
           theme: AppTheme.themeFor(prefs.appearance),
-          // Mulai dari Splash Screen -> Login -> MainShell
-          home: const SplashScreen(),
+          // Mulai dari Animated Splash Opening -> Onboarding (first-time) / Login / MainShell
+          home: const AnimatedSplashScreen(),
         );
       },
     );

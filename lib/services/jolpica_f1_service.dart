@@ -84,6 +84,9 @@ class JolpicaClassificationRow {
   final String teamName;
   final int teamColorValue;
   final String gap;
+  final String statusReason;
+  final bool isDnf;
+  final bool isLapped;
   final String points;
 
   const JolpicaClassificationRow({
@@ -94,7 +97,24 @@ class JolpicaClassificationRow {
     required this.teamName,
     required this.teamColorValue,
     required this.gap,
+    this.statusReason = '',
+    this.isDnf = false,
+    this.isLapped = false,
     required this.points,
+  });
+}
+
+class RaceIncidentEvent {
+  final String badge; // mis. 'LAP 49 • FASTEST LAP', 'DNF', 'SAFETY CAR'
+  final String title;
+  final String detail;
+  final String severity; // 'safety_car' | 'vsc' | 'dnf' | 'fastest_lap' | 'penalty' | 'highlight'
+
+  const RaceIncidentEvent({
+    required this.badge,
+    required this.title,
+    required this.detail,
+    required this.severity,
   });
 }
 
@@ -103,12 +123,14 @@ class JolpicaRaceClassification {
   final String raceName;
   final String circuitName;
   final List<JolpicaClassificationRow> rows;
+  final List<RaceIncidentEvent> incidents;
 
   const JolpicaRaceClassification({
     required this.round,
     required this.raceName,
     required this.circuitName,
     required this.rows,
+    this.incidents = const [],
   });
 }
 
@@ -791,13 +813,35 @@ class JolpicaF1Service {
       final raceName = ((race['raceName'] as String?) ?? 'Grand Prix').trim();
       final circuitName =
           ((race['Circuit']?['circuitName'] as String?) ?? '').trim();
-      final rawResults = race['Results'] as List<dynamic>? ?? const [];
+      final rawResults = List<Map<String, dynamic>>.from(
+        (race['Results'] as List<dynamic>? ?? const [])
+            .whereType<Map<String, dynamic>>(),
+      );
+      // Pastikan urutan selalu ascending berdasarkan posisi finis resmi
+      rawResults.sort((a, b) {
+        final pa = int.tryParse(a['position']?.toString() ?? '') ?? 99;
+        final pb = int.tryParse(b['position']?.toString() ?? '') ?? 99;
+        return pa.compareTo(pb);
+      });
+
+      final leaderLaps = rawResults.isNotEmpty
+          ? (int.tryParse(rawResults.first['laps']?.toString() ?? '') ?? 0)
+          : 0;
+      double lastValidGapSeconds = 0.0;
 
       final rows = <JolpicaClassificationRow>[];
+      final incidents = <RaceIncidentEvent>[];
+      String? winnerName;
+      String? p2Gap;
+
       for (var i = 0; i < rawResults.length; i++) {
-        final item = rawResults[i] as Map<String, dynamic>;
-        final posNum = int.tryParse(item['position']?.toString() ?? '') ?? (i + 1);
-        final posTextRaw = (item['positionText']?.toString() ?? '$posNum').trim();
+        final item = rawResults[i];
+        final posNum =
+            int.tryParse(item['position']?.toString() ?? '') ?? (i + 1);
+        final posTextRaw =
+            (item['positionText']?.toString() ?? '$posNum').trim().toUpperCase();
+        final lapsCompleted = int.tryParse(item['laps']?.toString() ?? '') ?? 0;
+
         final driver = item['Driver'] as Map<String, dynamic>? ?? const {};
         final given = (driver['givenName'] as String?)?.trim() ?? '';
         final family = (driver['familyName'] as String?)?.trim() ?? '';
@@ -815,15 +859,97 @@ class JolpicaF1Service {
         final timeObj = item['Time'] as Map<String, dynamic>?;
         final rawTime = (timeObj?['time'] as String?)?.trim() ?? '';
         final rawStatus = (item['status'] as String?)?.trim() ?? '';
-        final String gap;
+
+        String gap;
+        String statusReason = '';
+        bool isDnf = false;
+        bool isLapped = false;
+
         if (posNum == 1) {
           gap = 'LEADER';
+          winnerName = fullName.isNotEmpty ? fullName : code;
+        } else if (posTextRaw == 'D' ||
+            rawStatus.toLowerCase().contains('disqualified')) {
+          gap = 'DSQ';
+          statusReason = rawStatus.isNotEmpty ? rawStatus : 'Disqualified';
+          isDnf = true;
+        } else if (posTextRaw == 'W' ||
+            rawStatus.toLowerCase().contains('did not start')) {
+          gap = 'DNS';
+          statusReason = rawStatus.isNotEmpty ? rawStatus : 'Did Not Start';
+          isDnf = true;
+        } else if (rawStatus.toLowerCase().contains('lap')) {
+          gap = rawStatus;
+          isLapped = true;
+        } else if (leaderLaps > 0 &&
+            lapsCompleted > 0 &&
+            lapsCompleted < leaderLaps &&
+            (rawStatus == 'Finished' || rawStatus.isEmpty)) {
+          final diffLaps = leaderLaps - lapsCompleted;
+          gap = diffLaps == 1 ? '+1 Lap' : '+$diffLaps Laps';
+          isLapped = true;
+        } else if (rawStatus.isNotEmpty &&
+            rawStatus != 'Finished' &&
+            rawTime.isEmpty) {
+          gap = 'DNF';
+          statusReason = rawStatus;
+          isDnf = true;
         } else if (rawTime.isNotEmpty) {
-          gap = rawTime;
-        } else if (rawStatus.isNotEmpty && rawStatus != 'Finished') {
-          gap = rawStatus.contains('Lap') ? rawStatus : 'DNF';
+          final parsedSec = _parseGapSeconds(rawTime);
+          if (parsedSec != null && parsedSec >= lastValidGapSeconds) {
+            lastValidGapSeconds = parsedSec;
+            gap = _formatGapDisplay(rawTime);
+          } else if (leaderLaps > 0 && lapsCompleted < leaderLaps) {
+            final diffLaps = leaderLaps - lapsCompleted;
+            gap = diffLaps == 1 ? '+1 Lap' : '+$diffLaps Laps';
+            isLapped = true;
+          } else if (parsedSec != null) {
+            // Hindari angka mundur akibat gap relatif/format aneh API
+            lastValidGapSeconds += 0.35;
+            gap = '+${lastValidGapSeconds.toStringAsFixed(3)}s';
+          } else {
+            gap = rawTime;
+          }
+          if (posNum == 2) p2Gap = gap;
         } else {
           gap = 'DNF';
+          statusReason = rawStatus.isNotEmpty ? rawStatus : 'Retired';
+          isDnf = true;
+        }
+
+        // Kumpulkan kejadian balapan (Fastest Lap & DNF/DSQ)
+        final fl = item['FastestLap'] as Map<String, dynamic>?;
+        if ((fl?['rank']?.toString() ?? '').trim() == '1') {
+          final flLap = (fl?['lap']?.toString() ?? '').trim();
+          final flTime = ((fl?['Time'] as Map<String, dynamic>?)?['time']
+                  as String?) ??
+              '';
+          incidents.add(
+            RaceIncidentEvent(
+              badge: flLap.isNotEmpty
+                  ? 'LAP $flLap • FASTEST LAP'
+                  : 'FASTEST LAP',
+              title: '${fullName.isNotEmpty ? fullName : code} ($teamName)',
+              detail: flTime.isNotEmpty
+                  ? 'Mencetak lap tercepat balapan dengan waktu $flTime.'
+                  : 'Mencetak catatan lap tercepat pada balapan ini.',
+              severity: 'fastest_lap',
+            ),
+          );
+        }
+
+        if (isDnf) {
+          final lapInfo = lapsCompleted > 0 ? 'LAP $lapsCompleted • ' : '';
+          incidents.add(
+            RaceIncidentEvent(
+              badge: '$lapInfo$gap',
+              title: '${fullName.isNotEmpty ? fullName : code} ($teamName)',
+              detail: statusReason.isNotEmpty
+                  ? 'Gagal menyelesaikan balapan ($statusReason).'
+                  : 'Gagal menyelesaikan balapan.',
+              severity: 'dnf',
+            ),
+          );
         }
 
         final ptsVal = _parsePoints(item['points']);
@@ -836,7 +962,24 @@ class JolpicaF1Service {
             teamName: teamName,
             teamColorValue: teamColorHex(teamName),
             gap: gap,
+            statusReason: statusReason,
+            isDnf: isDnf,
+            isLapped: isLapped,
             points: '+${_formatPoints(ptsVal)}',
+          ),
+        );
+      }
+
+      if (winnerName != null) {
+        incidents.insert(
+          0,
+          RaceIncidentEvent(
+            badge: 'CHEQUERED FLAG',
+            title: '$winnerName Memenangkan $raceName',
+            detail: p2Gap != null
+                ? 'Finis P1 dengan selisih $p2Gap dari posisi kedua.'
+                : 'Menyelesaikan $leaderLaps lap sebagai pemimpin balapan.',
+            severity: 'highlight',
           ),
         );
       }
@@ -846,6 +989,7 @@ class JolpicaF1Service {
         raceName: raceName,
         circuitName: circuitName,
         rows: rows,
+        incidents: incidents,
       );
       _raceClassificationCache[cacheKey] = _CacheEntry(
         data: result,
@@ -858,6 +1002,29 @@ class JolpicaF1Service {
       }
       return null;
     }
+  }
+
+  static double? _parseGapSeconds(String raw) {
+    final cleaned = raw.replaceAll('+', '').replaceAll('s', '').trim();
+    if (cleaned.contains(':')) {
+      final parts = cleaned.split(':');
+      if (parts.length == 2) {
+        final mins = double.tryParse(parts[0]);
+        final secs = double.tryParse(parts[1]);
+        if (mins != null && secs != null) return mins * 60 + secs;
+      }
+      return null;
+    }
+    return double.tryParse(cleaned);
+  }
+
+  static String _formatGapDisplay(String raw) {
+    final trimmed = raw.trim();
+    if (trimmed.contains(':')) {
+      return trimmed.startsWith('+') ? trimmed : '+$trimmed';
+    }
+    final withPlus = trimmed.startsWith('+') ? trimmed : '+$trimmed';
+    return withPlus.endsWith('s') ? withPlus : '${withPlus}s';
   }
 
   static String _guessDriverId(String normalizedName) {

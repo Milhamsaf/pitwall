@@ -4,6 +4,7 @@ import '../l10n/app_strings.dart';
 import '../services/user_preferences_service.dart';
 import 'calendar/calendar_screen.dart';
 import 'home/home_screen.dart';
+import 'hub/series_hub_screen.dart';
 import 'profile/profile_screen.dart';
 import 'race/race_screen.dart';
 import 'standings/driver_detail_screen.dart';
@@ -49,6 +50,12 @@ class _MainShellState extends State<MainShell> {
         StandingsScreen(
           onOpenProfile: _openProfile,
           onOpenDetail: _openDriverDetail,
+        ),
+        SeriesHubScreen(
+          onOpenCalendar: () => setState(() => _currentIndex = 1),
+          onOpenRace: () => setState(() => _currentIndex = 2),
+          onOpenStandings: () => setState(() => _currentIndex = 3),
+          onOpenProfile: _openProfile,
         ),
       ];
 
@@ -122,6 +129,15 @@ class _MainShellState extends State<MainShell> {
                               label: strings.navStandings,
                               isActive: _currentIndex == 3,
                               onTap: () => setState(() => _currentIndex = 3),
+                            ),
+                          ),
+                          Expanded(
+                            child: _NavItem(
+                              icon: Icons.grid_view_outlined,
+                              activeIcon: Icons.grid_view_rounded,
+                              label: strings.navHub,
+                              isActive: _currentIndex == 4,
+                              onTap: () => setState(() => _currentIndex = 4),
                             ),
                           ),
                         ],

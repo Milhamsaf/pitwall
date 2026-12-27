@@ -40,6 +40,7 @@ dependencies:
   google_fonts: ^9.0.0
   http: ^1.7.0
   url_launcher: ^6.3.3
+  shared_preferences: ^2.3.2
 
 dev_dependencies:
   flutter_test:
@@ -75,7 +76,7 @@ flutter_launcher_icons:
   ios: false
   image_path: "assets/branding/pitwall_icon.png"
   adaptive_icon_background: "#050B18"
-  adaptive_icon_foreground: "assets/branding/pitwall_icon_foreground.png"
+  adaptive_icon_foreground: "assets/branding/pitwall_icon.png"
   web:
     generate: true
     image_path: "assets/branding/pitwall_icon.png"
@@ -84,13 +85,13 @@ flutter_launcher_icons:
 
 flutter_native_splash:
   color: "#050B18"
-  image: "assets/branding/pitwall_icon_foreground.png"
+  image: "assets/branding/pitwall_icon.png"
   android: true
   ios: false
   web: true
   android_12:
     color: "#050B18"
-    image: "assets/branding/pitwall_icon_foreground.png"
+    image: "assets/branding/pitwall_icon.png"
     icon_background_color: "#050B18"
 
   # To add assets to your application, add an assets section, like this:
