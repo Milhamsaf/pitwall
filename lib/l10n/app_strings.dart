@@ -289,6 +289,37 @@ class AppStrings {
   String get officialSocialMedia =>
       isId ? 'SOSIAL MEDIA RESMI' : 'OFFICIAL SOCIAL MEDIA';
 
+  // Help & FAQ + Privacy & Terms
+  String get helpSearchHint => isId
+      ? 'Cari pertanyaan atau kata kunci...'
+      : 'Search questions or keywords...';
+  String get helpCatAll => isId ? 'Semua' : 'All';
+  String get helpCatAccount => isId ? 'Akun' : 'Account';
+  String get helpCatFeatures => isId ? 'Fitur' : 'Features';
+  String get helpCatCommunity => isId ? 'Komunitas' : 'Community';
+  String get helpEmptySearch => isId
+      ? 'Tidak ada pertanyaan yang cocok.'
+      : 'No matching questions found.';
+  String get helpStillNeedHelp =>
+      isId ? 'Masih butuh bantuan?' : 'Still need help?';
+  String get helpContactSubtitle => isId
+      ? 'Kirim masukan, laporkan bug, atau tanyakan kendala Anda langsung ke tim PitWall.'
+      : 'Send feedback, report a bug, or ask our team anything about PitWall.';
+  String get helpEmailFeedback =>
+      isId ? 'Kirim Email Masukan' : 'Email Feedback';
+  String get helpCopyVersion =>
+      isId ? 'Salin Info Versi' : 'Copy Version Info';
+  String get helpCopiedSnackbar => isId
+      ? 'Info versi PitWall v1.2.5 disalin ke clipboard.'
+      : 'PitWall v1.2.5 version info copied to clipboard.';
+
+  String get privacyPolicyTab =>
+      isId ? 'Kebijakan Privasi' : 'Privacy Policy';
+  String get termsOfUseTab => isId ? 'Ketentuan Layanan' : 'Terms of Use';
+  String get legalLastUpdated => isId
+      ? 'Terakhir diperbarui: Desember 2026'
+      : 'Last updated: December 2026';
+
   // Edit Profile
   String get editProfileHeader => isId ? 'EDIT PROFIL' : 'EDIT PROFILE';
   String get saveChanges => isId ? 'Simpan Perubahan' : 'Save Changes';

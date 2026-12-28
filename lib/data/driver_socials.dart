@@ -226,17 +226,30 @@ class DriverSocialCatalog {
     ),
     'diogo moreira': DriverSocialLinks(
       instagram: 'diogomoreira_10',
+      x: 'diogomoreira_10',
     ),
     'toprak razgatlioglu': DriverSocialLinks(
       instagram: 'toprak_tr54',
       x: 'toprak_tr54',
     ),
+    'toprak razgatlıoglu': DriverSocialLinks(
+      instagram: 'toprak_tr54',
+      x: 'toprak_tr54',
+    ),
 
-    // ==================== LEGENDS ====================
+    // ==================== ALL 16 LEGENDS (F1 & MOTOGP) ====================
     'valentino rossi': DriverSocialLinks(
       instagram: 'valeyellow46',
       x: 'ValeYellow46',
       website: 'https://www.vr46.com',
+    ),
+    'giacomo agostini': DriverSocialLinks(
+      instagram: 'giacomoagostiniofficial',
+      x: 'Ago15Official',
+    ),
+    'mick doohan': DriverSocialLinks(
+      instagram: 'mickdoohan',
+      x: 'mickdoohan',
     ),
     'jorge lorenzo': DriverSocialLinks(
       instagram: 'jorgelorenzo99',
@@ -250,6 +263,14 @@ class DriverSocialCatalog {
       instagram: '26_danipedrosa',
       x: '26_DaniPedrosa',
     ),
+    'kevin schwantz': DriverSocialLinks(
+      instagram: 'kevinschwantz34',
+      x: 'KevinSchwantz34',
+    ),
+    'nicky hayden': DriverSocialLinks(
+      instagram: 'nicky_hayden',
+      x: 'NickyHayden',
+    ),
     'sebastian vettel': DriverSocialLinks(
       instagram: 'sebastianvettel',
       website: 'https://www.sebastianvettel.de',
@@ -262,6 +283,26 @@ class DriverSocialCatalog {
       instagram: 'oficialayrtonsenna',
       x: 'ayrtonsenna',
     ),
+    'niki lauda': DriverSocialLinks(
+      instagram: 'nikilaudaofficial',
+      website: 'https://www.formula1.com',
+    ),
+    'alain prost': DriverSocialLinks(
+      instagram: 'alainprost_official',
+      x: 'Prost_official',
+    ),
+    'juan manuel fangio': DriverSocialLinks(
+      instagram: 'museofangio',
+      website: 'https://www.museofangio.com',
+    ),
+    'jim clark': DriverSocialLinks(
+      instagram: 'jimclarktrust',
+      website: 'https://www.jimclarktrust.com',
+    ),
+    'jackie stewart': DriverSocialLinks(
+      instagram: 'sirjackiestewart',
+      x: 'Racedementia',
+    ),
   };
 
   static String _normalize(String raw) {
@@ -273,11 +314,14 @@ class DriverSocialCatalog {
         .replaceAll('é', 'e')
         .replaceAll('è', 'e')
         .replaceAll('í', 'i')
+        .replaceAll('ı', 'i')
         .replaceAll('ó', 'o')
         .replaceAll('ö', 'o')
         .replaceAll('ú', 'u')
         .replaceAll('ü', 'u')
         .replaceAll('ñ', 'n')
+        .replaceAll('ğ', 'g')
+        .replaceAll('ş', 's')
         .replaceAll(RegExp(r'\s+'), ' ')
         .trim();
   }

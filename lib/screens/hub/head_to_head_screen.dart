@@ -91,277 +91,111 @@ class _HeadToHeadScreenState extends State<HeadToHeadScreen> {
     'diogo moreira': 1,
   };
 
-  static const List<_H2hCompetitor> _fallbackF1 = [
-    _H2hCompetitor(
-      championshipPos: 1,
-      name: 'Max Verstappen',
-      code: 'VER',
-      number: '1',
-      countryCode: 'nl',
-      team: 'Oracle Red Bull Racing',
-      points: 437,
-      wins: 9,
-      podiums: 14,
-      worldTitles: 4,
-      color: Color(0xFF3671C6),
-      wikiTitle: 'Max_Verstappen',
-    ),
-    _H2hCompetitor(
-      championshipPos: 2,
-      name: 'Lando Norris',
-      code: 'NOR',
-      number: '4',
-      countryCode: 'gb',
-      team: 'McLaren Formula 1 Team',
-      points: 374,
-      wins: 4,
-      podiums: 13,
-      worldTitles: 1,
-      color: Color(0xFFFF8000),
-      wikiTitle: 'Lando_Norris',
-    ),
-    _H2hCompetitor(
-      championshipPos: 3,
-      name: 'Charles Leclerc',
-      code: 'LEC',
-      number: '16',
-      countryCode: 'mc',
-      team: 'Scuderia Ferrari HP',
-      points: 356,
-      wins: 3,
-      podiums: 13,
-      worldTitles: 0,
-      color: Color(0xFFE10600),
-      wikiTitle: 'Charles_Leclerc',
-    ),
-    _H2hCompetitor(
-      championshipPos: 4,
-      name: 'Oscar Piastri',
-      code: 'PIA',
-      number: '81',
-      countryCode: 'au',
-      team: 'McLaren Formula 1 Team',
-      points: 292,
-      wins: 2,
-      podiums: 8,
-      worldTitles: 0,
-      color: Color(0xFFFF8000),
-      wikiTitle: 'Oscar_Piastri',
-    ),
-    _H2hCompetitor(
-      championshipPos: 5,
-      name: 'George Russell',
-      code: 'RUS',
-      number: '63',
-      countryCode: 'gb',
-      team: 'Mercedes-AMG PETRONAS',
-      points: 245,
-      wins: 2,
-      podiums: 4,
-      worldTitles: 0,
-      color: Color(0xFF27F4D2),
-      wikiTitle: 'George_Russell_(racing_driver)',
-    ),
-    _H2hCompetitor(
-      championshipPos: 6,
-      name: 'Lewis Hamilton',
-      code: 'HAM',
-      number: '44',
-      countryCode: 'gb',
-      team: 'Scuderia Ferrari HP',
-      points: 223,
-      wins: 2,
-      podiums: 5,
-      worldTitles: 7,
-      color: Color(0xFFE10600),
-      wikiTitle: 'Lewis_Hamilton',
-    ),
-    _H2hCompetitor(
-      championshipPos: 7,
-      name: 'Andrea Kimi Antonelli',
-      code: 'ANT',
-      number: '12',
-      countryCode: 'it',
-      team: 'Mercedes-AMG PETRONAS',
-      points: 210,
-      wins: 2,
-      podiums: 6,
-      worldTitles: 0,
-      color: Color(0xFF27F4D2),
-      wikiTitle: 'Andrea_Kimi_Antonelli',
-    ),
-    _H2hCompetitor(
-      championshipPos: 8,
-      name: 'Carlos Sainz',
-      code: 'SAI',
-      number: '55',
-      countryCode: 'es',
-      team: 'Atlassian Williams Racing',
-      points: 185,
-      wins: 1,
-      podiums: 4,
-      worldTitles: 0,
-      color: Color(0xFF64C4FF),
-      wikiTitle: 'Carlos_Sainz_Jr.',
-    ),
-    _H2hCompetitor(
-      championshipPos: 9,
-      name: 'Fernando Alonso',
-      code: 'ALO',
-      number: '14',
-      countryCode: 'es',
-      team: 'Aston Martin Aramco',
-      points: 98,
-      wins: 0,
-      podiums: 1,
-      worldTitles: 2,
-      color: Color(0xFF229971),
-      wikiTitle: 'Fernando_Alonso',
-    ),
-  ];
+    // ==================== FULL 22 F1 DRIVERS (11 TEAMS, 2026) ====================
+    // Fallback offline-first lengkap seluruh 22 pembalap F1 2026 (diperbarui otomatis jika Jolpica aktif)
+    static final List<_H2hCompetitor> _fallbackF1 = _buildFull2026Grid(
+      isMotoGP: false,
+    );
 
-  static const List<_H2hCompetitor> _motoGp2026 = [
-    _H2hCompetitor(
-      championshipPos: 1,
-      name: 'Marc Márquez',
-      code: 'MM93',
-      number: '93',
-      countryCode: 'es',
-      team: 'Ducati Lenovo Team',
-      points: 459,
-      wins: 7,
-      podiums: 14,
-      worldTitles: 8,
-      color: Color(0xFFCC0000),
-      wikiTitle: 'Marc_Márquez',
-    ),
-    _H2hCompetitor(
-      championshipPos: 2,
-      name: 'Marco Bezzecchi',
-      code: 'BEZ',
-      number: '72',
-      countryCode: 'it',
-      team: 'Aprilia Racing',
-      points: 419,
-      wins: 4,
-      podiums: 12,
-      worldTitles: 0,
-      color: Color(0xFF8B5CF6),
-      wikiTitle: 'Marco_Bezzecchi',
-    ),
-    _H2hCompetitor(
-      championshipPos: 3,
-      name: 'Jorge Martín',
-      code: 'JM89',
-      number: '89',
-      countryCode: 'es',
-      team: 'Aprilia Racing',
-      points: 416,
-      wins: 4,
-      podiums: 11,
-      worldTitles: 2,
-      color: Color(0xFF8B5CF6),
-      wikiTitle: 'Jorge_Martín',
-    ),
-    _H2hCompetitor(
-      championshipPos: 4,
-      name: 'Pedro Acosta',
-      code: 'ACO',
-      number: '37',
-      countryCode: 'es',
-      team: 'Red Bull KTM Factory Racing',
-      points: 348,
-      wins: 2,
-      podiums: 9,
-      worldTitles: 2,
-      color: Color(0xFFFF6B00),
-      wikiTitle: 'Pedro_Acosta_(motorcyclist)',
-    ),
-    _H2hCompetitor(
-      championshipPos: 5,
-      name: 'Francesco Bagnaia',
-      code: 'BAG',
-      number: '63',
-      countryCode: 'it',
-      team: 'Ducati Lenovo Team',
-      points: 332,
-      wins: 2,
-      podiums: 8,
-      worldTitles: 3,
-      color: Color(0xFFCC0000),
-      wikiTitle: 'Francesco_Bagnaia',
-    ),
-    _H2hCompetitor(
-      championshipPos: 6,
-      name: 'Alex Márquez',
-      code: 'AM73',
-      number: '73',
-      countryCode: 'es',
-      team: 'BK8 Gresini Racing MotoGP',
-      points: 274,
-      wins: 1,
-      podiums: 6,
-      worldTitles: 2,
-      color: Color(0xFF60A5FA),
-      wikiTitle: 'Álex_Márquez',
-    ),
-    _H2hCompetitor(
-      championshipPos: 7,
-      name: 'Fabio Quartararo',
-      code: 'QUA',
-      number: '20',
-      countryCode: 'fr',
-      team: 'Monster Energy Yamaha',
-      points: 218,
-      wins: 1,
-      podiums: 4,
-      worldTitles: 1,
-      color: Color(0xFF2563EB),
-      wikiTitle: 'Fabio_Quartararo',
-    ),
-    _H2hCompetitor(
-      championshipPos: 8,
-      name: 'Fabio Di Giannantonio',
-      code: 'DIG',
-      number: '49',
-      countryCode: 'it',
-      team: 'Pertamina Enduro VR46',
-      points: 196,
-      wins: 0,
-      podiums: 3,
-      worldTitles: 0,
-      color: Color(0xFFA3E635),
-      wikiTitle: 'Fabio_Di_Giannantonio',
-    ),
-    _H2hCompetitor(
-      championshipPos: 9,
-      name: 'Enea Bastianini',
-      code: 'BAS',
-      number: '23',
-      countryCode: 'it',
-      team: 'Red Bull KTM Tech3',
-      points: 174,
-      wins: 0,
-      podiums: 2,
-      worldTitles: 1,
-      color: Color(0xFFFF6B00),
-      wikiTitle: 'Enea_Bastianini',
-    ),
-    _H2hCompetitor(
-      championshipPos: 10,
-      name: 'Maverick Viñales',
-      code: 'VIN',
-      number: '12',
-      countryCode: 'es',
-      team: 'Red Bull KTM Tech3',
-      points: 162,
-      wins: 0,
-      podiums: 2,
-      worldTitles: 1,
-      color: Color(0xFFFF6B00),
-      wikiTitle: 'Maverick_Viñales',
-    ),
-  ];
+    // ==================== FULL 22 MOTOGP RIDERS (11 TEAMS, 2026) ====================
+    static final List<_H2hCompetitor> _motoGp2026 = _buildFull2026Grid(
+      isMotoGP: true,
+    );
+
+    static const Map<String, ({int pos, int pts, int wins, int podiums, String cc})>
+        _f1SeedStats2026 = {
+      'max verstappen': (pos: 1, pts: 437, wins: 9, podiums: 14, cc: 'nl'),
+      'lando norris': (pos: 2, pts: 374, wins: 4, podiums: 13, cc: 'gb'),
+      'charles leclerc': (pos: 3, pts: 356, wins: 3, podiums: 13, cc: 'mc'),
+      'oscar piastri': (pos: 4, pts: 292, wins: 2, podiums: 8, cc: 'au'),
+      'george russell': (pos: 5, pts: 245, wins: 2, podiums: 4, cc: 'gb'),
+      'lewis hamilton': (pos: 6, pts: 223, wins: 2, podiums: 5, cc: 'gb'),
+      'kimi antonelli': (pos: 7, pts: 210, wins: 2, podiums: 6, cc: 'it'),
+      'andrea kimi antonelli': (pos: 7, pts: 210, wins: 2, podiums: 6, cc: 'it'),
+      'carlos sainz': (pos: 8, pts: 185, wins: 1, podiums: 4, cc: 'es'),
+      'fernando alonso': (pos: 9, pts: 98, wins: 0, podiums: 1, cc: 'es'),
+      'yuki tsunoda': (pos: 10, pts: 86, wins: 0, podiums: 1, cc: 'jp'),
+      'pierre gasly': (pos: 11, pts: 72, wins: 0, podiums: 1, cc: 'fr'),
+      'alex albon': (pos: 12, pts: 64, wins: 0, podiums: 0, cc: 'th'),
+      'nico hülkenberg': (pos: 13, pts: 54, wins: 0, podiums: 0, cc: 'de'),
+      'esteban ocon': (pos: 14, pts: 48, wins: 0, podiums: 0, cc: 'fr'),
+      'liam lawson': (pos: 15, pts: 42, wins: 0, podiums: 0, cc: 'nz'),
+      'lance stroll': (pos: 16, pts: 36, wins: 0, podiums: 0, cc: 'ca'),
+      'oliver bearman': (pos: 17, pts: 28, wins: 0, podiums: 0, cc: 'gb'),
+      'isack hadjar': (pos: 18, pts: 24, wins: 0, podiums: 0, cc: 'fr'),
+      'gabriel bortoleto': (pos: 19, pts: 18, wins: 0, podiums: 0, cc: 'br'),
+      'jack doohan': (pos: 20, pts: 14, wins: 0, podiums: 0, cc: 'au'),
+      'sergio pérez': (pos: 21, pts: 12, wins: 0, podiums: 0, cc: 'mx'),
+      'valtteri bottas': (pos: 22, pts: 8, wins: 0, podiums: 0, cc: 'fi'),
+    };
+
+    static const Map<String, ({int pos, int pts, int wins, int podiums, String cc})>
+        _motoSeedStats2026 = {
+      'marc márquez': (pos: 1, pts: 459, wins: 7, podiums: 14, cc: 'es'),
+      'marco bezzecchi': (pos: 2, pts: 419, wins: 4, podiums: 12, cc: 'it'),
+      'jorge martín': (pos: 3, pts: 416, wins: 4, podiums: 11, cc: 'es'),
+      'pedro acosta': (pos: 4, pts: 348, wins: 2, podiums: 9, cc: 'es'),
+      'francesco bagnaia': (pos: 5, pts: 332, wins: 2, podiums: 8, cc: 'it'),
+      'álex márquez': (pos: 6, pts: 274, wins: 1, podiums: 6, cc: 'es'),
+      'ai ogura': (pos: 7, pts: 242, wins: 1, podiums: 5, cc: 'jp'),
+      'fabio quartararo': (pos: 8, pts: 218, wins: 1, podiums: 4, cc: 'fr'),
+      'raúl fernández': (pos: 9, pts: 204, wins: 0, podiums: 3, cc: 'es'),
+      'fabio di giannantonio': (pos: 10, pts: 196, wins: 0, podiums: 3, cc: 'it'),
+      'brad binder': (pos: 11, pts: 184, wins: 0, podiums: 2, cc: 'za'),
+      'enea bastianini': (pos: 12, pts: 174, wins: 0, podiums: 2, cc: 'it'),
+      'maverick viñales': (pos: 13, pts: 162, wins: 0, podiums: 2, cc: 'es'),
+      'franco morbidelli': (pos: 14, pts: 148, wins: 0, podiums: 1, cc: 'it'),
+      'fermín aldeguer': (pos: 15, pts: 136, wins: 0, podiums: 1, cc: 'es'),
+      'diogo moreira': (pos: 16, pts: 124, wins: 0, podiums: 1, cc: 'br'),
+      'johann zarco': (pos: 17, pts: 112, wins: 0, podiums: 0, cc: 'fr'),
+      'luca marini': (pos: 18, pts: 96, wins: 0, podiums: 0, cc: 'it'),
+      'joan mir': (pos: 19, pts: 88, wins: 0, podiums: 0, cc: 'es'),
+      'jack miller': (pos: 20, pts: 76, wins: 0, podiums: 0, cc: 'au'),
+      'álex rins': (pos: 21, pts: 64, wins: 0, podiums: 0, cc: 'es'),
+      'toprak razgatlıoğlu': (pos: 22, pts: 58, wins: 0, podiums: 0, cc: 'tr'),
+    };
+
+    static List<_H2hCompetitor> _buildFull2026Grid({required bool isMotoGP}) {
+      final seriesKey = isMotoGP ? 'motogp' : 'f1';
+      final seedMap = isMotoGP ? _motoSeedStats2026 : _f1SeedStats2026;
+      final teams = TeamCatalog.allTeams.where((t) => t.series == seriesKey);
+      final list = <_H2hCompetitor>[];
+      int fallbackPos = 1;
+
+      for (final team in teams) {
+        for (final riderName in team.riders2026) {
+          final lower = riderName.toLowerCase();
+          final seed = seedMap[lower];
+          final profile = MotorsportProfiles.findDriver(riderName);
+          final titles = _careerWorldTitles[lower] ?? 0;
+
+          list.add(
+            _H2hCompetitor(
+              championshipPos: seed?.pos ?? fallbackPos,
+              name: riderName,
+              code: profile?.code ??
+                  riderName
+                      .replaceAll(RegExp(r'[^A-Za-z]'), '')
+                      .substring(0, 3)
+                      .toUpperCase(),
+              number: profile?.number ?? '${seed?.pos ?? fallbackPos}',
+              countryCode: seed?.cc ?? profile?.nationality ?? team.countryCode,
+              team: team.name,
+              points: seed?.pts ?? 0,
+              wins: seed?.wins ?? 0,
+              podiums: seed?.podiums ?? 0,
+              worldTitles: titles,
+              color: Color(team.colorValue),
+              wikiTitle: profile?.wikiTitle,
+            ),
+          );
+          fallbackPos++;
+        }
+      }
+
+      list.sort((a, b) => a.championshipPos.compareTo(b.championshipPos));
+      return list;
+    }
 
   @override
   void initState() {
@@ -492,6 +326,34 @@ class _HeadToHeadScreenState extends State<HeadToHeadScreen> {
   }
 
   void _openPicker({required bool isLeft, required AppStrings strings}) {
+    final seriesKey = _isMotoGP ? 'motogp' : 'f1';
+    final seriesTeams =
+        TeamCatalog.allTeams.where((t) => t.series == seriesKey).toList();
+
+    // Kelompokkan indeks _competitors berdasarkan Tim resmi 2026
+    final Map<String, List<int>> groupedByTeamId = {};
+    final List<int> ungroupedIndices = [];
+
+    for (int i = 0; i < _competitors.length; i++) {
+      final comp = _competitors[i];
+      final matchedTeam = TeamCatalog.findTeam(comp.team, isMotoGP: _isMotoGP) ??
+          seriesTeams.where((t) {
+            return t.riders2026.any(
+              (r) =>
+                  r.toLowerCase().contains(comp.lastName.toLowerCase()) ||
+                  comp.name.toLowerCase().contains(r.toLowerCase()),
+            );
+          }).firstOrNull;
+      if (matchedTeam != null) {
+        groupedByTeamId.putIfAbsent(matchedTeam.id, () => <int>[]).add(i);
+      } else {
+        ungroupedIndices.add(i);
+      }
+    }
+
+    final activeTeams =
+        seriesTeams.where((t) => groupedByTeamId[t.id]?.isNotEmpty == true).toList();
+
     showModalBottomSheet<void>(
       context: context,
       isScrollControlled: true,
@@ -501,7 +363,7 @@ class _HeadToHeadScreenState extends State<HeadToHeadScreen> {
         child: ConstrainedBox(
           constraints: BoxConstraints(
             maxWidth: AppTheme.maxContentWidth,
-            maxHeight: MediaQuery.of(context).size.height * 0.72,
+            maxHeight: MediaQuery.of(context).size.height * 0.78,
           ),
           child: Container(
             decoration: const BoxDecoration(
@@ -526,17 +388,30 @@ class _HeadToHeadScreenState extends State<HeadToHeadScreen> {
                   ),
                 ),
                 Padding(
-                  padding: const EdgeInsets.fromLTRB(16, 12, 16, 10),
+                  padding: const EdgeInsets.fromLTRB(16, 12, 12, 10),
                   child: Row(
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
-                      Text(
-                        strings.h2hChooseCompetitor,
-                        style: GoogleFonts.rajdhani(
-                          color: AppColors.textPrimary,
-                          fontSize: 20,
-                          fontWeight: FontWeight.w700,
-                        ),
+                      Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            strings.h2hChooseCompetitor,
+                            style: GoogleFonts.rajdhani(
+                              color: AppColors.textPrimary,
+                              fontSize: 20,
+                              fontWeight: FontWeight.w700,
+                              height: 1.0,
+                            ),
+                          ),
+                          const SizedBox(height: 2),
+                          Text(
+                            '${activeTeams.length} Teams • ${_competitors.length} ${_isMotoGP ? 'Riders' : 'Drivers'}',
+                            style: AppTextStyles.bodySm(
+                              color: AppColors.textSecondary,
+                            ).copyWith(fontSize: 11.5),
+                          ),
+                        ],
                       ),
                       IconButton(
                         onPressed: () => Navigator.of(ctx).pop(),
@@ -554,86 +429,149 @@ class _HeadToHeadScreenState extends State<HeadToHeadScreen> {
                 ),
                 Expanded(
                   child: ListView.separated(
-                    padding: const EdgeInsets.all(14),
-                    itemCount: _competitors.length,
-                    separatorBuilder: (_, _) => const SizedBox(height: 8),
-                    itemBuilder: (_, i) {
-                      final c = _competitors[i];
-                      final isSelected =
-                          isLeft ? i == _leftIndex : i == _rightIndex;
-                      return Material(
-                        color: isSelected
-                            ? c.color.withValues(alpha: 0.16)
-                            : AppColors.surfaceLow,
-                        borderRadius: BorderRadius.circular(14),
-                        clipBehavior: Clip.antiAlias,
-                        child: InkWell(
-                          onTap: () {
-                            setState(() {
-                              if (isLeft) {
-                                _leftIndex = i;
-                              } else {
-                                _rightIndex = i;
-                              }
-                            });
-                            Navigator.of(ctx).pop();
-                          },
-                          child: Container(
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 12,
-                              vertical: 10,
-                            ),
-                            decoration: BoxDecoration(
-                              borderRadius: BorderRadius.circular(14),
-                              border: Border.all(
-                                color: isSelected ? c.color : AppColors.border,
+                    padding: const EdgeInsets.fromLTRB(14, 12, 14, 20),
+                    itemCount:
+                        activeTeams.length + (ungroupedIndices.isNotEmpty ? 1 : 0),
+                    separatorBuilder: (_, _) => const SizedBox(height: 12),
+                    itemBuilder: (_, teamIdx) {
+                      if (teamIdx >= activeTeams.length) {
+                        return Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: ungroupedIndices.map((compIdx) {
+                            final c = _competitors[compIdx];
+                            final isSelected = isLeft
+                                ? compIdx == _leftIndex
+                                : compIdx == _rightIndex;
+                            return Padding(
+                              padding: const EdgeInsets.only(bottom: 8),
+                              child: _buildPickerDriverRow(
+                                ctx: ctx,
+                                c: c,
+                                compIdx: compIdx,
+                                isLeft: isLeft,
+                                isSelected: isSelected,
                               ),
-                            ),
-                            child: Row(
-                              children: [
-                                DriverPortrait(
-                                  name: c.name,
-                                  code: c.code,
-                                  number: c.number,
-                                  wikiTitle: c.wikiTitle,
-                                  isF1: !_isMotoGP,
-                                  accentColor: c.color,
-                                  size: 38,
+                            );
+                          }).toList(),
+                        );
+                      }
+
+                      final team = activeTeams[teamIdx];
+                      final teamColor = Color(team.colorValue);
+                      final memberIndices = groupedByTeamId[team.id] ?? const [];
+
+                      return Container(
+                        decoration: BoxDecoration(
+                          color: AppColors.surfaceLow,
+                          borderRadius: BorderRadius.circular(16),
+                          border: Border.all(
+                            color: teamColor.withValues(alpha: 0.35),
+                          ),
+                        ),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: [
+                            // Team Header Strip
+                            Container(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 12,
+                                vertical: 9,
+                              ),
+                              decoration: BoxDecoration(
+                                borderRadius: const BorderRadius.vertical(
+                                  top: Radius.circular(15),
                                 ),
-                                const SizedBox(width: 10),
-                                Expanded(
-                                  child: Column(
-                                    crossAxisAlignment:
-                                        CrossAxisAlignment.start,
-                                    children: [
-                                      Text(
-                                        c.name,
-                                        maxLines: 1,
-                                        overflow: TextOverflow.ellipsis,
-                                        style: AppTextStyles.titleSm(
-                                          color: AppColors.textPrimary,
-                                        ),
-                                      ),
-                                      Text(
-                                        c.team,
-                                        maxLines: 1,
-                                        overflow: TextOverflow.ellipsis,
-                                        style: AppTextStyles.bodySm(
-                                          color: AppColors.textSecondary,
-                                        ).copyWith(fontSize: 11.5),
-                                      ),
-                                    ],
+                                gradient: LinearGradient(
+                                  colors: [
+                                    teamColor.withValues(alpha: 0.22),
+                                    AppColors.surfaceLow,
+                                  ],
+                                ),
+                                border: Border(
+                                  bottom: BorderSide(
+                                    color: AppColors.border.withValues(
+                                      alpha: 0.65,
+                                    ),
                                   ),
                                 ),
-                                Text(
-                                  '${c.points} PTS',
-                                  style: AppTextStyles.telemetrySm(
-                                    color: AppColors.textPrimary,
-                                  ).copyWith(fontWeight: FontWeight.w700),
-                                ),
-                              ],
+                              ),
+                              child: Row(
+                                children: [
+                                  Container(
+                                    width: 3.5,
+                                    height: 24,
+                                    decoration: BoxDecoration(
+                                      color: teamColor,
+                                      borderRadius: BorderRadius.circular(999),
+                                    ),
+                                  ),
+                                  const SizedBox(width: 9),
+                                  TeamLogoBadge(
+                                    teamName: team.name,
+                                    isMotoGP: _isMotoGP,
+                                    fallbackColor: teamColor,
+                                    size: 28,
+                                    borderRadius: 7,
+                                  ),
+                                  const SizedBox(width: 9),
+                                  Expanded(
+                                    child: Column(
+                                      crossAxisAlignment:
+                                          CrossAxisAlignment.start,
+                                      children: [
+                                        Text(
+                                          team.name,
+                                          maxLines: 1,
+                                          overflow: TextOverflow.ellipsis,
+                                          style: AppTextStyles.titleSm(
+                                            color: AppColors.textPrimary,
+                                          ).copyWith(
+                                            fontWeight: FontWeight.w700,
+                                            fontSize: 13,
+                                          ),
+                                        ),
+                                        Text(
+                                          team.machine,
+                                          maxLines: 1,
+                                          overflow: TextOverflow.ellipsis,
+                                          style: AppTextStyles.telemetrySm(
+                                            color: AppColors.textSecondary,
+                                          ).copyWith(fontSize: 9.5),
+                                        ),
+                                      ],
+                                    ),
+                                  ),
+                                ],
+                              ),
                             ),
-                          ),
+
+                            // Team Drivers / Riders
+                            Padding(
+                              padding: const EdgeInsets.all(8),
+                              child: Column(
+                                children: List.generate(memberIndices.length, (k) {
+                                  final compIdx = memberIndices[k];
+                                  final c = _competitors[compIdx];
+                                  final isSelected = isLeft
+                                      ? compIdx == _leftIndex
+                                      : compIdx == _rightIndex;
+                                  return Padding(
+                                    padding: EdgeInsets.only(
+                                      bottom:
+                                          k == memberIndices.length - 1 ? 0 : 6,
+                                    ),
+                                    child: _buildPickerDriverRow(
+                                      ctx: ctx,
+                                      c: c,
+                                      compIdx: compIdx,
+                                      isLeft: isLeft,
+                                      isSelected: isSelected,
+                                    ),
+                                  );
+                                }),
+                              ),
+                            ),
+                          ],
                         ),
                       );
                     },
@@ -641,6 +579,90 @@ class _HeadToHeadScreenState extends State<HeadToHeadScreen> {
                 ),
               ],
             ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildPickerDriverRow({
+    required BuildContext ctx,
+    required _H2hCompetitor c,
+    required int compIdx,
+    required bool isLeft,
+    required bool isSelected,
+  }) {
+    return Material(
+      color: isSelected
+          ? c.color.withValues(alpha: 0.18)
+          : AppColors.surface,
+      borderRadius: BorderRadius.circular(12),
+      clipBehavior: Clip.antiAlias,
+      child: InkWell(
+        onTap: () {
+          setState(() {
+            if (isLeft) {
+              _leftIndex = compIdx;
+            } else {
+              _rightIndex = compIdx;
+            }
+          });
+          Navigator.of(ctx).pop();
+        },
+        child: Container(
+          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(12),
+            border: Border.all(
+              color: isSelected
+                  ? c.color
+                  : AppColors.border.withValues(alpha: 0.7),
+            ),
+          ),
+          child: Row(
+            children: [
+              DriverPortrait(
+                name: c.name,
+                code: c.code,
+                number: c.number,
+                wikiTitle: c.wikiTitle,
+                isF1: !_isMotoGP,
+                accentColor: c.color,
+                size: 36,
+              ),
+              const SizedBox(width: 10),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      c.name,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: AppTextStyles.titleSm(
+                        color: AppColors.textPrimary,
+                      ).copyWith(fontSize: 13),
+                    ),
+                    Text(
+                      '#${c.number} • P${c.championshipPos}',
+                      style: AppTextStyles.telemetrySm(
+                        color: AppColors.textSecondary,
+                      ).copyWith(fontSize: 10),
+                    ),
+                  ],
+                ),
+              ),
+              Text(
+                '${c.points} PTS',
+                style: AppTextStyles.telemetrySm(
+                  color: AppColors.textPrimary,
+                ).copyWith(fontWeight: FontWeight.w700, fontSize: 11),
+              ),
+              if (isSelected) ...[
+                const SizedBox(width: 6),
+                Icon(Icons.check_circle_rounded, size: 17, color: c.color),
+              ],
+            ],
           ),
         ),
       ),

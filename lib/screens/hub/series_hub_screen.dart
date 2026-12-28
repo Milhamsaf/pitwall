@@ -1,10 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import '../../core/theme/app_theme.dart';
-import '../../data/circuit_catalog.dart';
 import '../../l10n/app_strings.dart';
 import '../../services/user_preferences_service.dart';
-import '../../widgets/circuit_image_card.dart';
+import '../../widgets/user_avatar_badge.dart';
 import '../circuits/circuits_hub_screen.dart';
 import '../standings/driver_detail_screen.dart';
 import '../standings/standings_screen.dart';
@@ -35,9 +34,9 @@ class _SeriesHubScreenState extends State<SeriesHubScreen> {
   Widget build(BuildContext context) {
     final activeAccent =
         _isF1Selected ? AppColors.f1Red : AppColors.motoGpOrange;
-    final heroCircuit = CircuitCatalog.resolve(
-      _isF1Selected ? 'Monza' : 'Mugello',
-    );
+    final logoAsset = _isF1Selected
+        ? 'assets/branding/f1_logo.png'
+        : 'assets/branding/motogp_logo.png';
     final canPop = Navigator.of(context).canPop();
 
     return Scaffold(
@@ -46,115 +45,248 @@ class _SeriesHubScreenState extends State<SeriesHubScreen> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            // 1. FULL-BLEED EDITORIAL HERO BANNER
-            SizedBox(
-              height: 248,
-              child: Stack(
-                fit: StackFit.expand,
-                children: [
-                  // Background Circuit / Racing Atmosphere
-                  CircuitVisual(
-                    circuit: heroCircuit,
-                    accentColor: activeAccent,
-                    height: 248,
-                    borderRadius: 0,
-                  ),
-                  // Dark Gradient Fade seamlessly into Deep Midnight Navy
-                  DecoratedBox(
-                    decoration: BoxDecoration(
-                      gradient: LinearGradient(
-                        begin: Alignment.topCenter,
-                        end: Alignment.bottomCenter,
-                        stops: const [0.0, 0.45, 0.82, 1.0],
-                        colors: [
-                          AppColors.background.withValues(alpha: 0.65),
-                          AppColors.background.withValues(alpha: 0.45),
-                          AppColors.background.withValues(alpha: 0.92),
-                          AppColors.background,
-                        ],
+            // 1. FULL-BLEED EDITORIAL HERO BANNER (Full-Width White Base + F1 / MotoGP Logo)
+            ClipRect(
+              child: SizedBox(
+                width: double.infinity,
+                height: 244,
+                child: Stack(
+                  fit: StackFit.expand,
+                  children: [
+                    // LAYER 1: Full-Bleed White Base (menyatu penuh ujung kiri ke kanan tanpa sekat kotak)
+                    const ColoredBox(color: Colors.white),
+
+                    // LAYER 2: Proporsional Full-Width Official F1 / MotoGP Logo
+                    Positioned.fill(
+                      child: AnimatedSwitcher(
+                        duration: const Duration(milliseconds: 260),
+                        child: _isF1Selected
+                            ? Center(
+                                key: const ValueKey('hero_f1_logo'),
+                                child: ConstrainedBox(
+                                  constraints: const BoxConstraints(
+                                    maxWidth: 460,
+                                  ),
+                                  child: Padding(
+                                    padding: const EdgeInsets.fromLTRB(
+                                      20,
+                                      44,
+                                      20,
+                                      34,
+                                    ),
+                                    child: Image.asset(
+                                      logoAsset,
+                                      width: double.infinity,
+                                      fit: BoxFit.contain,
+                                      alignment: Alignment.center,
+                                      errorBuilder: (_, _, _) => Center(
+                                        child: Text(
+                                          'FORMULA 1',
+                                          style: GoogleFonts.rajdhani(
+                                            color: AppColors.f1Red,
+                                            fontSize: 48,
+                                            fontWeight: FontWeight.w800,
+                                            letterSpacing: 3.0,
+                                          ),
+                                        ),
+                                      ),
+                                    ),
+                                  ),
+                                ),
+                              )
+                            : Center(
+                                key: const ValueKey('hero_motogp_logo'),
+                                child: ConstrainedBox(
+                                  constraints: const BoxConstraints(
+                                    maxWidth: 520,
+                                  ),
+                                  child: Padding(
+                                    padding: const EdgeInsets.symmetric(
+                                      horizontal: 14,
+                                    ),
+                                    child: SizedBox(
+                                      width: double.infinity,
+                                      child: Image.asset(
+                                        logoAsset,
+                                        width: double.infinity,
+                                        fit: BoxFit.fitWidth,
+                                        alignment: Alignment.center,
+                                        errorBuilder: (_, _, _) => Center(
+                                          child: Text(
+                                            'MOTOGP',
+                                            style: GoogleFonts.rajdhani(
+                                              color: AppColors.motoGpOrange,
+                                              fontSize: 48,
+                                              fontWeight: FontWeight.w800,
+                                              letterSpacing: 3.0,
+                                            ),
+                                          ),
+                                        ),
+                                      ),
+                                    ),
+                                  ),
+                                ),
+                              ),
                       ),
                     ),
-                  ),
-                  // Floating Top Bar Buttons
-                  SafeArea(
-                    bottom: false,
-                    child: Align(
-                      alignment: Alignment.topCenter,
-                      child: ConstrainedBox(
-                        constraints: const BoxConstraints(
-                          maxWidth: AppTheme.maxContentWidth,
-                        ),
-                        child: Padding(
-                          padding: const EdgeInsets.fromLTRB(16, 10, 16, 0),
-                          child: Row(
-                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                            children: [
-                              // Left Floating Circle Button (Back or Profile)
-                              Material(
-                                color:
-                                    AppColors.background.withValues(alpha: 0.72),
-                                shape: CircleBorder(
-                                  side: BorderSide(
-                                    color: Colors.white.withValues(alpha: 0.16),
-                                  ),
-                                ),
-                                clipBehavior: Clip.antiAlias,
-                                child: InkWell(
-                                  onTap: canPop
-                                      ? () => Navigator.of(context).pop()
-                                      : widget.onOpenProfile,
-                                  child: SizedBox(
-                                    width: 38,
-                                    height: 38,
-                                    child: Icon(
-                                      canPop
-                                          ? Icons.arrow_back_rounded
-                                          : Icons.person_rounded,
-                                      color: AppColors.textPrimary,
-                                      size: 20,
-                                    ),
-                                  ),
-                                ),
-                              ),
-                              // Right Floating Quick Series Switcher
-                              Container(
-                                padding: const EdgeInsets.all(3),
-                                decoration: BoxDecoration(
-                                  color: AppColors.background
-                                      .withValues(alpha: 0.78),
-                                  borderRadius: BorderRadius.circular(999),
-                                  border: Border.all(
-                                    color: Colors.white.withValues(alpha: 0.16),
-                                  ),
-                                ),
-                                child: Row(
-                                  mainAxisSize: MainAxisSize.min,
-                                  children: [
-                                    _FloatingSeriesChip(
-                                      label: 'F1',
-                                      active: _isF1Selected,
-                                      color: AppColors.f1Red,
-                                      onTap: () =>
-                                          setState(() => _isF1Selected = true),
-                                    ),
-                                    const SizedBox(width: 4),
-                                    _FloatingSeriesChip(
-                                      label: 'MotoGP',
-                                      active: !_isF1Selected,
-                                      color: AppColors.motoGpOrange,
-                                      onTap: () =>
-                                          setState(() => _isF1Selected = false),
-                                    ),
-                                  ],
-                                ),
-                              ),
-                            ],
+
+                    // LAYER 3A: Subtle Top Gradient Behind Controls (Agar tombol atas tetap jelas)
+                    Positioned(
+                      left: 0,
+                      right: 0,
+                      top: 0,
+                      height: 82,
+                      child: IgnorePointer(
+                        child: DecoratedBox(
+                          decoration: BoxDecoration(
+                            gradient: LinearGradient(
+                              begin: Alignment.topCenter,
+                              end: Alignment.bottomCenter,
+                              colors: [
+                                AppColors.background.withValues(alpha: 0.42),
+                                Colors.transparent,
+                              ],
+                            ),
                           ),
                         ),
                       ),
                     ),
-                  ),
-                ],
+
+                    // LAYER 3B: Smooth Bottom Gradient Fade to Deep Midnight Navy
+                    Positioned(
+                      left: 0,
+                      right: 0,
+                      bottom: 0,
+                      height: 84,
+                      child: IgnorePointer(
+                        child: DecoratedBox(
+                          decoration: BoxDecoration(
+                            gradient: LinearGradient(
+                              begin: Alignment.topCenter,
+                              end: Alignment.bottomCenter,
+                              stops: const [0.0, 0.55, 1.0],
+                              colors: [
+                                AppColors.background.withValues(alpha: 0.0),
+                                AppColors.background.withValues(alpha: 0.72),
+                                AppColors.background,
+                              ],
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
+
+                    // LAYER 4: Floating Top Controls (Dark Pill Backdrop + Series Border Accent)
+                    SafeArea(
+                      bottom: false,
+                      child: Align(
+                        alignment: Alignment.topCenter,
+                        child: ConstrainedBox(
+                          constraints: const BoxConstraints(
+                            maxWidth: AppTheme.maxContentWidth,
+                          ),
+                          child: Padding(
+                            padding: const EdgeInsets.fromLTRB(16, 10, 16, 0),
+                            child: Row(
+                              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                              children: [
+                                if (canPop)
+                                  Material(
+                                    color: AppColors.background
+                                        .withValues(alpha: 0.86),
+                                    shape: CircleBorder(
+                                      side: BorderSide(
+                                        color:
+                                            activeAccent.withValues(alpha: 0.7),
+                                        width: 1.3,
+                                      ),
+                                    ),
+                                    clipBehavior: Clip.antiAlias,
+                                    child: InkWell(
+                                      onTap: () => Navigator.of(context).pop(),
+                                      child: const SizedBox(
+                                        width: 38,
+                                        height: 38,
+                                        child: Icon(
+                                          Icons.arrow_back_rounded,
+                                          color: AppColors.textPrimary,
+                                          size: 20,
+                                        ),
+                                      ),
+                                    ),
+                                  )
+                                else
+                                  Container(
+                                    padding: const EdgeInsets.all(2),
+                                    decoration: BoxDecoration(
+                                      shape: BoxShape.circle,
+                                      color: AppColors.background
+                                          .withValues(alpha: 0.85),
+                                      boxShadow: [
+                                        BoxShadow(
+                                          color: Colors.black
+                                              .withValues(alpha: 0.25),
+                                          blurRadius: 8,
+                                        ),
+                                      ],
+                                    ),
+                                    child: UserAvatarBadge(
+                                      size: 36,
+                                      borderColor: activeAccent,
+                                      onTap: widget.onOpenProfile,
+                                    ),
+                                  ),
+                                // Right Floating Quick Series Switcher
+                                Container(
+                                  padding: const EdgeInsets.all(3),
+                                  decoration: BoxDecoration(
+                                    color: AppColors.background
+                                        .withValues(alpha: 0.88),
+                                    borderRadius: BorderRadius.circular(999),
+                                    border: Border.all(
+                                      color:
+                                          activeAccent.withValues(alpha: 0.65),
+                                      width: 1.2,
+                                    ),
+                                    boxShadow: [
+                                      BoxShadow(
+                                        color: Colors.black
+                                            .withValues(alpha: 0.24),
+                                        blurRadius: 10,
+                                      ),
+                                    ],
+                                  ),
+                                  child: Row(
+                                    mainAxisSize: MainAxisSize.min,
+                                    children: [
+                                      _FloatingSeriesChip(
+                                        label: 'F1',
+                                        active: _isF1Selected,
+                                        color: AppColors.f1Red,
+                                        onTap: () => setState(
+                                          () => _isF1Selected = true,
+                                        ),
+                                      ),
+                                      const SizedBox(width: 4),
+                                      _FloatingSeriesChip(
+                                        label: 'MotoGP',
+                                        active: !_isF1Selected,
+                                        color: AppColors.motoGpOrange,
+                                        onTap: () => setState(
+                                          () => _isF1Selected = false,
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
               ),
             ),
 

@@ -18,6 +18,8 @@ import '../auth/login_screen.dart';
 import '../splash/animated_splash_screen.dart';
 import 'change_password_screen.dart';
 import 'edit_profile_screen.dart';
+import 'help_faq_screen.dart';
+import 'privacy_terms_screen.dart';
 
 class ProfileScreen extends StatefulWidget {
   const ProfileScreen({super.key});
@@ -336,105 +338,6 @@ class _ProfileScreenState extends State<ProfileScreen> {
     }
   }
 
-  void _showHelpFaqSheet(AppStrings strings) {
-    final palette = PitWallPalette.of(context);
-    final isId = strings.isId;
-    final faqs = isId
-        ? const [
-            (
-              q: 'Bagaimana cara kerja Live Timing OpenF1?',
-              a: 'Saat sesi F1 sedang berlangsung, PitWall otomatis mendeteksi status LIVE dan memperbarui posisi pembalap, interval, cuaca trek, serta pesan Race Control setiap 15 detik. Di luar jam sesi, layar menampilkan hasil sesi terakhir.'
-            ),
-            (
-              q: 'Bagaimana konversi waktu WIB / WITA / WIT?',
-              a: 'Jadwal balapan utama ditampilkan dalam WIB (UTC+7). Anda dapat memilih preferensi zona waktu (WIB, WITA UTC+8, atau WIT UTC+9) di menu Pengaturan agar pengingat sesuai waktu lokal Anda.'
-            ),
-            (
-              q: 'Dari mana sumber data F1 & MotoGP di PitWall?',
-              a: 'Jadwal & klasemen F1 bersumber dari Jolpica F1 API, telemetri dari OpenF1, berita dari RSS resmi Motorsport, cuplikan dari channel YouTube resmi F1 & MotoGP, serta gambar sirkuit/potret dari Wikimedia.'
-            ),
-          ]
-        : const [
-            (
-              q: 'How does OpenF1 Live Timing work?',
-              a: 'During an active F1 session, PitWall detects LIVE status and refreshes driver positions, intervals, track weather, and Race Control messages every 15 seconds. Outside session hours, it shows the latest completed session.'
-            ),
-            (
-              q: 'How do WIB / WITA / WIT timezones work?',
-              a: 'Race schedules are formatted for Indonesian timezones starting from WIB (UTC+7). You can switch your preferred timezone (WIB, WITA UTC+8, or WIT UTC+9) in Preferences.'
-            ),
-            (
-              q: 'Where do PitWall F1 & MotoGP data come from?',
-              a: 'F1 schedules & standings come from Jolpica F1 API, live telemetry from OpenF1, news via official Motorsport RSS feeds, highlights from official F1 & MotoGP YouTube channels, and track/portrait media via Wikimedia.'
-            ),
-          ];
-
-    showModalBottomSheet<void>(
-      context: context,
-      isScrollControlled: true,
-      backgroundColor: palette.surface,
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
-      ),
-      builder: (ctx) {
-        final p = PitWallPalette.of(ctx);
-        return SafeArea(
-          child: Padding(
-            padding: const EdgeInsets.fromLTRB(18, 14, 18, 22),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Center(
-                  child: Container(
-                    width: 40,
-                    height: 4,
-                    decoration: BoxDecoration(
-                      color: p.border,
-                      borderRadius: BorderRadius.circular(999),
-                    ),
-                  ),
-                ),
-                const SizedBox(height: 14),
-                Text(
-                  strings.helpAndFaq,
-                  style: AppTextStyles.headlineSm(color: p.textPrimary),
-                ),
-                const SizedBox(height: 12),
-                ...faqs.map(
-                  (item) => Container(
-                    margin: const EdgeInsets.only(bottom: 10),
-                    padding: const EdgeInsets.all(14),
-                    decoration: BoxDecoration(
-                      color: p.surfaceLow,
-                      borderRadius: BorderRadius.circular(16),
-                      border: Border.all(color: p.border),
-                    ),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          item.q,
-                          style: AppTextStyles.titleSm(color: p.textPrimary),
-                        ),
-                        const SizedBox(height: 6),
-                        Text(
-                          item.a,
-                          style: AppTextStyles.bodySm(color: p.textSecondary)
-                              .copyWith(height: 1.45),
-                        ),
-                      ],
-                    ),
-                  ),
-                ),
-              ],
-            ),
-          ),
-        );
-      },
-    );
-  }
-
   Future<void> _showFeedbackSheet({
     required String? uid,
     required String email,
@@ -622,87 +525,6 @@ class _ProfileScreenState extends State<ProfileScreen> {
     );
 
     messageController.dispose();
-  }
-
-  void _showPrivacyTermsSheet(AppStrings strings) {
-    final palette = PitWallPalette.of(context);
-    final isId = strings.isId;
-
-    showModalBottomSheet<void>(
-      context: context,
-      backgroundColor: palette.surface,
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
-      ),
-      builder: (ctx) {
-        final p = PitWallPalette.of(ctx);
-        return SafeArea(
-          child: Padding(
-            padding: const EdgeInsets.fromLTRB(18, 14, 18, 22),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Center(
-                  child: Container(
-                    width: 40,
-                    height: 4,
-                    decoration: BoxDecoration(
-                      color: p.border,
-                      borderRadius: BorderRadius.circular(999),
-                    ),
-                  ),
-                ),
-                const SizedBox(height: 14),
-                Text(
-                  strings.privacyAndTerms,
-                  style: AppTextStyles.headlineSm(color: p.textPrimary),
-                ),
-                const SizedBox(height: 12),
-                Container(
-                  padding: const EdgeInsets.all(14),
-                  decoration: BoxDecoration(
-                    color: p.surfaceLow,
-                    borderRadius: BorderRadius.circular(16),
-                    border: Border.all(color: p.border),
-                  ),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        isId ? 'Privasi Data Akun' : 'Account Data Privacy',
-                        style: AppTextStyles.titleSm(color: p.textPrimary),
-                      ),
-                      const SizedBox(height: 6),
-                      Text(
-                        isId
-                            ? 'Nama tampilan, email, pilihan My Garage, dan pengaturan aplikasi disimpan secara aman melalui Firebase Authentication & Cloud Firestore. Anda dapat menghapus akun kapan saja.'
-                            : 'Display name, email, My Garage favorites, and app preferences are stored securely using Firebase Authentication & Cloud Firestore. You may delete your account at any time.',
-                        style: AppTextStyles.bodySm(color: p.textSecondary)
-                            .copyWith(height: 1.45),
-                      ),
-                      Divider(height: 20, color: p.border),
-                      Text(
-                        isId ? 'Disclaimer Independen' : 'Independent Disclaimer',
-                        style: AppTextStyles.titleSm(color: p.textPrimary),
-                      ),
-                      const SizedBox(height: 6),
-                      Text(
-                        isId
-                            ? 'PitWall adalah aplikasi pendamping motorsport independen dan tidak berafiliasi secara resmi dengan Formula 1 (FOM/FIA), MotoGP (Dorna Sports), maupun tim terkait.'
-                            : 'PitWall is an independent motorsport companion app and is not officially affiliated with Formula 1 (FOM/FIA), MotoGP (Dorna Sports), or any participating teams.',
-                        style: AppTextStyles.bodySm(color: p.textSecondary)
-                            .copyWith(height: 1.45),
-                      ),
-                    ],
-                  ),
-                ),
-              ],
-            ),
-          ),
-        );
-      },
-    );
   }
 
   Future<void> _confirmAndDeleteAccount(AppStrings strings) async {
@@ -1469,7 +1291,13 @@ class _ProfileScreenState extends State<ProfileScreen> {
                                 _SettingsTile(
                                   icon: Icons.help_outline_rounded,
                                   title: strings.helpAndFaq,
-                                  onTap: () => _showHelpFaqSheet(strings),
+                                  onTap: () {
+                                    Navigator.of(context).push(
+                                      MaterialPageRoute(
+                                        builder: (_) => const HelpFaqScreen(),
+                                      ),
+                                    );
+                                  },
                                 ),
                                 Divider(height: 1, color: palette.border),
                                 _SettingsTile(
@@ -1483,9 +1311,33 @@ class _ProfileScreenState extends State<ProfileScreen> {
                                 ),
                                 Divider(height: 1, color: palette.border),
                                 _SettingsTile(
-                                  icon: Icons.verified_user_outlined,
-                                  title: strings.privacyAndTerms,
-                                  onTap: () => _showPrivacyTermsSheet(strings),
+                                  icon: Icons.privacy_tip_outlined,
+                                  title: strings.privacyPolicyTab,
+                                  onTap: () {
+                                    Navigator.of(context).push(
+                                      MaterialPageRoute(
+                                        builder: (_) =>
+                                            const PrivacyTermsScreen(
+                                          initialTab: 0,
+                                        ),
+                                      ),
+                                    );
+                                  },
+                                ),
+                                Divider(height: 1, color: palette.border),
+                                _SettingsTile(
+                                  icon: Icons.description_outlined,
+                                  title: strings.termsOfUseTab,
+                                  onTap: () {
+                                    Navigator.of(context).push(
+                                      MaterialPageRoute(
+                                        builder: (_) =>
+                                            const PrivacyTermsScreen(
+                                          initialTab: 1,
+                                        ),
+                                      ),
+                                    );
+                                  },
                                 ),
                                 Divider(height: 1, color: palette.border),
                                 _SettingsTile(
@@ -1593,7 +1445,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                                         ),
                                       ),
                                       child: Text(
-                                        'v1.2.0',
+                                        'v1.2.5',
                                         style: AppTextStyles.telemetrySm(
                                           color: AppColors.primary,
                                         ).copyWith(fontSize: 10),

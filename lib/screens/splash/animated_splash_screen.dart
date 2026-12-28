@@ -148,8 +148,10 @@ class _AnimatedSplashScreenState extends State<AnimatedSplashScreen>
 
   @override
   Widget build(BuildContext context) {
+    // Samakan persis dengan warna dasar pitwall_icon.png (#0B1121) agar transisi dari
+    // Android Native Splash mulus tanpa batas kotak warna berbeda.
     return Scaffold(
-      backgroundColor: AppColors.background,
+      backgroundColor: const Color(0xFF0B1121),
       body: AnimatedBuilder(
         animation: _controller,
         builder: (context, _) {
@@ -264,39 +266,29 @@ class _AnimatedSplashScreenState extends State<AnimatedSplashScreen>
                             opacity: _logoOpacity,
                             child: ScaleTransition(
                               scale: _logoScale,
-                              child: Container(
-                                width: 118,
-                                height: 118,
-                                decoration: BoxDecoration(
-                                  borderRadius: BorderRadius.circular(28),
-                                  border: Border.all(
-                                    color: AppColors.f1Red.withValues(
-                                      alpha: 0.55,
+                              child: SizedBox(
+                                width: 152,
+                                height: 152,
+                                child: Padding(
+                                  padding: const EdgeInsets.all(6),
+                                  child: ShaderMask(
+                                    blendMode: BlendMode.dstIn,
+                                    shaderCallback: (bounds) {
+                                      return const RadialGradient(
+                                        center: Alignment.center,
+                                        radius: 0.52,
+                                        stops: [0.0, 0.72, 1.0],
+                                        colors: [
+                                          Colors.white,
+                                          Colors.white,
+                                          Colors.transparent,
+                                        ],
+                                      ).createShader(bounds);
+                                    },
+                                    child: Image.asset(
+                                      'assets/branding/pitwall_icon.png',
+                                      fit: BoxFit.contain,
                                     ),
-                                    width: 1.5,
-                                  ),
-                                  boxShadow: [
-                                    BoxShadow(
-                                      color: AppColors.f1Red.withValues(
-                                        alpha: 0.28,
-                                      ),
-                                      blurRadius: 26,
-                                      spreadRadius: 1,
-                                    ),
-                                    BoxShadow(
-                                      color: AppColors.motoGpOrange.withValues(
-                                        alpha: 0.16,
-                                      ),
-                                      blurRadius: 34,
-                                      offset: const Offset(8, 8),
-                                    ),
-                                  ],
-                                ),
-                                child: ClipRRect(
-                                  borderRadius: BorderRadius.circular(26.5),
-                                  child: Image.asset(
-                                    'assets/branding/pitwall_icon.png',
-                                    fit: BoxFit.cover,
                                   ),
                                 ),
                               ),
