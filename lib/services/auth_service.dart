@@ -4,6 +4,7 @@ import 'package:flutter/foundation.dart';
 import '../models/user_profile.dart';
 import 'firebase_bootstrap.dart';
 import 'firestore_service.dart';
+import 'user_preferences_service.dart';
 
 class AuthException implements Exception {
   final String message;
@@ -97,10 +98,18 @@ class AuthService {
     }
 
     try {
-      return await _auth.signInWithEmailAndPassword(
+      final cred = await _auth.signInWithEmailAndPassword(
         email: resolvedEmail,
         password: password,
       );
+      final uid = cred.user?.uid;
+      if (uid != null && uid.isNotEmpty) {
+        await UserPreferencesService.instance.loadProfileFromFirestore(
+          uid,
+          force: true,
+        );
+      }
+      return cred;
     } on FirebaseAuthException catch (e) {
       debugPrint(
         '[AuthService.signIn] FirebaseAuthException: ${e.code} - ${e.message}',
@@ -266,6 +275,19 @@ class AuthService {
       debugPrint('[AuthService.changePassword] FirebaseException: ${e.code} - ${e.message}');
       throw AuthException(_mapFirebaseError(e), code: e.code);
     }
+  }
+
+  /// Auto-restore profil & preferensi user dari Firestore bila sesi Firebase Auth masih aktif.
+  Future<void> restoreSessionProfile({bool throwOnError = false}) async {
+    await UserPreferencesService.instance.loadLocal();
+    if (!FirebaseBootstrap.isInitialized) return;
+    final user = FirebaseAuth.instance.currentUser;
+    if (user == null || user.uid.isEmpty) return;
+    await UserPreferencesService.instance.loadProfileFromFirestore(
+      user.uid,
+      force: true,
+      throwOnError: throwOnError,
+    );
   }
 
   Future<void> signOut() async {

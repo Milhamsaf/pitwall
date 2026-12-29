@@ -13,6 +13,7 @@ import '../../services/firebase_bootstrap.dart';
 import '../../services/firestore_service.dart';
 import '../../services/user_preferences_service.dart';
 import '../../widgets/driver_portrait.dart';
+import '../../widgets/profile_cover_banner.dart';
 import '../../widgets/team_logo_badge.dart';
 import '../auth/login_screen.dart';
 import '../splash/animated_splash_screen.dart';
@@ -35,7 +36,54 @@ class _ProfileScreenState extends State<ProfileScreen> {
     UserPreferencesService.instance.loadLocal();
     final user = AuthService.instance.currentUser;
     if (user != null) {
-      UserPreferencesService.instance.syncFromFirestore(user.uid);
+      UserPreferencesService.instance.loadProfileFromFirestore(user.uid);
+    }
+  }
+
+  void _showSyncErrorSnackBar(Object error) {
+    if (!mounted) return;
+    final msg = error is ProfileSyncException
+        ? error.message
+        : 'Gagal menyinkronkan ke Firestore: $error';
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(msg),
+        backgroundColor: AppColors.error,
+        behavior: SnackBarBehavior.floating,
+        duration: const Duration(seconds: 4),
+      ),
+    );
+  }
+
+  Future<void> _updatePrefAndSync({
+    required String? uid,
+    String? favoriteF1Driver,
+    String? favoriteF1Team,
+    String? favoriteMotoRider,
+    String? favoriteMotoTeam,
+    String? defaultSeries,
+    String? timezone,
+    String? speedUnit,
+    String? language,
+    String? appearance,
+    bool? raceRemindersEnabled,
+  }) async {
+    try {
+      await UserPreferencesService.instance.update(
+        uid: uid,
+        favoriteF1Driver: favoriteF1Driver,
+        favoriteF1Team: favoriteF1Team,
+        favoriteMotoRider: favoriteMotoRider,
+        favoriteMotoTeam: favoriteMotoTeam,
+        defaultSeries: defaultSeries,
+        timezone: timezone,
+        speedUnit: speedUnit,
+        language: language,
+        appearance: appearance,
+        raceRemindersEnabled: raceRemindersEnabled,
+      );
+    } catch (e) {
+      _showSyncErrorSnackBar(e);
     }
   }
 
@@ -69,7 +117,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
     );
 
     if (selected != null) {
-      await UserPreferencesService.instance.update(
+      await _updatePrefAndSync(
         uid: uid,
         favoriteF1Driver: isF1 ? selected.name : null,
         favoriteMotoRider: !isF1 ? selected.name : null,
@@ -106,7 +154,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
     );
 
     if (selected != null) {
-      await UserPreferencesService.instance.update(
+      await _updatePrefAndSync(
         uid: uid,
         favoriteF1Team: isF1 ? selected.name : null,
         favoriteMotoTeam: !isF1 ? selected.name : null,
@@ -331,7 +379,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
     );
 
     if (picked != null) {
-      await UserPreferencesService.instance.update(
+      await _updatePrefAndSync(
         uid: uid,
         appearance: picked,
       );
@@ -456,7 +504,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                                     'email': email,
                                     'category': selectedCategory,
                                     'message': msg,
-                                    'appVersion': '1.1.0',
+                                    'appVersion': '1.2.5',
                                     'createdAt': FieldValue.serverTimestamp(),
                                   });
                                   savedRemote = true;
@@ -669,11 +717,16 @@ class _ProfileScreenState extends State<ProfileScreen> {
           return ValueListenableBuilder<PitWallPreferences>(
             valueListenable: UserPreferencesService.instance.notifier,
             builder: (context, prefs, _) {
+              final resolvedName = (profile?.name.isNotEmpty ?? false)
+                  ? profile!.name
+                  : (prefs.displayName.isNotEmpty
+                      ? prefs.displayName
+                      : name);
               return _buildScaffold(
                 context,
                 uid: user.uid,
                 isMember: true,
-                name: name,
+                name: resolvedName,
                 email: email,
                 prefs: prefs,
               );
@@ -844,19 +897,31 @@ class _ProfileScreenState extends State<ProfileScreen> {
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.stretch,
                         children: [
-                          // User Identity Card
+                          // User Identity Card with Motorsport Cover Banner
                           Container(
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 20,
-                              vertical: 20,
-                            ),
                             decoration: BoxDecoration(
                               color: palette.surface,
                               borderRadius: BorderRadius.circular(20),
                               border: Border.all(color: palette.border),
                             ),
-                            child: Column(
-                              children: [
+                            child: ClipRRect(
+                              borderRadius: BorderRadius.circular(19),
+                              child: Stack(
+                                children: [
+                                  Positioned.fill(
+                                    child: ProfileCoverBanner(
+                                      coverBase64: prefs.coverBase64,
+                                      coverPreset: prefs.coverPreset,
+                                      borderRadius: 19,
+                                    ),
+                                  ),
+                                  Padding(
+                                    padding: const EdgeInsets.symmetric(
+                                      horizontal: 20,
+                                      vertical: 20,
+                                    ),
+                                    child: Column(
+                                      children: [
                                 UserProfileAvatar(
                                   name: name,
                                   avatarBase64: prefs.avatarBase64,
@@ -977,7 +1042,11 @@ class _ProfileScreenState extends State<ProfileScreen> {
                                       ),
                                   ],
                                 ),
-                              ],
+                                      ],
+                                    ),
+                                  ),
+                                ],
+                              ),
                             ),
                           ),
 
@@ -1129,7 +1198,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                                     ],
                                     currentValue: prefs.defaultSeries,
                                     onSelected: (val) {
-                                      UserPreferencesService.instance.update(
+                                      _updatePrefAndSync(
                                         uid: uid,
                                         defaultSeries: val,
                                       );
@@ -1162,7 +1231,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                                     ],
                                     currentValue: prefs.timezone,
                                     onSelected: (val) {
-                                      UserPreferencesService.instance.update(
+                                      _updatePrefAndSync(
                                         uid: uid,
                                         timezone: val,
                                       );
@@ -1190,7 +1259,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                                     ],
                                     currentValue: prefs.speedUnit,
                                     onSelected: (val) {
-                                      UserPreferencesService.instance.update(
+                                      _updatePrefAndSync(
                                         uid: uid,
                                         speedUnit: val,
                                       );
@@ -1218,7 +1287,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                                     ],
                                     currentValue: prefs.language,
                                     onSelected: (val) {
-                                      UserPreferencesService.instance.update(
+                                      _updatePrefAndSync(
                                         uid: uid,
                                         language: val,
                                       );
@@ -1263,7 +1332,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                                     inactiveThumbColor: palette.textSecondary,
                                     inactiveTrackColor: palette.surfaceHighest,
                                     onChanged: (val) {
-                                      UserPreferencesService.instance.update(
+                                      _updatePrefAndSync(
                                         uid: uid,
                                         raceRemindersEnabled: val,
                                       );

@@ -45,7 +45,7 @@ class _SeriesHubScreenState extends State<SeriesHubScreen> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            // 1. FULL-BLEED EDITORIAL HERO BANNER (Full-Width White Base + F1 / MotoGP Logo)
+            // 1. FULL-BLEED EDITORIAL HERO BANNER (Dark Spotlight Backdrop + Official F1 / MotoGP Logo)
             ClipRect(
               child: SizedBox(
                 width: double.infinity,
@@ -53,8 +53,37 @@ class _SeriesHubScreenState extends State<SeriesHubScreen> {
                 child: Stack(
                   fit: StackFit.expand,
                   children: [
-                    // LAYER 1: Full-Bleed White Base (menyatu penuh ujung kiri ke kanan tanpa sekat kotak)
-                    const ColoredBox(color: Colors.white),
+                    // LAYER 1: Dark Deep Midnight Navy Gradient + Series Spotlight Glow (menyatu tema gelap)
+                    AnimatedContainer(
+                      duration: const Duration(milliseconds: 280),
+                      decoration: BoxDecoration(
+                        gradient: LinearGradient(
+                          begin: Alignment.topCenter,
+                          end: Alignment.bottomCenter,
+                          stops: const [0.0, 0.52, 1.0],
+                          colors: [
+                            activeAccent.withValues(alpha: 0.28),
+                            const Color(0xFF0A142B),
+                            AppColors.background,
+                          ],
+                        ),
+                      ),
+                    ),
+                    IgnorePointer(
+                      child: DecoratedBox(
+                        decoration: BoxDecoration(
+                          gradient: RadialGradient(
+                            center: const Alignment(0.0, 0.02),
+                            radius: 0.78,
+                            colors: [
+                              activeAccent.withValues(alpha: 0.30),
+                              activeAccent.withValues(alpha: 0.08),
+                              Colors.transparent,
+                            ],
+                          ),
+                        ),
+                      ),
+                    ),
 
                     // LAYER 2: Proporsional Full-Width Official F1 / MotoGP Logo
                     Positioned.fill(
@@ -69,9 +98,9 @@ class _SeriesHubScreenState extends State<SeriesHubScreen> {
                                   ),
                                   child: Padding(
                                     padding: const EdgeInsets.fromLTRB(
-                                      20,
-                                      44,
-                                      20,
+                                      24,
+                                      46,
+                                      24,
                                       34,
                                     ),
                                     child: Image.asset(
@@ -98,28 +127,28 @@ class _SeriesHubScreenState extends State<SeriesHubScreen> {
                                 key: const ValueKey('hero_motogp_logo'),
                                 child: ConstrainedBox(
                                   constraints: const BoxConstraints(
-                                    maxWidth: 520,
+                                    maxWidth: 460,
                                   ),
                                   child: Padding(
-                                    padding: const EdgeInsets.symmetric(
-                                      horizontal: 14,
+                                    padding: const EdgeInsets.fromLTRB(
+                                      24,
+                                      44,
+                                      24,
+                                      32,
                                     ),
-                                    child: SizedBox(
+                                    child: Image.asset(
+                                      logoAsset,
                                       width: double.infinity,
-                                      child: Image.asset(
-                                        logoAsset,
-                                        width: double.infinity,
-                                        fit: BoxFit.fitWidth,
-                                        alignment: Alignment.center,
-                                        errorBuilder: (_, _, _) => Center(
-                                          child: Text(
-                                            'MOTOGP',
-                                            style: GoogleFonts.rajdhani(
-                                              color: AppColors.motoGpOrange,
-                                              fontSize: 48,
-                                              fontWeight: FontWeight.w800,
-                                              letterSpacing: 3.0,
-                                            ),
+                                      fit: BoxFit.contain,
+                                      alignment: Alignment.center,
+                                      errorBuilder: (_, _, _) => Center(
+                                        child: Text(
+                                          'MOTOGP',
+                                          style: GoogleFonts.rajdhani(
+                                            color: AppColors.motoGpOrange,
+                                            fontSize: 48,
+                                            fontWeight: FontWeight.w800,
+                                            letterSpacing: 3.0,
                                           ),
                                         ),
                                       ),
@@ -130,12 +159,12 @@ class _SeriesHubScreenState extends State<SeriesHubScreen> {
                       ),
                     ),
 
-                    // LAYER 3A: Subtle Top Gradient Behind Controls (Agar tombol atas tetap jelas)
+                    // LAYER 3A: Subtle Top Gradient Behind Controls
                     Positioned(
                       left: 0,
                       right: 0,
                       top: 0,
-                      height: 82,
+                      height: 80,
                       child: IgnorePointer(
                         child: DecoratedBox(
                           decoration: BoxDecoration(
@@ -143,7 +172,7 @@ class _SeriesHubScreenState extends State<SeriesHubScreen> {
                               begin: Alignment.topCenter,
                               end: Alignment.bottomCenter,
                               colors: [
-                                AppColors.background.withValues(alpha: 0.42),
+                                AppColors.background.withValues(alpha: 0.55),
                                 Colors.transparent,
                               ],
                             ),
@@ -167,7 +196,7 @@ class _SeriesHubScreenState extends State<SeriesHubScreen> {
                               stops: const [0.0, 0.55, 1.0],
                               colors: [
                                 AppColors.background.withValues(alpha: 0.0),
-                                AppColors.background.withValues(alpha: 0.72),
+                                AppColors.background.withValues(alpha: 0.78),
                                 AppColors.background,
                               ],
                             ),

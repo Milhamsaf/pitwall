@@ -9,6 +9,7 @@ import '../../services/auth_service.dart';
 import '../../services/firebase_bootstrap.dart';
 import '../../services/firestore_service.dart';
 import '../../services/user_preferences_service.dart';
+import '../../widgets/profile_cover_banner.dart';
 import 'change_password_screen.dart';
 
 class MotorsportAvatarPreset {
@@ -184,6 +185,8 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
   String _favoriteSeries = 'Formula 1';
   String _avatarBase64 = '';
   String _avatarPreset = '';
+  String _coverBase64 = '';
+  String _coverPreset = 'dual_grid';
   String _originalUsername = '';
   bool _isSaving = false;
 
@@ -204,7 +207,12 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
     _favoriteSeries = prefs.defaultSeries;
     _avatarBase64 = prefs.avatarBase64;
     _avatarPreset = prefs.avatarPreset;
-    _nameController.text = user?.displayName ?? 'PitWall Fan';
+    _coverBase64 = prefs.coverBase64;
+    _coverPreset =
+        prefs.coverPreset.isNotEmpty ? prefs.coverPreset : 'dual_grid';
+    _nameController.text = prefs.displayName.isNotEmpty
+        ? prefs.displayName
+        : (user?.displayName ?? 'PitWall Fan');
 
     if (FirebaseBootstrap.isInitialized && user != null) {
       try {
@@ -233,12 +241,25 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
     try {
       final picked = await _picker.pickImage(
         source: ImageSource.gallery,
-        maxWidth: 320,
-        maxHeight: 320,
-        imageQuality: 72,
+        maxWidth: 300,
+        maxHeight: 300,
+        imageQuality: 65,
       );
       if (picked == null) return;
       final bytes = await picked.readAsBytes();
+      if (bytes.length > 160 * 1024) {
+        if (!mounted) return;
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text(
+              'Ukuran foto profil terlalu besar (maks 160KB). Pilih foto lain.',
+            ),
+            backgroundColor: AppColors.error,
+            behavior: SnackBarBehavior.floating,
+          ),
+        );
+        return;
+      }
       final b64 = base64Encode(bytes);
       if (!mounted) return;
       setState(() {
@@ -254,6 +275,184 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
         ),
       );
     }
+  }
+
+  Future<void> _pickCoverFromGallery() async {
+    try {
+      final picked = await _picker.pickImage(
+        source: ImageSource.gallery,
+        maxWidth: 720,
+        maxHeight: 420,
+        imageQuality: 60,
+      );
+      if (picked == null) return;
+      final bytes = await picked.readAsBytes();
+      if (bytes.length > 300 * 1024) {
+        if (!mounted) return;
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text(
+              'Ukuran foto latar terlalu besar (maks 300KB). Pilih foto lain.',
+            ),
+            backgroundColor: AppColors.error,
+            behavior: SnackBarBehavior.floating,
+          ),
+        );
+        return;
+      }
+      final b64 = base64Encode(bytes);
+      if (!mounted) return;
+      setState(() {
+        _coverBase64 = b64;
+      });
+    } catch (_) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Gagal mengambil foto latar dari galeri.'),
+          behavior: SnackBarBehavior.floating,
+        ),
+      );
+    }
+  }
+
+  void _showCoverOptionsSheet() {
+    final palette = PitWallPalette.of(context);
+    showModalBottomSheet<void>(
+      context: context,
+      backgroundColor: palette.surface,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+      ),
+      builder: (ctx) {
+        final p = PitWallPalette.of(ctx);
+        return SafeArea(
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(18, 14, 18, 22),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Center(
+                  child: Container(
+                    width: 40,
+                    height: 4,
+                    decoration: BoxDecoration(
+                      color: p.border,
+                      borderRadius: BorderRadius.circular(999),
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 14),
+                Text(
+                  'Ganti Latar Belakang Profil',
+                  style: AppTextStyles.headlineSm(color: p.textPrimary),
+                ),
+                const SizedBox(height: 12),
+                Material(
+                  color: p.surfaceLow,
+                  clipBehavior: Clip.antiAlias,
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(14),
+                    side: BorderSide(color: p.border),
+                  ),
+                  child: ListTile(
+                    onTap: () {
+                      Navigator.of(ctx).pop();
+                      _pickCoverFromGallery();
+                    },
+                    leading: const Icon(
+                      Icons.wallpaper_rounded,
+                      color: AppColors.f1Red,
+                    ),
+                    title: Text(
+                      'Upload Foto Latar dari Galeri',
+                      style: AppTextStyles.titleSm(color: p.textPrimary),
+                    ),
+                    subtitle: Text(
+                      'Tersimpan otomatis ke profil & Firestore Anda',
+                      style: AppTextStyles.bodySm(color: p.textSecondary),
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 14),
+                Text(
+                  'ATAU PILIH PRESET LATAR MOTORSPORT',
+                  style: AppTextStyles.labelSm(
+                    color: p.textSecondary,
+                    fontWeight: FontWeight.w700,
+                  ).copyWith(fontSize: 10),
+                ),
+                const SizedBox(height: 10),
+                Wrap(
+                  spacing: 10,
+                  runSpacing: 10,
+                  children: kMotorsportCoverPresets.map((preset) {
+                    final selected =
+                        _coverBase64.isEmpty && _coverPreset == preset.id;
+                    return GestureDetector(
+                      onTap: () {
+                        setState(() {
+                          _coverBase64 = '';
+                          _coverPreset = preset.id;
+                        });
+                        Navigator.of(ctx).pop();
+                      },
+                      child: Container(
+                        width: 112,
+                        height: 62,
+                        decoration: BoxDecoration(
+                          borderRadius: BorderRadius.circular(12),
+                          border: Border.all(
+                            color: selected ? preset.primaryColor : p.border,
+                            width: selected ? 2 : 1,
+                          ),
+                        ),
+                        child: Stack(
+                          fit: StackFit.expand,
+                          children: [
+                            ProfileCoverBanner(
+                              coverBase64: '',
+                              coverPreset: preset.id,
+                              borderRadius: 11,
+                            ),
+                            Align(
+                              alignment: Alignment.bottomLeft,
+                              child: Padding(
+                                padding: const EdgeInsets.all(6),
+                                child: Text(
+                                  preset.label,
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: AppTextStyles.labelSm(
+                                    color: Colors.white,
+                                    fontWeight: FontWeight.w700,
+                                  ).copyWith(fontSize: 9.5),
+                                ),
+                              ),
+                            ),
+                            if (selected)
+                              const Positioned(
+                                top: 5,
+                                right: 5,
+                                child: Icon(
+                                  Icons.check_circle_rounded,
+                                  color: Colors.white,
+                                  size: 16,
+                                ),
+                              ),
+                          ],
+                        ),
+                      ),
+                    );
+                  }).toList(),
+                ),
+              ],
+            ),
+          ),
+        );
+      },
+    );
   }
 
   void _showAvatarOptionsSheet() {
@@ -464,26 +663,59 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
 
       await UserPreferencesService.instance.update(
         uid: uid,
+        displayName: trimmedName,
         username: trimmedUsername,
         bio: trimmedBio,
         defaultSeries: _favoriteSeries,
         avatarBase64: _avatarBase64,
         avatarPreset: _avatarPreset,
+        coverBase64: _coverBase64,
+        coverPreset: _coverPreset,
+        syncToCloud: false,
       );
+
+      if (uid != null && uid.isNotEmpty) {
+        await UserPreferencesService.instance.syncProfileToFirestore(uid);
+      }
 
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
-          content: Text('Profil berhasil disimpan.'),
+          content: Text('Profil berhasil disimpan & disinkronkan.'),
           behavior: SnackBarBehavior.floating,
         ),
       );
       Navigator.of(context).pop();
+    } on ProfileSyncException catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(e.message),
+            backgroundColor: AppColors.error,
+            behavior: SnackBarBehavior.floating,
+            duration: const Duration(seconds: 4),
+          ),
+        );
+      }
+    } on FirebaseException catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(
+              'Gagal sinkronisasi Firestore: ${e.message ?? e.code} [${e.code}]',
+            ),
+            backgroundColor: AppColors.error,
+            behavior: SnackBarBehavior.floating,
+            duration: const Duration(seconds: 4),
+          ),
+        );
+      }
     } catch (e) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
             content: Text('Gagal memperbarui profil: $e'),
+            backgroundColor: AppColors.error,
             behavior: SnackBarBehavior.floating,
           ),
         );
@@ -580,67 +812,133 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
-                        // 1. Avatar Card
+                        // 1. Avatar & Cover Banner Card
                         Container(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 20,
-                            vertical: 22,
-                          ),
                           decoration: BoxDecoration(
                             color: palette.surface,
                             borderRadius: BorderRadius.circular(20),
                             border: Border.all(color: palette.border),
                           ),
-                          child: Column(
-                            children: [
-                              GestureDetector(
-                                onTap: _showAvatarOptionsSheet,
-                                child: Stack(
-                                  children: [
-                                    UserProfileAvatar(
-                                      name: _nameController.text.isNotEmpty
-                                          ? _nameController.text
-                                          : 'PitWall',
-                                      avatarBase64: _avatarBase64,
-                                      avatarPreset: _avatarPreset,
-                                      size: 96,
-                                    ),
-                                    Positioned(
-                                      right: 0,
-                                      bottom: 0,
+                          child: ClipRRect(
+                            borderRadius: BorderRadius.circular(19),
+                            child: Stack(
+                              children: [
+                                Positioned.fill(
+                                  child: ProfileCoverBanner(
+                                    coverBase64: _coverBase64,
+                                    coverPreset: _coverPreset,
+                                    borderRadius: 19,
+                                  ),
+                                ),
+                                Positioned(
+                                  top: 12,
+                                  right: 12,
+                                  child: Material(
+                                    color: AppColors.background
+                                        .withValues(alpha: 0.78),
+                                    borderRadius: BorderRadius.circular(999),
+                                    clipBehavior: Clip.antiAlias,
+                                    child: InkWell(
+                                      onTap: _showCoverOptionsSheet,
                                       child: Container(
-                                        width: 32,
-                                        height: 32,
+                                        padding: const EdgeInsets.symmetric(
+                                          horizontal: 10,
+                                          vertical: 5.5,
+                                        ),
                                         decoration: BoxDecoration(
-                                          shape: BoxShape.circle,
-                                          color: AppColors.f1Red,
+                                          borderRadius:
+                                              BorderRadius.circular(999),
                                           border: Border.all(
-                                            color: palette.surface,
-                                            width: 2.5,
+                                            color: Colors.white
+                                                .withValues(alpha: 0.22),
                                           ),
                                         ),
-                                        child: const Icon(
-                                          Icons.camera_alt_rounded,
-                                          color: Colors.white,
-                                          size: 15,
+                                        child: Row(
+                                          mainAxisSize: MainAxisSize.min,
+                                          children: [
+                                            const Icon(
+                                              Icons.wallpaper_rounded,
+                                              size: 13,
+                                              color: Colors.white,
+                                            ),
+                                            const SizedBox(width: 5),
+                                            Text(
+                                              'Ganti Latar',
+                                              style: AppTextStyles.labelSm(
+                                                color: Colors.white,
+                                                fontWeight: FontWeight.w600,
+                                              ).copyWith(fontSize: 10),
+                                            ),
+                                          ],
                                         ),
                                       ),
                                     ),
-                                  ],
-                                ),
-                              ),
-                              const SizedBox(height: 10),
-                              TextButton(
-                                onPressed: _showAvatarOptionsSheet,
-                                child: Text(
-                                  'Ganti Foto / Pilih Avatar Motorsport',
-                                  style: AppTextStyles.labelMd(
-                                    color: AppColors.onPrimaryContainer,
-                                    fontWeight: FontWeight.w600,
                                   ),
                                 ),
-                              ),
-                            ],
+                                Padding(
+                                  padding: const EdgeInsets.fromLTRB(
+                                    20,
+                                    28,
+                                    20,
+                                    18,
+                                  ),
+                                  child: Center(
+                                    child: Column(
+                                      children: [
+                                        GestureDetector(
+                                          onTap: _showAvatarOptionsSheet,
+                                          child: Stack(
+                                            children: [
+                                              UserProfileAvatar(
+                                                name: _nameController
+                                                        .text.isNotEmpty
+                                                    ? _nameController.text
+                                                    : 'PitWall',
+                                                avatarBase64: _avatarBase64,
+                                                avatarPreset: _avatarPreset,
+                                                size: 96,
+                                              ),
+                                              Positioned(
+                                                right: 0,
+                                                bottom: 0,
+                                                child: Container(
+                                                  width: 32,
+                                                  height: 32,
+                                                  decoration: BoxDecoration(
+                                                    shape: BoxShape.circle,
+                                                    color: AppColors.f1Red,
+                                                    border: Border.all(
+                                                      color: palette.surface,
+                                                      width: 2.5,
+                                                    ),
+                                                  ),
+                                                  child: const Icon(
+                                                    Icons.camera_alt_rounded,
+                                                    color: Colors.white,
+                                                    size: 15,
+                                                  ),
+                                                ),
+                                              ),
+                                            ],
+                                          ),
+                                        ),
+                                        const SizedBox(height: 10),
+                                        TextButton(
+                                          onPressed: _showAvatarOptionsSheet,
+                                          child: Text(
+                                            'Ganti Foto / Pilih Avatar Motorsport',
+                                            style: AppTextStyles.labelMd(
+                                              color: Colors.white,
+                                              fontWeight: FontWeight.w600,
+                                            ),
+                                          ),
+                                        ),
+                                      ],
+                                    ),
+                                  ),
+                                ),
+                              ],
+                            ),
                           ),
                         ),
 

@@ -206,20 +206,33 @@ class _LoginScreenState extends State<LoginScreen> {
         );
         final uid = cred.user?.uid;
         if (uid != null) {
-          await UserPreferencesService.instance.update(
-            uid: uid,
-            username: username,
-            defaultSeries: UserPreferencesService.instance.current.defaultSeries,
-          );
+          try {
+            await UserPreferencesService.instance.update(
+              uid: uid,
+              displayName: name,
+              username: username,
+              defaultSeries:
+                  UserPreferencesService.instance.current.defaultSeries,
+            );
+          } on ProfileSyncException catch (e) {
+            if (mounted) _showMessage(e.message);
+          }
         }
       } else {
-        final cred = await AuthService.instance.signIn(
+        await AuthService.instance.signIn(
           email: identifier,
           password: password,
         );
-        final uid = cred.user?.uid;
-        if (uid != null) {
-          await UserPreferencesService.instance.syncFromFirestore(uid);
+        final syncErr = UserPreferencesService.instance.lastSyncError;
+        if (syncErr != null && mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(
+              content: Text(syncErr),
+              backgroundColor: AppColors.error,
+              behavior: SnackBarBehavior.floating,
+              duration: const Duration(seconds: 4),
+            ),
+          );
         }
       }
 

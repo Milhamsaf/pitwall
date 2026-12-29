@@ -1,13 +1,21 @@
+import 'dart:async';
+import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'core/theme/app_theme.dart';
 import 'screens/splash/animated_splash_screen.dart';
+import 'services/auth_service.dart';
 import 'services/firebase_bootstrap.dart';
 import 'services/user_preferences_service.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   await FirebaseBootstrap.initialize();
+  await UserPreferencesService.instance.loadLocal();
+  if (FirebaseBootstrap.isInitialized &&
+      FirebaseAuth.instance.currentUser != null) {
+    unawaited(AuthService.instance.restoreSessionProfile());
+  }
 
   // Atur warna status bar & navigation bar HP agar menyatu dengan tema default PitWall
   SystemChrome.setSystemUIOverlayStyle(

@@ -783,21 +783,43 @@ class _FollowFavoritesCarouselState extends State<_FollowFavoritesCarousel> {
     required String value,
   }) async {
     final uid = AuthService.instance.currentUser?.uid;
-    await UserPreferencesService.instance.update(
-      uid: uid,
-      favoriteF1Team: slide == 0 ? value : null,
-      favoriteF1Driver: slide == 1 ? value : null,
-      favoriteMotoTeam: slide == 2 ? value : null,
-      favoriteMotoRider: slide == 3 ? value : null,
-    );
-    if (!mounted) return;
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text('$value disimpan ke My Garage'),
-        behavior: SnackBarBehavior.floating,
-        duration: const Duration(seconds: 2),
-      ),
-    );
+    try {
+      await UserPreferencesService.instance.update(
+        uid: uid,
+        favoriteF1Team: slide == 0 ? value : null,
+        favoriteF1Driver: slide == 1 ? value : null,
+        favoriteMotoTeam: slide == 2 ? value : null,
+        favoriteMotoRider: slide == 3 ? value : null,
+      );
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text('$value disimpan ke My Garage'),
+          behavior: SnackBarBehavior.floating,
+          duration: const Duration(seconds: 2),
+        ),
+      );
+    } on ProfileSyncException catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(e.message),
+          backgroundColor: AppColors.error,
+          behavior: SnackBarBehavior.floating,
+          duration: const Duration(seconds: 4),
+        ),
+      );
+    } catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text('Gagal sinkronisasi My Garage ke Firestore: $e'),
+          backgroundColor: AppColors.error,
+          behavior: SnackBarBehavior.floating,
+          duration: const Duration(seconds: 4),
+        ),
+      );
+    }
   }
 
   void _openTeamDetail(String teamName, {required bool isMotoGP}) {

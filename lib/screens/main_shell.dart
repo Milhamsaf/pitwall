@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import '../core/theme/app_theme.dart';
 import '../l10n/app_strings.dart';
+import '../services/auth_service.dart';
 import '../services/user_preferences_service.dart';
 import 'calendar/calendar_screen.dart';
 import 'community/community_screen.dart';
@@ -25,6 +26,10 @@ class _MainShellState extends State<MainShell> {
   @override
   void initState() {
     super.initState();
+    final currentUid = AuthService.instance.currentUser?.uid;
+    if (currentUid != null && currentUid.isNotEmpty) {
+      UserPreferencesService.instance.loadProfileFromFirestore(currentUid);
+    }
     _pages = [
       HomeScreen(
         key: const ValueKey('pitwall_home_tab'),
