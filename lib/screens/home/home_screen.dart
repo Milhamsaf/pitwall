@@ -1224,34 +1224,57 @@ class _HomeHighlightBannerCarouselState
   late final AnimationController _progressController;
   int _currentIndex = 0;
   bool _isUserInteracting = false;
+  bool _isAutoAnimating = false;
 
   @override
   void initState() {
     super.initState();
-    _pageController = PageController();
+    _pageController = PageController(
+      initialPage: 0,
+      viewportFraction: 1.0,
+    );
     _progressController = AnimationController(
       vsync: this,
       duration: _autoSlideDuration,
-    )..addStatusListener((status) {
-        if (status == AnimationStatus.completed &&
-            mounted &&
-            !_isUserInteracting) {
-          final next = (_currentIndex + 1) % _slideCount;
-          _pageController.animateToPage(
-            next,
-            duration: const Duration(milliseconds: 420),
-            curve: Curves.easeOutCubic,
-          );
-        }
-      });
+    )..addStatusListener(_handleProgressStatus);
     _progressController.forward();
   }
 
   @override
   void dispose() {
+    _progressController.removeStatusListener(_handleProgressStatus);
     _progressController.dispose();
     _pageController.dispose();
     super.dispose();
+  }
+
+  Future<void> _handleProgressStatus(AnimationStatus status) async {
+    if (status != AnimationStatus.completed) return;
+    if (!mounted || _isUserInteracting || _isAutoAnimating) return;
+    if (!_pageController.hasClients || _pageController.positions.length != 1) {
+      _progressController.forward(from: 0.0);
+      return;
+    }
+
+    final current =
+        (_pageController.page?.round() ?? _currentIndex).clamp(0, _slideCount - 1);
+    final next = (current + 1) % _slideCount;
+
+    _isAutoAnimating = true;
+    try {
+      await _pageController.animateToPage(
+        next,
+        duration: const Duration(milliseconds: 400),
+        curve: Curves.easeOutCubic,
+      );
+    } catch (_) {
+      // Abaikan jika PageController sedang detach saat transisi
+    } finally {
+      _isAutoAnimating = false;
+      if (mounted && !_isUserInteracting) {
+        _progressController.forward(from: 0.0);
+      }
+    }
   }
 
   void _pauseAutoSlide() {
@@ -1262,6 +1285,7 @@ class _HomeHighlightBannerCarouselState
   void _resumeAutoSlide() {
     if (!mounted) return;
     _isUserInteracting = false;
+    _snapIfMidPage();
     if (_progressController.value >= 1.0) {
       _progressController.forward(from: 0.0);
     } else {
@@ -1269,21 +1293,55 @@ class _HomeHighlightBannerCarouselState
     }
   }
 
+  /// Pastikan PageView tidak pernah berhenti menggantung di tengah antara 2 slide
+  /// (mis. jika animasi atau drag terputus saat resize/rebuild).
+  void _snapIfMidPage() {
+    if (!_pageController.hasClients || _pageController.positions.length != 1) {
+      return;
+    }
+    final rawPage = _pageController.page;
+    if (rawPage == null) return;
+    final target = rawPage.round().clamp(0, _slideCount - 1);
+    if ((rawPage - target).abs() > 0.01 && !_isAutoAnimating) {
+      _pageController.animateToPage(
+        target,
+        duration: const Duration(milliseconds: 220),
+        curve: Curves.easeOutCubic,
+      );
+    }
+  }
+
   void _onPageChanged(int index) {
-    setState(() => _currentIndex = index);
-    _progressController.value = 0.0;
-    if (!_isUserInteracting) {
+    final safeIndex = index.clamp(0, _slideCount - 1);
+    if (_currentIndex != safeIndex) {
+      setState(() => _currentIndex = safeIndex);
+    }
+    if (!_isUserInteracting && !_isAutoAnimating) {
       _progressController.forward(from: 0.0);
     }
   }
 
-  void _jumpToSlide(int index) {
-    if (index == _currentIndex) return;
-    _pageController.animateToPage(
-      index,
-      duration: const Duration(milliseconds: 320),
-      curve: Curves.easeOutCubic,
-    );
+  Future<void> _jumpToSlide(int index) async {
+    final safeIndex = index.clamp(0, _slideCount - 1);
+    if (safeIndex == _currentIndex) return;
+    if (!_pageController.hasClients || _pageController.positions.length != 1) {
+      return;
+    }
+    _progressController.stop();
+    _isAutoAnimating = true;
+    try {
+      await _pageController.animateToPage(
+        safeIndex,
+        duration: const Duration(milliseconds: 320),
+        curve: Curves.easeOutCubic,
+      );
+    } catch (_) {
+    } finally {
+      _isAutoAnimating = false;
+      if (mounted && !_isUserInteracting) {
+        _progressController.forward(from: 0.0);
+      }
+    }
   }
 
   Color _accentForSlide(int index) {
@@ -1314,7 +1372,8 @@ class _HomeHighlightBannerCarouselState
           onPointerUp: (_) => _resumeAutoSlide(),
           onPointerCancel: (_) => _resumeAutoSlide(),
           child: Container(
-            height: 184,
+            width: double.infinity,
+            height: 192,
             decoration: BoxDecoration(
               color: AppColors.surface,
               borderRadius: BorderRadius.circular(20),
@@ -1325,30 +1384,57 @@ class _HomeHighlightBannerCarouselState
             ),
             child: ClipRRect(
               borderRadius: BorderRadius.circular(19),
+              clipBehavior: Clip.hardEdge,
               child: Stack(
                 children: [
-                  // 5-Slide Swipeable PageView (Touch + Mouse Drag)
+                  // 5-Slide Full-Width Snapping PageView (Touch + Mouse Drag)
                   Positioned.fill(
-                    child: ScrollConfiguration(
-                      behavior: const _CarouselDragBehavior(),
-                      child: PageView.builder(
-                        controller: _pageController,
-                        itemCount: _slideCount,
-                        onPageChanged: _onPageChanged,
-                        itemBuilder: (context, index) {
-                          switch (index) {
-                            case 0:
-                              return _buildSlide1Recap(strings);
-                            case 1:
-                              return _buildSlide2RaceCenter(strings);
-                            case 2:
-                              return _buildSlide3SeriesHub(strings);
-                            case 3:
-                              return _buildSlide4MyGarage(strings, prefs);
-                            default:
-                              return _buildSlide5FastFacts(strings);
+                    child: NotificationListener<ScrollNotification>(
+                      onNotification: (notification) {
+                        if (notification is ScrollStartNotification &&
+                            notification.dragDetails != null) {
+                          _pauseAutoSlide();
+                        } else if (notification is ScrollEndNotification) {
+                          if (!_isAutoAnimating) {
+                            _isUserInteracting = false;
+                            if (mounted) {
+                              _progressController.forward(from: 0.0);
+                            }
                           }
-                        },
+                        }
+                        return false;
+                      },
+                      child: ScrollConfiguration(
+                        behavior: const _CarouselDragBehavior(),
+                        child: PageView.builder(
+                          controller: _pageController,
+                          itemCount: _slideCount,
+                          padEnds: false,
+                          clipBehavior: Clip.hardEdge,
+                          physics: const PageScrollPhysics(),
+                          onPageChanged: _onPageChanged,
+                          itemBuilder: (context, index) {
+                            Widget slide;
+                            switch (index) {
+                              case 0:
+                                slide = _buildSlide1Recap(strings);
+                                break;
+                              case 1:
+                                slide = _buildSlide2RaceCenter(strings);
+                                break;
+                              case 2:
+                                slide = _buildSlide3SeriesHub(strings);
+                                break;
+                              case 3:
+                                slide = _buildSlide4MyGarage(strings, prefs);
+                                break;
+                              default:
+                                slide = _buildSlide5FastFacts(strings);
+                                break;
+                            }
+                            return SizedBox.expand(child: slide);
+                          },
+                        ),
                       ),
                     ),
                   ),
@@ -1358,30 +1444,32 @@ class _HomeHighlightBannerCarouselState
                     top: 0,
                     left: 0,
                     right: 0,
-                    child: Container(
-                      height: 2,
-                      color: Colors.white.withValues(alpha: 0.06),
-                      child: AnimatedBuilder(
-                        animation: _progressController,
-                        builder: (context, _) {
-                          return FractionallySizedBox(
-                            alignment: Alignment.centerLeft,
-                            widthFactor:
-                                _progressController.value.clamp(0.0, 1.0),
-                            child: Container(
-                              color: activeAccent.withValues(alpha: 0.85),
-                            ),
-                          );
-                        },
+                    child: IgnorePointer(
+                      child: Container(
+                        height: 2,
+                        color: Colors.white.withValues(alpha: 0.06),
+                        child: AnimatedBuilder(
+                          animation: _progressController,
+                          builder: (context, _) {
+                            return FractionallySizedBox(
+                              alignment: Alignment.centerLeft,
+                              widthFactor:
+                                  _progressController.value.clamp(0.0, 1.0),
+                              child: Container(
+                                color: activeAccent.withValues(alpha: 0.85),
+                              ),
+                            );
+                          },
+                        ),
                       ),
                     ),
                   ),
 
-                  // Quiet Bottom-Center Dot Indicators
+                  // Quiet Bottom-Center Dot Indicators (Safe Clearance Below Content)
                   Positioned(
                     left: 0,
                     right: 0,
-                    bottom: 9,
+                    bottom: 8,
                     child: Row(
                       mainAxisAlignment: MainAxisAlignment.center,
                       children: List.generate(_slideCount, (i) {
@@ -1391,17 +1479,17 @@ class _HomeHighlightBannerCarouselState
                           behavior: HitTestBehavior.opaque,
                           child: Padding(
                             padding: const EdgeInsets.symmetric(
-                              horizontal: 3,
-                              vertical: 2,
+                              horizontal: 3.5,
+                              vertical: 3,
                             ),
                             child: AnimatedContainer(
                               duration: const Duration(milliseconds: 220),
-                              width: active ? 14 : 5,
+                              width: active ? 16 : 5,
                               height: 5,
                               decoration: BoxDecoration(
                                 color: active
                                     ? activeAccent
-                                    : Colors.white.withValues(alpha: 0.22),
+                                    : Colors.white.withValues(alpha: 0.24),
                                 borderRadius: BorderRadius.circular(999),
                               ),
                             ),
@@ -1429,7 +1517,7 @@ class _HomeHighlightBannerCarouselState
     return _BannerDecoratedSurface(
       tintColor: AppColors.f1Red,
       child: Padding(
-        padding: const EdgeInsets.fromLTRB(16, 15, 14, 24),
+        padding: const EdgeInsets.fromLTRB(16, 14, 14, 28),
         child: Row(
           children: [
             Expanded(
@@ -1441,20 +1529,20 @@ class _HomeHighlightBannerCarouselState
                     text: strings.bannerRecapBadge,
                     textColor: AppColors.textSecondary,
                   ),
-                  const SizedBox(height: 6),
+                  const SizedBox(height: 5),
                   Text(
                     strings.seeYouIn2027,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: GoogleFonts.rajdhani(
                       color: AppColors.textPrimary,
-                      fontSize: 21,
+                      fontSize: 20.5,
                       fontWeight: FontWeight.w700,
                       letterSpacing: 0.5,
                       height: 1.0,
                     ),
                   ),
-                  const SizedBox(height: 8),
+                  const SizedBox(height: 7),
                   _CompactRecapRow(
                     badge: 'F1',
                     badgeColor: AppColors.f1Red,
@@ -1496,117 +1584,120 @@ class _HomeHighlightBannerCarouselState
             const SizedBox(width: 10),
             Expanded(
               flex: 42,
-              child: Column(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  SizedBox(
-                    width: 118,
-                    height: 92,
-                    child: Stack(
-                      clipBehavior: Clip.none,
-                      alignment: Alignment.center,
-                      children: [
-                        Positioned(
-                          left: 2,
-                          top: 4,
-                          child: Stack(
-                            clipBehavior: Clip.none,
-                            children: [
-                              Container(
-                                padding: const EdgeInsets.all(2),
-                                decoration: BoxDecoration(
-                                  shape: BoxShape.circle,
-                                  color: AppColors.surface,
-                                  border: Border.all(
-                                    color: AppColors.f1Red.withValues(
-                                      alpha: 0.75,
+              child: FittedBox(
+                fit: BoxFit.scaleDown,
+                child: Column(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    SizedBox(
+                      width: 116,
+                      height: 90,
+                      child: Stack(
+                        clipBehavior: Clip.none,
+                        alignment: Alignment.center,
+                        children: [
+                          Positioned(
+                            left: 2,
+                            top: 4,
+                            child: Stack(
+                              clipBehavior: Clip.none,
+                              children: [
+                                Container(
+                                  padding: const EdgeInsets.all(2),
+                                  decoration: BoxDecoration(
+                                    shape: BoxShape.circle,
+                                    color: AppColors.surface,
+                                    border: Border.all(
+                                      color: AppColors.f1Red.withValues(
+                                        alpha: 0.75,
+                                      ),
+                                      width: 1.6,
                                     ),
-                                    width: 1.6,
+                                  ),
+                                  child: DriverPortrait(
+                                    name: 'Andrea Kimi Antonelli',
+                                    code: antonelliProfile?.code ?? 'ANT',
+                                    number: antonelliProfile?.number ?? '12',
+                                    wikiTitle: antonelliProfile?.wikiTitle ??
+                                        'Andrea_Kimi_Antonelli',
+                                    isF1: true,
+                                    accentColor: AppColors.f1Red,
+                                    size: 56,
                                   ),
                                 ),
-                                child: DriverPortrait(
-                                  name: 'Andrea Kimi Antonelli',
-                                  code: antonelliProfile?.code ?? 'ANT',
-                                  number: antonelliProfile?.number ?? '12',
-                                  wikiTitle: antonelliProfile?.wikiTitle ??
-                                      'Andrea_Kimi_Antonelli',
-                                  isF1: true,
-                                  accentColor: AppColors.f1Red,
-                                  size: 58,
-                                ),
-                              ),
-                              const Positioned(
-                                left: -2,
-                                bottom: -2,
-                                child: TeamLogoBadge(
-                                  teamName: 'Mercedes-AMG PETRONAS',
-                                  isMotoGP: false,
-                                  size: 20,
-                                  borderRadius: 6,
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
-                        Positioned(
-                          right: 2,
-                          bottom: 2,
-                          child: Stack(
-                            clipBehavior: Clip.none,
-                            children: [
-                              Container(
-                                padding: const EdgeInsets.all(2),
-                                decoration: BoxDecoration(
-                                  shape: BoxShape.circle,
-                                  color: AppColors.surface,
-                                  border: Border.all(
-                                    color: AppColors.motoGpOrange.withValues(
-                                      alpha: 0.75,
-                                    ),
-                                    width: 1.6,
+                                const Positioned(
+                                  left: -2,
+                                  bottom: -2,
+                                  child: TeamLogoBadge(
+                                    teamName: 'Mercedes-AMG PETRONAS',
+                                    isMotoGP: false,
+                                    size: 20,
+                                    borderRadius: 6,
                                   ),
                                 ),
-                                child: DriverPortrait(
-                                  name: 'Marc Márquez',
-                                  code: marquezProfile?.code ?? 'MM93',
-                                  number: marquezProfile?.number ?? '93',
-                                  wikiTitle: marquezProfile?.wikiTitle ??
-                                      'Marc_Márquez',
-                                  isF1: false,
-                                  accentColor: AppColors.motoGpOrange,
-                                  size: 60,
-                                ),
-                              ),
-                              const Positioned(
-                                right: -2,
-                                bottom: -2,
-                                child: TeamLogoBadge(
-                                  teamName: 'Ducati Lenovo Team',
-                                  isMotoGP: true,
-                                  size: 20,
-                                  borderRadius: 6,
-                                ),
-                              ),
-                            ],
+                              ],
+                            ),
                           ),
-                        ),
-                      ],
+                          Positioned(
+                            right: 2,
+                            bottom: 2,
+                            child: Stack(
+                              clipBehavior: Clip.none,
+                              children: [
+                                Container(
+                                  padding: const EdgeInsets.all(2),
+                                  decoration: BoxDecoration(
+                                    shape: BoxShape.circle,
+                                    color: AppColors.surface,
+                                    border: Border.all(
+                                      color: AppColors.motoGpOrange.withValues(
+                                        alpha: 0.75,
+                                      ),
+                                      width: 1.6,
+                                    ),
+                                  ),
+                                  child: DriverPortrait(
+                                    name: 'Marc Márquez',
+                                    code: marquezProfile?.code ?? 'MM93',
+                                    number: marquezProfile?.number ?? '93',
+                                    wikiTitle: marquezProfile?.wikiTitle ??
+                                        'Marc_Márquez',
+                                    isF1: false,
+                                    accentColor: AppColors.motoGpOrange,
+                                    size: 58,
+                                  ),
+                                ),
+                                const Positioned(
+                                  right: -2,
+                                  bottom: -2,
+                                  child: TeamLogoBadge(
+                                    teamName: 'Ducati Lenovo Team',
+                                    isMotoGP: true,
+                                    size: 20,
+                                    borderRadius: 6,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ],
+                      ),
                     ),
-                  ),
-                  const SizedBox(height: 6),
-                  Text(
-                    '2026 CHAMPIONS',
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: AppTextStyles.telemetrySm(
-                      color: AppColors.textSecondary,
-                    ).copyWith(
-                      fontSize: 8.5,
-                      fontWeight: FontWeight.w600,
-                      letterSpacing: 0.6,
+                    const SizedBox(height: 6),
+                    Text(
+                      '2026 CHAMPIONS',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: AppTextStyles.telemetrySm(
+                        color: AppColors.textSecondary,
+                      ).copyWith(
+                        fontSize: 8.5,
+                        fontWeight: FontWeight.w600,
+                        letterSpacing: 0.6,
+                      ),
                     ),
-                  ),
-                ],
+                  ],
+                ),
               ),
             ),
           ],
@@ -1886,7 +1977,7 @@ class _HighlightSlideFrame extends StatelessWidget {
         child: _BannerDecoratedSurface(
           tintColor: tintColor,
           child: Padding(
-            padding: const EdgeInsets.fromLTRB(16, 15, 14, 24),
+            padding: const EdgeInsets.fromLTRB(16, 14, 14, 28),
             child: Row(
               children: [
                 Expanded(
@@ -1959,7 +2050,12 @@ class _HighlightSlideFrame extends StatelessWidget {
                 const SizedBox(width: 10),
                 Expanded(
                   flex: 42,
-                  child: Center(child: rightVisual),
+                  child: Center(
+                    child: FittedBox(
+                      fit: BoxFit.scaleDown,
+                      child: rightVisual,
+                    ),
+                  ),
                 ),
               ],
             ),
