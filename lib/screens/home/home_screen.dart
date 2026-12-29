@@ -166,8 +166,8 @@ class _HomeScreenState extends State<HomeScreen> {
       color: AppColors.surface,
       clipBehavior: Clip.antiAlias,
       shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(20),
-        side: const BorderSide(color: AppColors.border),
+        borderRadius: BorderRadius.circular(18),
+        side: BorderSide(color: AppColors.border.withValues(alpha: 0.6)),
       ),
       child: Column(
         children: List.generate(standings.length, (index) {
@@ -189,46 +189,45 @@ class _HomeScreenState extends State<HomeScreen> {
             onTap: widget.onOpenStandings,
             child: Container(
               padding: const EdgeInsets.symmetric(
-                horizontal: 14,
-                vertical: 12,
+                horizontal: 16,
+                vertical: 14,
               ),
               decoration: BoxDecoration(
                 border: isLast
                     ? null
                     : Border(
                         bottom: BorderSide(
-                          color: AppColors.border.withValues(alpha: 0.65),
-                          width: 1,
+                          color: AppColors.border.withValues(alpha: 0.45),
+                          width: 0.8,
                         ),
                       ),
               ),
               child: Row(
                 children: [
-                  // Garis aksen warna tim di kiri
                   Container(
-                    width: 3.5,
-                    height: 34,
+                    width: 2.5,
+                    height: 30,
                     decoration: BoxDecoration(
                       color: stripeColor,
                       borderRadius: BorderRadius.circular(999),
                     ),
                   ),
-                  const SizedBox(width: 10),
+                  const SizedBox(width: 12),
                   SizedBox(
-                    width: 24,
+                    width: 22,
                     child: Text(
                       pos,
                       style: GoogleFonts.rajdhani(
                         color: isLeader
                             ? AppColors.metallicGold
                             : AppColors.textSecondary,
-                        fontSize: 19,
+                        fontSize: 18,
                         fontWeight: FontWeight.w700,
                         fontFeatures: const [FontFeature.tabularFigures()],
                       ),
                     ),
                   ),
-                  const SizedBox(width: 8),
+                  const SizedBox(width: 10),
                   TeamLogoBadge(
                     teamName: teamName,
                     isMotoGP: isMoto,
@@ -236,7 +235,7 @@ class _HomeScreenState extends State<HomeScreen> {
                     size: 28,
                     borderRadius: 7,
                   ),
-                  const SizedBox(width: 10),
+                  const SizedBox(width: 12),
                   Expanded(
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
@@ -247,8 +246,9 @@ class _HomeScreenState extends State<HomeScreen> {
                           overflow: TextOverflow.ellipsis,
                           style: AppTextStyles.titleMd(
                             color: AppColors.textPrimary,
-                          ),
+                          ).copyWith(fontSize: 14.5),
                         ),
+                        const SizedBox(height: 2),
                         Text(
                           teamName,
                           maxLines: 1,
@@ -260,7 +260,7 @@ class _HomeScreenState extends State<HomeScreen> {
                       ],
                     ),
                   ),
-                  const SizedBox(width: 8),
+                  const SizedBox(width: 10),
                   Column(
                     crossAxisAlignment: CrossAxisAlignment.end,
                     children: [
@@ -268,15 +268,18 @@ class _HomeScreenState extends State<HomeScreen> {
                         '$pts PTS',
                         style: AppTextStyles.telemetryMd(
                           color: AppColors.textPrimary,
-                        ).copyWith(fontWeight: FontWeight.w700),
+                        ).copyWith(
+                          fontWeight: FontWeight.w700,
+                          fontSize: 13.5,
+                        ),
                       ),
-                      const SizedBox(height: 1),
+                      const SizedBox(height: 2),
                       Text(
                         gap,
                         style: AppTextStyles.telemetrySm(
                           color: isLeader
                               ? AppColors.success
-                              : AppColors.textSecondary,
+                              : AppColors.textMuted,
                         ).copyWith(fontSize: 10),
                       ),
                     ],
@@ -417,12 +420,12 @@ class _HomeScreenState extends State<HomeScreen> {
           clipBehavior: Clip.antiAlias,
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(18),
-            side: const BorderSide(color: AppColors.border),
+            side: BorderSide(color: AppColors.border.withValues(alpha: 0.6)),
           ),
           child: InkWell(
             onTap: widget.onOpenProfile,
             child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
               child: Row(
                 children: [
                   Expanded(
@@ -435,9 +438,9 @@ class _HomeScreenState extends State<HomeScreen> {
                           wikiTitle: f1Profile?.wikiTitle,
                           isF1: true,
                           accentColor: AppColors.f1Red,
-                          size: 30,
+                          size: 32,
                         ),
-                        const SizedBox(width: 8),
+                        const SizedBox(width: 10),
                         Expanded(
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
@@ -445,17 +448,18 @@ class _HomeScreenState extends State<HomeScreen> {
                               Text(
                                 'MY F1',
                                 style: AppTextStyles.labelSm(
-                                  color: AppColors.onF1RedContainer,
-                                  fontWeight: FontWeight.w700,
-                                ).copyWith(fontSize: 8.5),
+                                  color: AppColors.textMuted,
+                                  fontWeight: FontWeight.w600,
+                                ).copyWith(fontSize: 9.5, letterSpacing: 0.6),
                               ),
+                              const SizedBox(height: 1),
                               Text(
                                 prefs.favoriteF1Driver,
                                 maxLines: 1,
                                 overflow: TextOverflow.ellipsis,
                                 style: AppTextStyles.titleSm(
                                   color: AppColors.textPrimary,
-                                ).copyWith(fontSize: 12.5),
+                                ).copyWith(fontSize: 13),
                               ),
                             ],
                           ),
@@ -464,10 +468,10 @@ class _HomeScreenState extends State<HomeScreen> {
                     ),
                   ),
                   Container(
-                    width: 1,
-                    height: 26,
-                    margin: const EdgeInsets.symmetric(horizontal: 10),
-                    color: AppColors.border,
+                    width: 0.8,
+                    height: 28,
+                    margin: const EdgeInsets.symmetric(horizontal: 12),
+                    color: AppColors.border.withValues(alpha: 0.55),
                   ),
                   Expanded(
                     child: Row(
@@ -479,9 +483,9 @@ class _HomeScreenState extends State<HomeScreen> {
                           wikiTitle: motoProfile?.wikiTitle,
                           isF1: false,
                           accentColor: AppColors.motoGpOrange,
-                          size: 30,
+                          size: 32,
                         ),
-                        const SizedBox(width: 8),
+                        const SizedBox(width: 10),
                         Expanded(
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
@@ -489,17 +493,18 @@ class _HomeScreenState extends State<HomeScreen> {
                               Text(
                                 'MY MOTOGP',
                                 style: AppTextStyles.labelSm(
-                                  color: AppColors.onMotoGpOrangeContainer,
-                                  fontWeight: FontWeight.w700,
-                                ).copyWith(fontSize: 8.5),
+                                  color: AppColors.textMuted,
+                                  fontWeight: FontWeight.w600,
+                                ).copyWith(fontSize: 9.5, letterSpacing: 0.6),
                               ),
+                              const SizedBox(height: 1),
                               Text(
                                 prefs.favoriteMotoRider,
                                 maxLines: 1,
                                 overflow: TextOverflow.ellipsis,
                                 style: AppTextStyles.titleSm(
                                   color: AppColors.textPrimary,
-                                ).copyWith(fontSize: 12.5),
+                                ).copyWith(fontSize: 13),
                               ),
                             ],
                           ),
@@ -507,7 +512,7 @@ class _HomeScreenState extends State<HomeScreen> {
                       ],
                     ),
                   ),
-                  const SizedBox(width: 4),
+                  const SizedBox(width: 6),
                   const Icon(
                     Icons.chevron_right_rounded,
                     color: AppColors.textMuted,
@@ -530,14 +535,14 @@ class _HomeScreenState extends State<HomeScreen> {
     return SafeArea(
       child: Column(
         children: [
-          // 1. Compact Sticky Header
+          // 1. Clean Minimal Sticky Header
           Container(
             decoration: BoxDecoration(
-              color: AppColors.background.withValues(alpha: 0.96),
+              color: AppColors.background.withValues(alpha: 0.98),
               border: Border(
                 bottom: BorderSide(
-                  color: AppColors.border.withValues(alpha: 0.6),
-                  width: 1,
+                  color: AppColors.border.withValues(alpha: 0.35),
+                  width: 0.8,
                 ),
               ),
             ),
@@ -548,18 +553,17 @@ class _HomeScreenState extends State<HomeScreen> {
                 ),
                 child: Padding(
                   padding: const EdgeInsets.symmetric(
-                    horizontal: 16,
-                    vertical: 11,
+                    horizontal: 18,
+                    vertical: 13,
                   ),
                   child: Row(
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
-                      const PitWallLogo(iconSize: 24, fontSize: 19),
+                      const PitWallLogo(iconSize: 23, fontSize: 19),
                       UserAvatarBadge(
                         size: 36,
-                        borderColor: _isF1Selected
-                            ? AppColors.f1Red
-                            : AppColors.motoGpOrange,
+                        borderWidth: 1.2,
+                        borderColor: AppColors.border,
                         onTap: widget.onOpenProfile,
                       ),
                     ],
@@ -569,7 +573,7 @@ class _HomeScreenState extends State<HomeScreen> {
             ),
           ),
 
-          // Scrollable Body
+          // Scrollable Body with Generous Breathing Room
           Expanded(
             child: SingleChildScrollView(
               child: Center(
@@ -578,19 +582,19 @@ class _HomeScreenState extends State<HomeScreen> {
                     maxWidth: AppTheme.maxContentWidth,
                   ),
                   child: Padding(
-                    padding: const EdgeInsets.fromLTRB(16, 16, 16, 24),
+                    padding: const EdgeInsets.fromLTRB(18, 18, 18, 32),
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        // 2. Hero Card (Off-Season Recap tunggal ATAU Up Next aktif)
+                        // 2. Clean Highlight Banner Carousel
                         _buildHeroSection(),
 
-                        const SizedBox(height: 12),
+                        const SizedBox(height: 16),
 
                         // 3. My Garage Quick Strip
                         _buildMyGarageQuickStrip(),
 
-                        const SizedBox(height: 24),
+                        const SizedBox(height: 30),
 
                         // 4. Section: CHAMPIONSHIP STANDINGS
                         Row(
@@ -602,16 +606,16 @@ class _HomeScreenState extends State<HomeScreen> {
                             GestureDetector(
                               onTap: widget.onOpenStandings,
                               child: Text(
-                                'See All →',
+                                'See All',
                                 style: AppTextStyles.labelSm(
-                                  color: AppColors.onPrimaryContainer,
+                                  color: AppColors.textSecondary,
                                   fontWeight: FontWeight.w600,
                                 ),
                               ),
                             ),
                           ],
                         ),
-                        const SizedBox(height: 10),
+                        const SizedBox(height: 12),
 
                         SeriesToggle(
                           isF1Selected: _isF1Selected,
@@ -619,7 +623,7 @@ class _HomeScreenState extends State<HomeScreen> {
                               setState(() => _isF1Selected = val),
                         ),
 
-                        const SizedBox(height: 10),
+                        const SizedBox(height: 12),
 
                         if (_isF1Selected)
                           FutureBuilder<List<StandingEntry>>(
@@ -643,14 +647,14 @@ class _HomeScreenState extends State<HomeScreen> {
                             fallbackStandings,
                           ),
 
-                        const SizedBox(height: 22),
+                        const SizedBox(height: 28),
 
-                        // 4b. Disarankan untuk Anda / Suggested for You (Selalu tampil permanen & offline-first)
+                        // 4b. Disarankan untuk Anda / Suggested for You
                         _FollowFavoritesCarousel(
                           onManageGarage: widget.onOpenProfile,
                         ),
 
-                        const SizedBox(height: 24),
+                        const SizedBox(height: 30),
 
                         // 5. Section: PADDOCK NEWS
                         Row(
@@ -666,16 +670,16 @@ class _HomeScreenState extends State<HomeScreen> {
                                 );
                               },
                               child: Text(
-                                'See All →',
+                                'See All',
                                 style: AppTextStyles.labelSm(
-                                  color: AppColors.onPrimaryContainer,
+                                  color: AppColors.textSecondary,
                                   fontWeight: FontWeight.w600,
                                 ),
                               ),
                             ),
                           ],
                         ),
-                        const SizedBox(height: 10),
+                        const SizedBox(height: 12),
                         FutureBuilder<List<NewsArticle>>(
                           future: _newsFuture,
                           builder: (context, snapshot) {
@@ -886,24 +890,18 @@ class _FollowFavoritesCarouselState extends State<_FollowFavoritesCarousel> {
             _pageIndex < 2 ? AppColors.f1Red : AppColors.motoGpOrange;
 
         return Container(
-          padding: const EdgeInsets.fromLTRB(14, 14, 14, 12),
+          padding: const EdgeInsets.fromLTRB(16, 16, 16, 14),
           decoration: BoxDecoration(
             color: AppColors.surface,
-            borderRadius: BorderRadius.circular(20),
-            border: Border.all(color: AppColors.border),
+            borderRadius: BorderRadius.circular(18),
+            border: Border.all(color: AppColors.border.withValues(alpha: 0.6)),
           ),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              // Header: Star Icon + Title + Active Slide Label + Mouse Nav Arrows
+              // Clean Header: Title + Quiet Active Slide Label + Minimal Arrows
               Row(
                 children: [
-                  Icon(
-                    Icons.auto_awesome_rounded,
-                    color: AppColors.metallicGold,
-                    size: 16,
-                  ),
-                  const SizedBox(width: 7),
                   Expanded(
                     child: Text(
                       strings.recommendedForYou,
@@ -911,29 +909,17 @@ class _FollowFavoritesCarouselState extends State<_FollowFavoritesCarousel> {
                       overflow: TextOverflow.ellipsis,
                       style: AppTextStyles.titleMd(
                         color: AppColors.textPrimary,
-                      ),
+                      ).copyWith(fontSize: 15.5),
                     ),
                   ),
-                  Container(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 8,
-                      vertical: 3,
-                    ),
-                    decoration: BoxDecoration(
-                      color: activeAccent.withValues(alpha: 0.16),
-                      borderRadius: BorderRadius.circular(999),
-                      border: Border.all(
-                        color: activeAccent.withValues(alpha: 0.45),
-                      ),
-                    ),
-                    child: Text(
-                      _slideTitles[_pageIndex],
-                      style: AppTextStyles.telemetrySm(
-                        color: AppColors.textPrimary,
-                      ).copyWith(fontSize: 9.5, fontWeight: FontWeight.w700),
-                    ),
+                  Text(
+                    _slideTitles[_pageIndex],
+                    style: AppTextStyles.labelSm(
+                      color: activeAccent,
+                      fontWeight: FontWeight.w600,
+                    ).copyWith(fontSize: 11),
                   ),
-                  const SizedBox(width: 4),
+                  const SizedBox(width: 8),
                   _MiniArrowBtn(
                     icon: Icons.chevron_left_rounded,
                     enabled: _pageIndex > 0,
@@ -946,7 +932,7 @@ class _FollowFavoritesCarouselState extends State<_FollowFavoritesCarousel> {
                   ),
                 ],
               ),
-              const SizedBox(height: 12),
+              const SizedBox(height: 14),
 
               // 4-Slide PageView (Mouse + Touch swipe supported)
               SizedBox(
@@ -986,9 +972,9 @@ class _FollowFavoritesCarouselState extends State<_FollowFavoritesCarousel> {
                 ),
               ),
 
-              const SizedBox(height: 10),
+              const SizedBox(height: 14),
 
-              // Footer: Dot Indicator + Personalize My Garage link
+              // Footer: Subtle Dot Indicator + Personalize My Garage link
               Row(
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
@@ -1000,14 +986,14 @@ class _FollowFavoritesCarouselState extends State<_FollowFavoritesCarousel> {
                         child: AnimatedContainer(
                           duration: const Duration(milliseconds: 180),
                           margin: const EdgeInsets.only(right: 5),
-                          width: active ? 20 : 6,
-                          height: 6,
+                          width: active ? 16 : 5,
+                          height: 5,
                           decoration: BoxDecoration(
                             color: active
                                 ? (i < 2
                                     ? AppColors.f1Red
                                     : AppColors.motoGpOrange)
-                                : AppColors.border,
+                                : AppColors.border.withValues(alpha: 0.7),
                             borderRadius: BorderRadius.circular(999),
                           ),
                         ),
@@ -1022,9 +1008,9 @@ class _FollowFavoritesCarouselState extends State<_FollowFavoritesCarousel> {
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                         style: AppTextStyles.labelSm(
-                          color: AppColors.onPrimaryContainer,
+                          color: AppColors.textSecondary,
                           fontWeight: FontWeight.w600,
-                        ).copyWith(fontSize: 10.5),
+                        ).copyWith(fontSize: 11),
                       ),
                     ),
                   ),
@@ -1148,25 +1134,26 @@ class _FavoritePillRow extends StatelessWidget {
   Widget build(BuildContext context) {
     return Material(
       color: isSelected
-          ? AppColors.success.withValues(alpha: 0.12)
-          : AppColors.surfaceLow,
+          ? AppColors.success.withValues(alpha: 0.10)
+          : AppColors.surfaceLow.withValues(alpha: 0.72),
       clipBehavior: Clip.antiAlias,
       shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(999),
+        borderRadius: BorderRadius.circular(14),
         side: BorderSide(
           color: isSelected
-              ? AppColors.success.withValues(alpha: 0.55)
-              : AppColors.border,
+              ? AppColors.success.withValues(alpha: 0.45)
+              : AppColors.border.withValues(alpha: 0.35),
+          width: 0.8,
         ),
       ),
       child: InkWell(
         onTap: onOpenDetail,
         child: Padding(
-          padding: const EdgeInsets.fromLTRB(8, 7, 10, 7),
+          padding: const EdgeInsets.fromLTRB(10, 8, 10, 8),
           child: Row(
             children: [
               leading,
-              const SizedBox(width: 10),
+              const SizedBox(width: 11),
               Expanded(
                 child: Text(
                   title,
@@ -1174,7 +1161,7 @@ class _FavoritePillRow extends StatelessWidget {
                   overflow: TextOverflow.ellipsis,
                   style: AppTextStyles.bodyMd(
                     color: AppColors.textPrimary,
-                  ).copyWith(fontWeight: FontWeight.w600, fontSize: 13),
+                  ).copyWith(fontWeight: FontWeight.w500, fontSize: 13),
                 ),
               ),
               const SizedBox(width: 8),
@@ -1189,14 +1176,11 @@ class _FavoritePillRow extends StatelessWidget {
                     color: isSelected
                         ? AppColors.success
                         : AppColors.surfaceElevated,
-                    border: Border.all(
-                      color: isSelected ? AppColors.success : AppColors.border,
-                    ),
                   ),
                   child: Icon(
                     isSelected ? Icons.check_rounded : Icons.add_rounded,
                     size: 16,
-                    color: Colors.white,
+                    color: isSelected ? Colors.white : AppColors.textSecondary,
                   ),
                 ),
               ),
@@ -1330,27 +1314,14 @@ class _HomeHighlightBannerCarouselState
           onPointerUp: (_) => _resumeAutoSlide(),
           onPointerCancel: (_) => _resumeAutoSlide(),
           child: Container(
-            height: 186,
+            height: 184,
             decoration: BoxDecoration(
               color: AppColors.surface,
               borderRadius: BorderRadius.circular(20),
               border: Border.all(
-                color: Colors.white.withValues(alpha: 0.14),
-                width: 1.1,
+                color: AppColors.border.withValues(alpha: 0.65),
+                width: 1,
               ),
-              boxShadow: [
-                BoxShadow(
-                  color: Colors.black.withValues(alpha: 0.34),
-                  blurRadius: 18,
-                  offset: const Offset(0, 8),
-                ),
-                BoxShadow(
-                  color: activeAccent.withValues(alpha: 0.10),
-                  blurRadius: 20,
-                  spreadRadius: -4,
-                  offset: const Offset(0, 4),
-                ),
-              ],
             ),
             child: ClipRRect(
               borderRadius: BorderRadius.circular(19),
@@ -1382,35 +1353,14 @@ class _HomeHighlightBannerCarouselState
                     ),
                   ),
 
-                  // Soft Top Edge Highlight Rim
-                  Positioned(
-                    top: 3,
-                    left: 0,
-                    right: 0,
-                    child: IgnorePointer(
-                      child: Container(
-                        height: 1,
-                        decoration: BoxDecoration(
-                          gradient: LinearGradient(
-                            colors: [
-                              Colors.white.withValues(alpha: 0.04),
-                              Colors.white.withValues(alpha: 0.22),
-                              Colors.white.withValues(alpha: 0.04),
-                            ],
-                          ),
-                        ),
-                      ),
-                    ),
-                  ),
-
-                  // Thin Animated Progress Bar at Top Edge
+                  // Subtle 2px Progress Bar at Top Edge
                   Positioned(
                     top: 0,
                     left: 0,
                     right: 0,
                     child: Container(
-                      height: 3,
-                      color: Colors.white.withValues(alpha: 0.10),
+                      height: 2,
+                      color: Colors.white.withValues(alpha: 0.06),
                       child: AnimatedBuilder(
                         animation: _progressController,
                         builder: (context, _) {
@@ -1419,14 +1369,7 @@ class _HomeHighlightBannerCarouselState
                             widthFactor:
                                 _progressController.value.clamp(0.0, 1.0),
                             child: Container(
-                              decoration: BoxDecoration(
-                                gradient: LinearGradient(
-                                  colors: [
-                                    activeAccent,
-                                    AppColors.motoGpOrange,
-                                  ],
-                                ),
-                              ),
+                              color: activeAccent.withValues(alpha: 0.85),
                             ),
                           );
                         },
@@ -1434,11 +1377,11 @@ class _HomeHighlightBannerCarouselState
                     ),
                   ),
 
-                  // Bottom-Center Dot Indicators
+                  // Quiet Bottom-Center Dot Indicators
                   Positioned(
                     left: 0,
                     right: 0,
-                    bottom: 8,
+                    bottom: 9,
                     child: Row(
                       mainAxisAlignment: MainAxisAlignment.center,
                       children: List.generate(_slideCount, (i) {
@@ -1453,12 +1396,12 @@ class _HomeHighlightBannerCarouselState
                             ),
                             child: AnimatedContainer(
                               duration: const Duration(milliseconds: 220),
-                              width: active ? 18 : 5,
+                              width: active ? 14 : 5,
                               height: 5,
                               decoration: BoxDecoration(
                                 color: active
                                     ? activeAccent
-                                    : Colors.white.withValues(alpha: 0.34),
+                                    : Colors.white.withValues(alpha: 0.22),
                                 borderRadius: BorderRadius.circular(999),
                               ),
                             ),
@@ -1476,7 +1419,7 @@ class _HomeHighlightBannerCarouselState
     );
   }
 
-  /// Slide 1: 2026 Season Recap (Champion Duo Portraits + Team Badges on right)
+  /// Slide 1: 2026 Season Recap (Clean Minimal Card + Crisp Champion Portraits)
   Widget _buildSlide1Recap(AppStrings strings) {
     final antonelliProfile =
         MotorsportProfiles.findDriver('Andrea Kimi Antonelli') ??
@@ -1484,18 +1427,11 @@ class _HomeHighlightBannerCarouselState
     final marquezProfile = MotorsportProfiles.findDriver('Marc Márquez');
 
     return _BannerDecoratedSurface(
-      gradientColors: [
-        AppColors.f1Red.withValues(alpha: 0.24),
-        AppColors.surface,
-        AppColors.motoGpOrange.withValues(alpha: 0.22),
-      ],
-      spotlightColor: AppColors.metallicGold,
-      stripeColor: AppColors.f1Red,
+      tintColor: AppColors.f1Red,
       child: Padding(
-        padding: const EdgeInsets.fromLTRB(14, 13, 12, 24),
+        padding: const EdgeInsets.fromLTRB(16, 15, 14, 24),
         child: Row(
           children: [
-            // Left ~58%: Recap text + 2 compact CTA buttons
             Expanded(
               flex: 58,
               child: Column(
@@ -1503,9 +1439,9 @@ class _HomeHighlightBannerCarouselState
                 children: [
                   _BannerPillBadge(
                     text: strings.bannerRecapBadge,
-                    textColor: AppColors.metallicGold,
+                    textColor: AppColors.textSecondary,
                   ),
-                  const SizedBox(height: 5),
+                  const SizedBox(height: 6),
                   Text(
                     strings.seeYouIn2027,
                     maxLines: 1,
@@ -1514,11 +1450,11 @@ class _HomeHighlightBannerCarouselState
                       color: AppColors.textPrimary,
                       fontSize: 21,
                       fontWeight: FontWeight.w700,
-                      letterSpacing: 0.6,
+                      letterSpacing: 0.5,
                       height: 1.0,
                     ),
                   ),
-                  const SizedBox(height: 7),
+                  const SizedBox(height: 8),
                   _CompactRecapRow(
                     badge: 'F1',
                     badgeColor: AppColors.f1Red,
@@ -1557,35 +1493,19 @@ class _HomeHighlightBannerCarouselState
                 ],
               ),
             ),
-            const SizedBox(width: 8),
-            // Right ~42%: Sharp Overlapping Champion Portraits + Local Team Badges
+            const SizedBox(width: 10),
             Expanded(
               flex: 42,
               child: Column(
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
                   SizedBox(
-                    width: 126,
-                    height: 98,
+                    width: 118,
+                    height: 92,
                     child: Stack(
                       clipBehavior: Clip.none,
                       alignment: Alignment.center,
                       children: [
-                        // Golden aura halo behind champion portraits
-                        Container(
-                          width: 96,
-                          height: 96,
-                          decoration: BoxDecoration(
-                            shape: BoxShape.circle,
-                            gradient: RadialGradient(
-                              colors: [
-                                AppColors.metallicGold.withValues(alpha: 0.34),
-                                Colors.transparent,
-                              ],
-                            ),
-                          ),
-                        ),
-                        // Left Champion: Andrea Kimi Antonelli (F1 + Mercedes)
                         Positioned(
                           left: 2,
                           top: 4,
@@ -1593,21 +1513,16 @@ class _HomeHighlightBannerCarouselState
                             clipBehavior: Clip.none,
                             children: [
                               Container(
-                                padding: const EdgeInsets.all(2.5),
+                                padding: const EdgeInsets.all(2),
                                 decoration: BoxDecoration(
                                   shape: BoxShape.circle,
                                   color: AppColors.surface,
                                   border: Border.all(
-                                    color: AppColors.f1Red,
-                                    width: 2.2,
-                                  ),
-                                  boxShadow: [
-                                    BoxShadow(
-                                      color: AppColors.f1Red
-                                          .withValues(alpha: 0.35),
-                                      blurRadius: 10,
+                                    color: AppColors.f1Red.withValues(
+                                      alpha: 0.75,
                                     ),
-                                  ],
+                                    width: 1.6,
+                                  ),
                                 ),
                                 child: DriverPortrait(
                                   name: 'Andrea Kimi Antonelli',
@@ -1617,23 +1532,22 @@ class _HomeHighlightBannerCarouselState
                                       'Andrea_Kimi_Antonelli',
                                   isF1: true,
                                   accentColor: AppColors.f1Red,
-                                  size: 62,
+                                  size: 58,
                                 ),
                               ),
                               const Positioned(
-                                left: -3,
-                                bottom: -3,
+                                left: -2,
+                                bottom: -2,
                                 child: TeamLogoBadge(
                                   teamName: 'Mercedes-AMG PETRONAS',
                                   isMotoGP: false,
-                                  size: 22,
-                                  borderRadius: 7,
+                                  size: 20,
+                                  borderRadius: 6,
                                 ),
                               ),
                             ],
                           ),
                         ),
-                        // Right Champion: Marc Márquez (MotoGP + Ducati)
                         Positioned(
                           right: 2,
                           bottom: 2,
@@ -1641,21 +1555,16 @@ class _HomeHighlightBannerCarouselState
                             clipBehavior: Clip.none,
                             children: [
                               Container(
-                                padding: const EdgeInsets.all(2.5),
+                                padding: const EdgeInsets.all(2),
                                 decoration: BoxDecoration(
                                   shape: BoxShape.circle,
                                   color: AppColors.surface,
                                   border: Border.all(
-                                    color: AppColors.motoGpOrange,
-                                    width: 2.2,
-                                  ),
-                                  boxShadow: [
-                                    BoxShadow(
-                                      color: AppColors.motoGpOrange
-                                          .withValues(alpha: 0.35),
-                                      blurRadius: 10,
+                                    color: AppColors.motoGpOrange.withValues(
+                                      alpha: 0.75,
                                     ),
-                                  ],
+                                    width: 1.6,
+                                  ),
                                 ),
                                 child: DriverPortrait(
                                   name: 'Marc Márquez',
@@ -1665,17 +1574,17 @@ class _HomeHighlightBannerCarouselState
                                       'Marc_Márquez',
                                   isF1: false,
                                   accentColor: AppColors.motoGpOrange,
-                                  size: 64,
+                                  size: 60,
                                 ),
                               ),
                               const Positioned(
-                                right: -3,
-                                bottom: -3,
+                                right: -2,
+                                bottom: -2,
                                 child: TeamLogoBadge(
                                   teamName: 'Ducati Lenovo Team',
                                   isMotoGP: true,
-                                  size: 22,
-                                  borderRadius: 7,
+                                  size: 20,
+                                  borderRadius: 6,
                                 ),
                               ),
                             ],
@@ -1685,29 +1594,16 @@ class _HomeHighlightBannerCarouselState
                     ),
                   ),
                   const SizedBox(height: 6),
-                  Container(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 8,
-                      vertical: 2.5,
-                    ),
-                    decoration: BoxDecoration(
-                      color: AppColors.metallicGold.withValues(alpha: 0.18),
-                      borderRadius: BorderRadius.circular(999),
-                      border: Border.all(
-                        color: AppColors.metallicGold.withValues(alpha: 0.6),
-                      ),
-                    ),
-                    child: Text(
-                      '2026 CHAMPIONS',
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: AppTextStyles.telemetrySm(
-                        color: AppColors.metallicGold,
-                      ).copyWith(
-                        fontSize: 8.2,
-                        fontWeight: FontWeight.w700,
-                        letterSpacing: 0.5,
-                      ),
+                  Text(
+                    '2026 CHAMPIONS',
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: AppTextStyles.telemetrySm(
+                      color: AppColors.textSecondary,
+                    ).copyWith(
+                      fontSize: 8.5,
+                      fontWeight: FontWeight.w600,
+                      letterSpacing: 0.6,
                     ),
                   ),
                 ],
@@ -1719,19 +1615,13 @@ class _HomeHighlightBannerCarouselState
     );
   }
 
-  /// Slide 2: Live Race Center & Track Incidents (Tilted CircuitVisual + 2 Chips)
+  /// Slide 2: Live Race Center & Track Incidents (Clean Upright CircuitVisual)
   Widget _buildSlide2RaceCenter(AppStrings strings) {
     final circuit =
         CircuitCatalog.byId['suzuka'] ?? CircuitCatalog.defaultCircuit;
     return _HighlightSlideFrame(
-      gradientColors: [
-        AppColors.f1Red.withValues(alpha: 0.24),
-        AppColors.surface,
-        const Color(0xFF132445),
-      ],
-      spotlightColor: AppColors.f1Red,
-      stripeColor: AppColors.f1Red,
-      badgeText: 'RACE CENTER • TELEMETRY',
+      tintColor: AppColors.f1Red,
+      badgeText: 'RACE CENTER',
       badgeColor: AppColors.f1Red,
       title: strings.bannerRaceTitle,
       subtitle: strings.bannerRaceSubtitle,
@@ -1741,161 +1631,102 @@ class _HomeHighlightBannerCarouselState
       rightVisual: Column(
         mainAxisAlignment: MainAxisAlignment.center,
         children: [
-          Transform.rotate(
-            angle: -0.07, // ~ -4 degrees
-            child: Container(
-              width: 118,
-              padding: const EdgeInsets.all(4),
-              decoration: BoxDecoration(
-                color: AppColors.surfaceElevated,
-                borderRadius: BorderRadius.circular(15),
-                border: Border.all(
-                  color: Colors.white.withValues(alpha: 0.22),
-                ),
-                boxShadow: [
-                  BoxShadow(
-                    color: Colors.black.withValues(alpha: 0.38),
-                    blurRadius: 12,
-                    offset: const Offset(0, 6),
-                  ),
-                ],
-              ),
-              child: CircuitVisual(
-                circuit: circuit,
-                accentColor: AppColors.f1Red,
-                height: 76,
-                borderRadius: 11,
-              ),
+          SizedBox(
+            width: 112,
+            child: CircuitVisual(
+              circuit: circuit,
+              accentColor: AppColors.f1Red,
+              height: 82,
+              borderRadius: 14,
             ),
           ),
-          const SizedBox(height: 8),
-          Wrap(
-            spacing: 4,
-            runSpacing: 4,
-            alignment: WrapAlignment.center,
-            children: [
-              _MiniTelemetryChip(
-                label: 'SAFETY CAR',
-                color: AppColors.metallicGold,
-              ),
-              const _MiniTelemetryChip(
-                label: 'FASTEST LAP',
-                color: Color(0xFFA855F7),
-              ),
-            ],
+          const SizedBox(height: 6),
+          Text(
+            'SAFETY CAR • GAP',
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: AppTextStyles.telemetrySm(
+              color: AppColors.textSecondary,
+            ).copyWith(fontSize: 8.2, fontWeight: FontWeight.w600),
           ),
         ],
       ),
     );
   }
 
-  /// Slide 3: Explore Series Hub (Tilted Dark Glass Capsule with 6 Local Team Logos)
+  /// Slide 3: Explore Series Hub (Clean Flat 2x2 Team Logo Grid)
   Widget _buildSlide3SeriesHub(AppStrings strings) {
     return _HighlightSlideFrame(
-      gradientColors: [
-        AppColors.motoGpOrange.withValues(alpha: 0.22),
-        AppColors.surface,
-        const Color(0xFF102242),
-      ],
-      spotlightColor: AppColors.motoGpOrange,
-      stripeColor: AppColors.motoGpOrange,
-      badgeText: 'SERIES HUB • 2026',
+      tintColor: AppColors.motoGpOrange,
+      badgeText: 'SERIES HUB',
       badgeColor: AppColors.motoGpOrange,
       title: strings.bannerHubTitle,
       subtitle: strings.bannerHubSubtitle,
       ctaLabel: strings.bannerHubCta,
       ctaColor: AppColors.motoGpOrange,
       onTap: widget.onOpenHub,
-      rightVisual: Transform.rotate(
-        angle: 0.055,
-        child: Container(
-          width: 122,
-          padding: const EdgeInsets.all(8),
-          decoration: BoxDecoration(
-            color: AppColors.surfaceLow.withValues(alpha: 0.90),
-            borderRadius: BorderRadius.circular(18),
-            border: Border.all(
-              color: Colors.white.withValues(alpha: 0.16),
+      rightVisual: Container(
+        width: 102,
+        padding: const EdgeInsets.all(8),
+        decoration: BoxDecoration(
+          color: AppColors.surfaceLow,
+          borderRadius: BorderRadius.circular(16),
+          border: Border.all(
+            color: AppColors.border.withValues(alpha: 0.55),
+          ),
+        ),
+        child: const Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                TeamLogoBadge(
+                  teamName: 'McLaren Formula 1 Team',
+                  isMotoGP: false,
+                  size: 38,
+                  borderRadius: 9,
+                ),
+                TeamLogoBadge(
+                  teamName: 'Scuderia Ferrari HP',
+                  isMotoGP: false,
+                  size: 38,
+                  borderRadius: 9,
+                ),
+              ],
             ),
-            boxShadow: [
-              BoxShadow(
-                color: Colors.black.withValues(alpha: 0.36),
-                blurRadius: 14,
-                offset: const Offset(0, 6),
-              ),
-            ],
-          ),
-          child: const Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                children: [
-                  TeamLogoBadge(
-                    teamName: 'McLaren Formula 1 Team',
-                    isMotoGP: false,
-                    size: 32,
-                    borderRadius: 8,
-                  ),
-                  TeamLogoBadge(
-                    teamName: 'Scuderia Ferrari HP',
-                    isMotoGP: false,
-                    size: 32,
-                    borderRadius: 8,
-                  ),
-                  TeamLogoBadge(
-                    teamName: 'Oracle Red Bull Racing',
-                    isMotoGP: false,
-                    size: 32,
-                    borderRadius: 8,
-                  ),
-                ],
-              ),
-              SizedBox(height: 6),
-              Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                children: [
-                  TeamLogoBadge(
-                    teamName: 'Ducati Lenovo Team',
-                    isMotoGP: true,
-                    size: 32,
-                    borderRadius: 8,
-                  ),
-                  TeamLogoBadge(
-                    teamName: 'Aprilia Racing',
-                    isMotoGP: true,
-                    size: 32,
-                    borderRadius: 8,
-                  ),
-                  TeamLogoBadge(
-                    teamName: 'Red Bull KTM Factory Racing',
-                    isMotoGP: true,
-                    size: 32,
-                    borderRadius: 8,
-                  ),
-                ],
-              ),
-            ],
-          ),
+            SizedBox(height: 8),
+            Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                TeamLogoBadge(
+                  teamName: 'Ducati Lenovo Team',
+                  isMotoGP: true,
+                  size: 38,
+                  borderRadius: 9,
+                ),
+                TeamLogoBadge(
+                  teamName: 'Aprilia Racing',
+                  isMotoGP: true,
+                  size: 38,
+                  borderRadius: 9,
+                ),
+              ],
+            ),
+          ],
         ),
       ),
     );
   }
 
-  /// Slide 4: Personalize My Garage (Glassmorphism Paddock Pass Preview Card)
+  /// Slide 4: Personalize My Garage (Clean Upright Minimal Card)
   Widget _buildSlide4MyGarage(AppStrings strings, PitWallPreferences prefs) {
     final f1Profile = MotorsportProfiles.findDriver(prefs.favoriteF1Driver);
     final motoProfile = MotorsportProfiles.findDriver(prefs.favoriteMotoRider);
 
     return _HighlightSlideFrame(
-      gradientColors: [
-        AppColors.metallicGold.withValues(alpha: 0.18),
-        AppColors.surface,
-        AppColors.f1Red.withValues(alpha: 0.16),
-      ],
-      spotlightColor: AppColors.metallicGold,
-      stripeColor: AppColors.metallicGold,
-      badgeText: 'MY GARAGE • PROFILE',
+      tintColor: AppColors.metallicGold,
+      badgeText: 'MY GARAGE',
       badgeColor: AppColors.metallicGold,
       title: strings.bannerGarageTitle,
       subtitle: strings.bannerGarageSubtitle,
@@ -1903,158 +1734,66 @@ class _HomeHighlightBannerCarouselState
       ctaColor: AppColors.metallicGold,
       ctaTextColor: const Color(0xFF0A0F1C),
       onTap: widget.onOpenProfile,
-      rightVisual: Transform.rotate(
-        angle: -0.035,
-        child: Container(
-          width: 124,
-          decoration: BoxDecoration(
-            color: AppColors.surfaceLow.withValues(alpha: 0.88),
-            borderRadius: BorderRadius.circular(15),
-            border: Border.all(
-              color: Colors.white.withValues(alpha: 0.18),
+      rightVisual: Container(
+        width: 112,
+        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 12),
+        decoration: BoxDecoration(
+          color: AppColors.surfaceLow,
+          borderRadius: BorderRadius.circular(16),
+          border: Border.all(
+            color: AppColors.border.withValues(alpha: 0.55),
+          ),
+        ),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Row(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                DriverPortrait(
+                  name: prefs.favoriteF1Driver,
+                  code: f1Profile?.code,
+                  number: f1Profile?.number,
+                  wikiTitle: f1Profile?.wikiTitle,
+                  isF1: true,
+                  accentColor: AppColors.f1Red,
+                  size: 38,
+                ),
+                const SizedBox(width: 8),
+                DriverPortrait(
+                  name: prefs.favoriteMotoRider,
+                  code: motoProfile?.code,
+                  number: motoProfile?.number,
+                  wikiTitle: motoProfile?.wikiTitle,
+                  isF1: false,
+                  accentColor: AppColors.motoGpOrange,
+                  size: 38,
+                ),
+              ],
             ),
-            boxShadow: [
-              BoxShadow(
-                color: Colors.black.withValues(alpha: 0.38),
-                blurRadius: 14,
-                offset: const Offset(0, 6),
+            const SizedBox(height: 8),
+            Text(
+              'PADDOCK PASS',
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: AppTextStyles.telemetrySm(
+                color: AppColors.textSecondary,
+              ).copyWith(
+                fontSize: 8.5,
+                fontWeight: FontWeight.w600,
+                letterSpacing: 0.6,
               ),
-            ],
-          ),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              // Top Paddock Pass Strip
-              Container(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 8,
-                  vertical: 4,
-                ),
-                decoration: BoxDecoration(
-                  borderRadius: const BorderRadius.vertical(
-                    top: Radius.circular(14),
-                  ),
-                  gradient: LinearGradient(
-                    colors: [
-                      AppColors.f1Red.withValues(alpha: 0.85),
-                      AppColors.motoGpOrange.withValues(alpha: 0.85),
-                    ],
-                  ),
-                ),
-                child: Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                  children: [
-                    Text(
-                      'PADDOCK PASS',
-                      style: AppTextStyles.telemetrySm(
-                        color: Colors.white,
-                      ).copyWith(
-                        fontSize: 7.5,
-                        fontWeight: FontWeight.w700,
-                        letterSpacing: 0.5,
-                      ),
-                    ),
-                    const Icon(
-                      Icons.verified_rounded,
-                      size: 10,
-                      color: Colors.white,
-                    ),
-                  ],
-                ),
-              ),
-              Padding(
-                padding: const EdgeInsets.fromLTRB(8, 7, 8, 8),
-                child: Column(
-                  children: [
-                    Row(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      children: [
-                        Container(
-                          padding: const EdgeInsets.all(1.5),
-                          decoration: BoxDecoration(
-                            shape: BoxShape.circle,
-                            border: Border.all(
-                              color: AppColors.f1Red,
-                              width: 1.5,
-                            ),
-                          ),
-                          child: DriverPortrait(
-                            name: prefs.favoriteF1Driver,
-                            code: f1Profile?.code,
-                            number: f1Profile?.number,
-                            wikiTitle: f1Profile?.wikiTitle,
-                            isF1: true,
-                            accentColor: AppColors.f1Red,
-                            size: 36,
-                          ),
-                        ),
-                        const SizedBox(width: 6),
-                        Container(
-                          padding: const EdgeInsets.all(1.5),
-                          decoration: BoxDecoration(
-                            shape: BoxShape.circle,
-                            border: Border.all(
-                              color: AppColors.motoGpOrange,
-                              width: 1.5,
-                            ),
-                          ),
-                          child: DriverPortrait(
-                            name: prefs.favoriteMotoRider,
-                            code: motoProfile?.code,
-                            number: motoProfile?.number,
-                            wikiTitle: motoProfile?.wikiTitle,
-                            isF1: false,
-                            accentColor: AppColors.motoGpOrange,
-                            size: 36,
-                          ),
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: 6),
-                    Text(
-                      prefs.favoriteF1Driver.split(' ').last,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: AppTextStyles.titleSm(
-                        color: AppColors.textPrimary,
-                      ).copyWith(fontSize: 10.5, height: 1.1),
-                    ),
-                    const SizedBox(height: 5),
-                    Row(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      children: [
-                        _MiniTelemetryChip(
-                          label: 'F1',
-                          color: AppColors.f1Red,
-                        ),
-                        const SizedBox(width: 4),
-                        _MiniTelemetryChip(
-                          label: 'MOTOGP',
-                          color: AppColors.motoGpOrange,
-                        ),
-                      ],
-                    ),
-                  ],
-                ),
-              ),
-            ],
-          ),
+            ),
+          ],
         ),
       ),
     );
   }
 
-  /// Slide 5: PitWall Fast Facts (Large pitwall_icon.png with Neon Red-Orange Glow)
+  /// Slide 5: PitWall Fast Facts (Clean App Icon without Heavy Neon Glow)
   Widget _buildSlide5FastFacts(AppStrings strings) {
     return _HighlightSlideFrame(
-      gradientColors: [
-        const Color(0xFF0A1429),
-        AppColors.f1Red.withValues(alpha: 0.20),
-        AppColors.motoGpOrange.withValues(alpha: 0.20),
-      ],
-      spotlightColor: AppColors.f1Red,
-      stripeColor: AppColors.motoGpOrange,
+      tintColor: AppColors.f1Red,
       badgeText: strings.bannerFactsBadge,
       badgeColor: AppColors.f1Red,
       title: strings.bannerFactsTitle,
@@ -2063,33 +1802,16 @@ class _HomeHighlightBannerCarouselState
       ctaColor: AppColors.f1Red,
       onTap: widget.onOpenStandings,
       rightVisual: Container(
-        width: 108,
-        height: 108,
-        padding: const EdgeInsets.all(4),
+        width: 96,
+        height: 96,
         decoration: BoxDecoration(
-          borderRadius: BorderRadius.circular(24),
-          gradient: const LinearGradient(
-            begin: Alignment.topLeft,
-            end: Alignment.bottomRight,
-            colors: [AppColors.f1Red, AppColors.motoGpOrange],
+          borderRadius: BorderRadius.circular(20),
+          border: Border.all(
+            color: AppColors.border.withValues(alpha: 0.7),
           ),
-          boxShadow: [
-            BoxShadow(
-              color: AppColors.f1Red.withValues(alpha: 0.45),
-              blurRadius: 22,
-              spreadRadius: 1,
-              offset: const Offset(-4, 0),
-            ),
-            BoxShadow(
-              color: AppColors.motoGpOrange.withValues(alpha: 0.40),
-              blurRadius: 22,
-              spreadRadius: 1,
-              offset: const Offset(4, 2),
-            ),
-          ],
         ),
         child: ClipRRect(
-          borderRadius: BorderRadius.circular(20),
+          borderRadius: BorderRadius.circular(19),
           child: Image.asset(
             'assets/branding/pitwall_icon.png',
             fit: BoxFit.cover,
@@ -2100,18 +1822,13 @@ class _HomeHighlightBannerCarouselState
   }
 }
 
-/// Lapisan latar belakang anti-polos untuk setiap slide banner:
-/// gradien dasar + radial spotlight di sisi kanan + pola racing stripes & checkered flag tipis.
+/// Latar belakang kartu banner yang tenang, solid gelap, dengan aksen tint sangat halus.
 class _BannerDecoratedSurface extends StatelessWidget {
-  final List<Color> gradientColors;
-  final Color spotlightColor;
-  final Color stripeColor;
+  final Color tintColor;
   final Widget child;
 
   const _BannerDecoratedSurface({
-    required this.gradientColors,
-    required this.spotlightColor,
-    required this.stripeColor,
+    required this.tintColor,
     required this.child,
   });
 
@@ -2119,144 +1836,24 @@ class _BannerDecoratedSurface extends StatelessWidget {
   Widget build(BuildContext context) {
     return Container(
       decoration: BoxDecoration(
+        color: AppColors.surface,
         gradient: LinearGradient(
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
-          colors: gradientColors,
+          colors: [
+            tintColor.withValues(alpha: 0.09),
+            AppColors.surface,
+            AppColors.surface,
+          ],
         ),
       ),
-      child: Stack(
-        children: [
-          // Radial spotlight glow behind right-side visual
-          Positioned.fill(
-            child: IgnorePointer(
-              child: DecoratedBox(
-                decoration: BoxDecoration(
-                  gradient: RadialGradient(
-                    center: const Alignment(0.76, 0.02),
-                    radius: 0.72,
-                    colors: [
-                      spotlightColor.withValues(alpha: 0.24),
-                      spotlightColor.withValues(alpha: 0.05),
-                      Colors.transparent,
-                    ],
-                  ),
-                ),
-              ),
-            ),
-          ),
-          // CustomPainter: diagonal racing stripes + tilted checkered flag texture
-          Positioned.fill(
-            child: IgnorePointer(
-              child: CustomPaint(
-                painter: _BannerBackdropPainter(accentColor: stripeColor),
-              ),
-            ),
-          ),
-          child,
-        ],
-      ),
-    );
-  }
-}
-
-class _BannerBackdropPainter extends CustomPainter {
-  final Color accentColor;
-
-  const _BannerBackdropPainter({required this.accentColor});
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    // 1. Diagonal racing stripes / speed lines
-    final stripeBandPaint = Paint()
-      ..color = Colors.white.withValues(alpha: 0.035)
-      ..style = PaintingStyle.fill;
-
-    final bandPath = Path()
-      ..moveTo(size.width * 0.42, 0)
-      ..lineTo(size.width * 0.56, 0)
-      ..lineTo(size.width * 0.40, size.height)
-      ..lineTo(size.width * 0.26, size.height)
-      ..close();
-    canvas.drawPath(bandPath, stripeBandPaint);
-
-    final speedLinePaint = Paint()
-      ..color = accentColor.withValues(alpha: 0.14)
-      ..strokeWidth = 1.2
-      ..style = PaintingStyle.stroke;
-
-    for (int i = 0; i < 3; i++) {
-      final dx = size.width * (0.48 + i * 0.035);
-      canvas.drawLine(
-        Offset(dx, 0),
-        Offset(dx - size.height * 0.45, size.height),
-        speedLinePaint,
-      );
-    }
-
-    // 2. Subtle tilted checkered flag pattern at top-right corner
-    canvas.save();
-    canvas.translate(size.width - 78, -6);
-    canvas.rotate(0.18);
-    const cell = 11.0;
-    const cols = 7;
-    const rows = 5;
-    for (int r = 0; r < rows; r++) {
-      for (int c = 0; c < cols; c++) {
-        if ((r + c).isEven) {
-          final fade = (1.0 - (r / rows)) * 0.085;
-          final checkPaint = Paint()
-            ..color = Colors.white.withValues(alpha: fade.clamp(0.02, 0.09));
-          canvas.drawRect(
-            Rect.fromLTWH(c * cell, r * cell, cell, cell),
-            checkPaint,
-          );
-        }
-      }
-    }
-    canvas.restore();
-  }
-
-  @override
-  bool shouldRepaint(covariant _BannerBackdropPainter oldDelegate) {
-    return oldDelegate.accentColor != accentColor;
-  }
-}
-
-class _MiniTelemetryChip extends StatelessWidget {
-  final String label;
-  final Color color;
-
-  const _MiniTelemetryChip({
-    required this.label,
-    required this.color,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-      decoration: BoxDecoration(
-        color: color.withValues(alpha: 0.18),
-        borderRadius: BorderRadius.circular(999),
-        border: Border.all(color: color.withValues(alpha: 0.55)),
-      ),
-      child: Text(
-        label,
-        maxLines: 1,
-        overflow: TextOverflow.ellipsis,
-        style: AppTextStyles.telemetrySm(
-          color: color,
-        ).copyWith(fontSize: 7.4, fontWeight: FontWeight.w700),
-      ),
+      child: child,
     );
   }
 }
 
 class _HighlightSlideFrame extends StatelessWidget {
-  final List<Color> gradientColors;
-  final Color spotlightColor;
-  final Color stripeColor;
+  final Color tintColor;
   final String badgeText;
   final Color badgeColor;
   final String title;
@@ -2268,9 +1865,7 @@ class _HighlightSlideFrame extends StatelessWidget {
   final VoidCallback? onTap;
 
   const _HighlightSlideFrame({
-    required this.gradientColors,
-    required this.spotlightColor,
-    required this.stripeColor,
+    required this.tintColor,
     required this.badgeText,
     required this.badgeColor,
     required this.title,
@@ -2289,11 +1884,9 @@ class _HighlightSlideFrame extends StatelessWidget {
       child: InkWell(
         onTap: onTap,
         child: _BannerDecoratedSurface(
-          gradientColors: gradientColors,
-          spotlightColor: spotlightColor,
-          stripeColor: stripeColor,
+          tintColor: tintColor,
           child: Padding(
-            padding: const EdgeInsets.fromLTRB(14, 14, 12, 24),
+            padding: const EdgeInsets.fromLTRB(16, 15, 14, 24),
             child: Row(
               children: [
                 Expanded(
@@ -2312,10 +1905,10 @@ class _HighlightSlideFrame extends StatelessWidget {
                         overflow: TextOverflow.ellipsis,
                         style: GoogleFonts.rajdhani(
                           color: AppColors.textPrimary,
-                          fontSize: 19,
+                          fontSize: 19.5,
                           fontWeight: FontWeight.w700,
-                          height: 1.05,
-                          letterSpacing: 0.3,
+                          height: 1.08,
+                          letterSpacing: 0.2,
                         ),
                       ),
                       const SizedBox(height: 4),
@@ -2325,13 +1918,13 @@ class _HighlightSlideFrame extends StatelessWidget {
                         overflow: TextOverflow.ellipsis,
                         style: AppTextStyles.bodySm(
                           color: AppColors.textSecondary,
-                        ).copyWith(fontSize: 11.2, height: 1.25),
+                        ).copyWith(fontSize: 11.5, height: 1.3),
                       ),
                       const Spacer(),
                       Container(
                         padding: const EdgeInsets.symmetric(
-                          horizontal: 11,
-                          vertical: 5,
+                          horizontal: 12,
+                          vertical: 5.5,
                         ),
                         decoration: BoxDecoration(
                           color: ctaColor,
@@ -2363,7 +1956,7 @@ class _HighlightSlideFrame extends StatelessWidget {
                     ],
                   ),
                 ),
-                const SizedBox(width: 8),
+                const SizedBox(width: 10),
                 Expanded(
                   flex: 42,
                   child: Center(child: rightVisual),
@@ -2388,22 +1981,14 @@ class _BannerPillBadge extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2.5),
-      decoration: BoxDecoration(
-        color: AppColors.surfaceLow.withValues(alpha: 0.85),
-        borderRadius: BorderRadius.circular(999),
-        border: Border.all(color: textColor.withValues(alpha: 0.45)),
-      ),
-      child: Text(
-        text,
-        maxLines: 1,
-        overflow: TextOverflow.ellipsis,
-        style: AppTextStyles.labelSm(
-          color: textColor,
-          fontWeight: FontWeight.w700,
-        ).copyWith(fontSize: 8.8, letterSpacing: 0.6),
-      ),
+    return Text(
+      text,
+      maxLines: 1,
+      overflow: TextOverflow.ellipsis,
+      style: AppTextStyles.labelSm(
+        color: textColor,
+        fontWeight: FontWeight.w700,
+      ).copyWith(fontSize: 9.5, letterSpacing: 0.8),
     );
   }
 }
@@ -2549,21 +2134,13 @@ class _NewsCard extends StatelessWidget {
 
   Widget _buildFallbackThumb() {
     return Container(
-      width: 64,
-      height: 64,
+      width: 66,
+      height: 66,
       decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: AppColors.border),
-        gradient: LinearGradient(
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-          colors: [
-            tagColor.withValues(alpha: 0.24),
-            AppColors.surfaceElevated,
-          ],
-        ),
+        color: AppColors.surfaceLow,
+        borderRadius: BorderRadius.circular(12),
       ),
-      child: Icon(icon, color: tagColor, size: 26),
+      child: Icon(icon, color: tagColor.withValues(alpha: 0.85), size: 24),
     );
   }
 
@@ -2574,43 +2151,34 @@ class _NewsCard extends StatelessWidget {
     final isMotoGp = upperTag == 'MOTOGP';
     final hasImage = imageUrl != null && imageUrl!.trim().isNotEmpty;
 
-    final Color pillBg;
-    final Color pillText;
-    final Color? pillBorder;
-
+    final Color accentText;
     if (isF1) {
-      pillBg = AppColors.f1Red;
-      pillText = AppColors.onF1Red;
-      pillBorder = null;
+      accentText = AppColors.f1Red;
     } else if (isMotoGp) {
-      pillBg = AppColors.motoGpOrange;
-      pillText = AppColors.onMotoGpOrange;
-      pillBorder = null;
+      accentText = AppColors.motoGpOrange;
     } else {
-      pillBg = AppColors.surfaceHighest;
-      pillText = AppColors.textSecondary;
-      pillBorder = AppColors.outline;
+      accentText = AppColors.textSecondary;
     }
 
     return Material(
       color: AppColors.surface,
       clipBehavior: Clip.antiAlias,
       shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(20),
-        side: const BorderSide(color: AppColors.border),
+        borderRadius: BorderRadius.circular(18),
+        side: BorderSide(color: AppColors.border.withValues(alpha: 0.6)),
       ),
       child: InkWell(
         onTap: onTap,
         child: Padding(
-          padding: const EdgeInsets.all(10),
+          padding: const EdgeInsets.all(12),
           child: Row(
             children: [
               if (hasImage)
                 ClipRRect(
-                  borderRadius: BorderRadius.circular(14),
+                  borderRadius: BorderRadius.circular(12),
                   child: SizedBox(
-                    width: 64,
-                    height: 64,
+                    width: 66,
+                    height: 66,
                     child: Image.network(
                       imageUrl!.trim(),
                       fit: BoxFit.cover,
@@ -2620,7 +2188,7 @@ class _NewsCard extends StatelessWidget {
                 )
               else
                 _buildFallbackThumb(),
-              const SizedBox(width: 12),
+              const SizedBox(width: 14),
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -2629,20 +2197,17 @@ class _NewsCard extends StatelessWidget {
                       children: [
                         Container(
                           padding: const EdgeInsets.symmetric(
-                            horizontal: 8,
+                            horizontal: 7,
                             vertical: 2,
                           ),
                           decoration: BoxDecoration(
-                            color: pillBg,
-                            borderRadius: BorderRadius.circular(999),
-                            border: pillBorder != null
-                                ? Border.all(color: pillBorder)
-                                : null,
+                            color: accentText.withValues(alpha: 0.12),
+                            borderRadius: BorderRadius.circular(6),
                           ),
                           child: Text(
                             upperTag,
                             style: AppTextStyles.labelSm(
-                              color: pillText,
+                              color: accentText,
                               fontWeight: FontWeight.w700,
                             ).copyWith(fontSize: 9.5),
                           ),
@@ -2651,28 +2216,28 @@ class _NewsCard extends StatelessWidget {
                         Text(
                           timeAgo,
                           style: AppTextStyles.telemetrySm(
-                            color: AppColors.textSecondary,
+                            color: AppColors.textMuted,
                           ).copyWith(fontSize: 10),
                         ),
                       ],
                     ),
-                    const SizedBox(height: 6),
+                    const SizedBox(height: 7),
                     Text(
                       title,
                       maxLines: 2,
                       overflow: TextOverflow.ellipsis,
                       style: AppTextStyles.titleSm(
                         color: AppColors.textPrimary,
-                      ).copyWith(height: 1.25),
+                      ).copyWith(height: 1.3, fontSize: 13.8),
                     ),
                   ],
                 ),
               ),
-              const SizedBox(width: 4),
+              const SizedBox(width: 6),
               const Icon(
                 Icons.chevron_right_rounded,
                 color: AppColors.textMuted,
-                size: 20,
+                size: 18,
               ),
             ],
           ),
