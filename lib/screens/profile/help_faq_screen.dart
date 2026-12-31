@@ -35,9 +35,9 @@ class _HelpFaqScreenState extends State<HelpFaqScreen> {
   String _query = '';
   String _selectedCategory = 'All'; // 'All' | 'Account' | 'Features' | 'Community'
 
-  static const String _appVersion = 'PitWall v1.6.1';
+  static const String _appVersion = 'PitWall v1.6.5';
   static const String _supportEmailUri =
-      'mailto:pitwall.support@example.com?subject=PitWall%20Feedback%20v1.6.1';
+      'mailto:pitwall.support@example.com?subject=PitWall%20Feedback%20v1.6.5';
 
   static const List<_FaqItem> _faqItems = [
     _FaqItem(

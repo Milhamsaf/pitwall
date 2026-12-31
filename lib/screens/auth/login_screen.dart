@@ -6,10 +6,12 @@ import '../../core/theme/app_theme.dart';
 import '../../l10n/app_strings.dart';
 import '../../services/auth_service.dart';
 import '../../services/firebase_bootstrap.dart';
+import '../../services/otp_service.dart';
 import '../../services/user_preferences_service.dart';
 import '../../widgets/driver_portrait.dart';
 import '../main_shell.dart';
 import 'forgot_password_screen.dart';
+import 'otp_verification_screen.dart';
 
 class _PaddockQuote {
   final String quote;
@@ -199,26 +201,29 @@ class _LoginScreenState extends State<LoginScreen> {
     setState(() => _isLoading = true);
     try {
       if (_isSignUpMode) {
-        final cred = await AuthService.instance.register(
-          name: name,
+        final otpResult = await OtpService.instance.sendOtp(
           email: identifier,
-          password: password,
-          username: username,
+          userName: name,
         );
-        final uid = cred.user?.uid;
-        if (uid != null) {
-          try {
-            await UserPreferencesService.instance.update(
-              uid: uid,
-              displayName: name,
-              username: username,
-              defaultSeries:
-                  UserPreferencesService.instance.current.defaultSeries,
-            );
-          } on ProfileSyncException catch (e) {
-            if (mounted) _showMessage(e.message);
-          }
+        if (!mounted) return;
+        if (!otpResult.success) {
+          _showMessage(
+            otpResult.errorMessage ?? 'Gagal mengirim kode OTP ke email Anda.',
+          );
+          return;
         }
+        setState(() => _isLoading = false);
+        await Navigator.of(context).push(
+          MaterialPageRoute(
+            builder: (_) => OtpVerificationScreen(
+              name: name,
+              username: username,
+              email: identifier,
+              password: password,
+            ),
+          ),
+        );
+        return;
       } else {
         await AuthService.instance.signIn(
           email: identifier,

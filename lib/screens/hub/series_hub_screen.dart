@@ -198,69 +198,83 @@ class _SeriesHubScreenState extends State<SeriesHubScreen> {
 
                             const SizedBox(height: 14),
 
-                            // 2. COMPACT ROUNDED SERIES HERO BANNER CARD (Tajam di Light & Dark Mode)
+                            // 2. COMPACT ROUNDED SERIES HERO BANNER CARD (Selalu gelap #0B0F17 di Light & Dark Mode)
                             AnimatedContainer(
                               duration: const Duration(milliseconds: 260),
                               width: double.infinity,
-                              height: 124,
+                              height: 128,
                               decoration: BoxDecoration(
+                                color: const Color(0xFF0B0F17),
                                 borderRadius: BorderRadius.circular(20),
                                 border: Border.all(
-                                  color: activeAccent.withValues(
-                                    alpha: palette.isLight ? 0.32 : 0.45,
-                                  ),
-                                  width: 1.1,
+                                  color: palette.isLight
+                                      ? activeAccent.withValues(alpha: 0.34)
+                                      : Colors.white.withValues(alpha: 0.08),
+                                  width: 1.0,
                                 ),
                                 boxShadow: palette.isLight
                                     ? [
                                         BoxShadow(
+                                          color: const Color(0xFF0B0F17)
+                                              .withValues(alpha: 0.16),
+                                          blurRadius: 18,
+                                          offset: const Offset(0, 8),
+                                        ),
+                                        BoxShadow(
                                           color: activeAccent.withValues(
-                                            alpha: 0.14,
+                                            alpha: 0.12,
                                           ),
-                                          blurRadius: 16,
-                                          offset: const Offset(0, 6),
+                                          blurRadius: 20,
+                                          offset: const Offset(0, 4),
                                         ),
                                       ]
                                     : null,
-                                gradient: LinearGradient(
-                                  begin: Alignment.topLeft,
-                                  end: Alignment.bottomRight,
-                                  colors: _isF1Selected
-                                      ? const [
-                                          Color(0xFF2B090E),
-                                          Color(0xFF140D1B),
-                                          Color(0xFF0C1222),
-                                        ]
-                                      : const [
-                                          Color(0xFF2E1408),
-                                          Color(0xFF17101C),
-                                          Color(0xFF0C1222),
-                                        ],
-                                ),
                               ),
                               child: ClipRRect(
-                                borderRadius: BorderRadius.circular(19),
+                                borderRadius: BorderRadius.circular(20),
                                 child: Stack(
                                   fit: StackFit.expand,
                                   children: [
-                                    // Subtle Series Radial Spotlight Glow
+                                    // Base Dark Obsidian Gradient (#0B0F17)
+                                    DecoratedBox(
+                                      decoration: BoxDecoration(
+                                        gradient: LinearGradient(
+                                          begin: Alignment.topLeft,
+                                          end: Alignment.bottomRight,
+                                          colors: [
+                                            Color.lerp(
+                                              const Color(0xFF0B0F17),
+                                              activeAccent,
+                                              0.14,
+                                            )!,
+                                            const Color(0xFF0B0F17),
+                                            const Color(0xFF090D14),
+                                          ],
+                                        ),
+                                      ),
+                                    ),
+                                    // Subtle Series Radial Spotlight Glow (Red F1 / Orange MotoGP)
                                     IgnorePointer(
                                       child: DecoratedBox(
                                         decoration: BoxDecoration(
                                           gradient: RadialGradient(
                                             center: Alignment.center,
-                                            radius: 0.85,
+                                            radius: 0.88,
                                             colors: [
                                               activeAccent.withValues(
-                                                alpha: 0.24,
+                                                alpha: 0.22,
+                                              ),
+                                              activeAccent.withValues(
+                                                alpha: 0.06,
                                               ),
                                               Colors.transparent,
                                             ],
+                                            stops: const [0.0, 0.48, 1.0],
                                           ),
                                         ),
                                       ),
                                     ),
-                                    // Clean Centered Series Logo
+                                    // Clean Centered Series Logo (Blends seamlessly into #0B0F17)
                                     Center(
                                       child: AnimatedSwitcher(
                                         duration:

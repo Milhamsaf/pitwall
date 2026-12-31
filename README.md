@@ -1,4 +1,4 @@
-# PitWall — F1 & MotoGP Motorsport Companion (`v1.6.1`)
+# PitWall — F1 & MotoGP Motorsport Companion (`v1.6.5`)
 
 **PitWall** adalah aplikasi lintas platform (Android & Web) berbasis **Flutter** dan **Firebase** untuk penggemar **Formula 1** dan **MotoGP** musim 2026. Aplikasi ini menggabungkan telemetri balapan, ensiklopedia 46 sirkuit & 44 pembalap/rider beserta Hall of Legends, klasemen real-time, berita paddock, komunitas sosial, sistem Fan Polls interaktif, hingga manajemen laporan bug & masukan.
 
@@ -6,8 +6,8 @@
 
 ## Fitur Utama
 
-### 1. Autentikasi Lengkap (Firebase Authentication)
-- **Register (Daftar Akun):** Pembuatan akun baru dengan nama lengkap, username unik (`usernames/{username}`), email, dan password beserta indikator kekuatan kata sandi.
+### 1. Autentikasi Lengkap (Firebase Authentication + Email OTP)
+- **Register + Verifikasi 6-Digit Email OTP (EmailJS REST API):** Pembuatan akun baru dengan nama lengkap, username unik (`usernames/{username}`), email, dan password beserta indikator kekuatan kata sandi. Sebelum akun Firebase dibuat, sistem mengirim **kode OTP 6 digit acak (`Random.secure()`, berlaku 5 menit)** ke email pengguna melalui **EmailJS REST API** (dengan layar verifikasi 6 kotak angka, dukungan paste, dan tombol kirim ulang ber-countdown 60 detik).
 - **Login (Email atau Username):** Mendukung masuk menggunakan alamat Email maupun Username + Password, serta sinkronisasi otomatis profil & preferensi dari Cloud Firestore (`users/{uid}`).
 - **Forgot Password & Change Password:** Reset kata sandi melalui email Firebase Auth serta pembaruan kata sandi langsung dari halaman Profil.
 - **Logout & Delete Account:** Keluar akun dengan pembersihan state sesi lokal, serta penghapusan akun dengan konfirmasi ganda.
@@ -43,7 +43,7 @@ Seluruh modul interaktif terhubung secara real-time ke Cloud Firestore:
 - **Validasi Form Jelas:** Setiap form (Login, Register, Edit Profile, Community Post/Comment, Report Bug & Feedback) menampilkan pesan kesalahan yang spesifik saat input kosong, format email/username salah, panjang karakter kurang, atau konfirmasi password tidak cocok.
 - **Keamanan Data & Firestore Security Rules:**
   - Operasi tulis pada `users`, `community_posts`, `comments`, `rider_votes`, dan `bug_reports` memverifikasi kepemilikan `request.auth.uid` sehingga pengguna hanya dapat mengedit atau menghapus data miliknya sendiri.
-  - Tidak ada API key sensitif yang disimpan di dalam kode sumber (Access Key Web3Forms dibaca melalui `--dart-define=WEB3FORMS_KEY=...`).
+  - Tidak ada API key sensitif yang disimpan di dalam kode sumber (Access Key Web3Forms dan kredensial EmailJS `EMAILJS_SERVICE_ID`, `EMAILJS_TEMPLATE_ID`, `EMAILJS_PUBLIC_KEY` dibaca melalui `--dart-define`).
 
 ---
 
@@ -52,7 +52,7 @@ Seluruh modul interaktif terhubung secara real-time ke Cloud Firestore:
 - **Framework & Bahasa:** Flutter & Dart SDK (`^3.13.5`)
 - **Backend & Database:** Firebase Authentication, Cloud Firestore
 - **Public Motorsport APIs:** Jolpica F1 API (Ergast-compatible), OpenF1 API, Motorsport RSS (`rss2json`), Wikimedia REST API, YouTube Official Highlights
-- **Integrasi Email Laporan:** Web3Forms API (via `http`, kompatibel Android & Web tanpa `dart:io`)
+- **Integrasi Email & OTP:** EmailJS REST API (verifikasi 6-digit Email OTP saat Register) & Web3Forms API (salinan Report Bug & Feedback via `http`, kompatibel Android & Web tanpa `dart:io`)
 - **UI & Utilitas:** `google_fonts`, `shared_preferences`, `image_picker`, `url_launcher`, `youtube_player_iframe`
 
 ---
@@ -68,13 +68,13 @@ lib/
 ├── data/                         # Katalog 46 sirkuit, 22 tim, 44 pembalap, legenda, jadwal MotoGP, video sirkuit
 ├── l10n/                         # Lokalisasi real-time Bahasa Indonesia & English (app_strings.dart)
 ├── models/                       # Model data Firestore & API (NewsArticle, CommunityPost, StandingEntry, dll.)
-├── services/                     # AuthService, FirestoreService, CommunityService, VotingService,
+├── services/                     # AuthService, OtpService, FirestoreService, CommunityService, VotingService,
 │                                 # BugReportService, JolpicaF1Service, OpenF1Service, MotorsportNewsService, dll.
 ├── widgets/                      # Komponen reusable (SeriesToggle, TeamLogoBadge, DriverPortrait, CountryFlag, dll.)
 └── screens/
     ├── splash/                   # AnimatedSplashScreen (Starting Lights 60fps)
     ├── onboarding/               # OnboardingScreen (3 slide + Personalize Your Paddock)
-    ├── auth/                     # LoginScreen, RegisterScreen, ForgotPasswordScreen
+    ├── auth/                     # LoginScreen, RegisterScreen, OtpVerificationScreen, ForgotPasswordScreen
     ├── main_shell.dart           # Navigasi utama aplikasi
     ├── home/                     # HomeScreen (Dashboard utama)
     ├── hub/                      # SeriesHubScreen & HeadToHeadScreen
@@ -119,17 +119,17 @@ flutter pub get
 ### 4. Menjalankan Aplikasi
 - **Flutter Web (Chrome):**
   ```bash
-  flutter run -d chrome --dart-define=WEB3FORMS_KEY=your_web3forms_access_key_here
+  flutter run -d chrome --dart-define=WEB3FORMS_KEY=your_web3forms_access_key_here --dart-define=EMAILJS_SERVICE_ID=your_emailjs_service_id --dart-define=EMAILJS_TEMPLATE_ID=your_emailjs_template_id --dart-define=EMAILJS_PUBLIC_KEY=your_emailjs_public_key
   ```
 - **Android Emulator / Perangkat Fisik:**
   ```bash
-  flutter run --dart-define=WEB3FORMS_KEY=your_web3forms_access_key_here
+  flutter run --dart-define=WEB3FORMS_KEY=your_web3forms_access_key_here --dart-define=EMAILJS_SERVICE_ID=your_emailjs_service_id --dart-define=EMAILJS_TEMPLATE_ID=your_emailjs_template_id --dart-define=EMAILJS_PUBLIC_KEY=your_emailjs_public_key
   ```
-  > Jika dijalankan tanpa `--dart-define=WEB3FORMS_KEY=...`, aplikasi tetap berjalan normal dan seluruh laporan *Report Bug & Feedback* tetap tersimpan ke Cloud Firestore (`bug_reports`) tanpa error.
+  > Jika dijalankan tanpa `--dart-define=WEB3FORMS_KEY=...`, laporan *Report Bug & Feedback* tetap tersimpan ke Cloud Firestore (`bug_reports`) tanpa error. Jika kredensial `EMAILJS_*` belum disetel, alur Register menampilkan pesan konfigurasi yang jelas tanpa crash.
 
 ### 5. Build Android Release APK
 ```bash
-flutter build apk --release --dart-define=WEB3FORMS_KEY=your_web3forms_access_key_here
+flutter build apk --release --dart-define=WEB3FORMS_KEY=your_web3forms_access_key_here --dart-define=EMAILJS_SERVICE_ID=your_emailjs_service_id --dart-define=EMAILJS_TEMPLATE_ID=your_emailjs_template_id --dart-define=EMAILJS_PUBLIC_KEY=your_emailjs_public_key
 ```
 File APK hasil build akan tersedia di `build/app/outputs/flutter-apk/app-release.apk`.
 
