@@ -257,6 +257,151 @@ class _ProfileScreenState extends State<ProfileScreen> {
     }
   }
 
+  Future<void> _showFontPicker({
+    required String currentFont,
+    required AppStrings strings,
+  }) async {
+    final palette = PitWallPalette.of(context);
+    final picked = await showModalBottomSheet<String>(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: palette.surface,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+      ),
+      builder: (ctx) {
+        final p = PitWallPalette.of(ctx);
+        return SafeArea(
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(16, 14, 16, 20),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Center(
+                  child: Container(
+                    width: 40,
+                    height: 4,
+                    decoration: BoxDecoration(
+                      color: p.border,
+                      borderRadius: BorderRadius.circular(999),
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 14),
+                Text(
+                  strings.fontPickerTitle,
+                  style: AppTextStyles.headlineSm(color: p.textPrimary),
+                ),
+                const SizedBox(height: 12),
+                ...kPitWallFontOptions.map((opt) {
+                  final isSelected = opt.key == currentFont;
+                  return Padding(
+                    padding: const EdgeInsets.only(bottom: 9),
+                    child: Material(
+                      color: isSelected
+                          ? AppColors.primary.withValues(alpha: 0.14)
+                          : p.surfaceLow,
+                      clipBehavior: Clip.antiAlias,
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(16),
+                        side: BorderSide(
+                          color: isSelected ? AppColors.primary : p.border,
+                          width: isSelected ? 1.3 : 1,
+                        ),
+                      ),
+                      child: ListTile(
+                        onTap: () => Navigator.of(ctx).pop(opt.key),
+                        title: Text(
+                          opt.label,
+                          style: UserPreferencesService.textStyleFor(
+                            opt.key,
+                            color: p.textPrimary,
+                            fontSize: 15,
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                        subtitle: Text(
+                          opt.sample,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: UserPreferencesService.textStyleFor(
+                            opt.key,
+                            color: p.textSecondary,
+                            fontSize: 12,
+                            fontWeight: FontWeight.w400,
+                          ),
+                        ),
+                        trailing: isSelected
+                            ? const Icon(
+                                Icons.check_circle_rounded,
+                                color: AppColors.primary,
+                                size: 20,
+                              )
+                            : null,
+                      ),
+                    ),
+                  );
+                }),
+              ],
+            ),
+          ),
+        );
+      },
+    );
+
+    if (picked == null || !mounted) return;
+
+    // WAJIB LOGIN SAAT MEMILIH FONT (Guest tetap boleh lihat daftar, tidak bisa ganti)
+    final currentUser = FirebaseBootstrap.isInitialized
+        ? FirebaseAuth.instance.currentUser
+        : null;
+    if (currentUser == null) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(strings.fontLoginRequired),
+          behavior: SnackBarBehavior.floating,
+          action: SnackBarAction(
+            label: 'Login',
+            textColor: AppColors.f1Red,
+            onPressed: () {
+              if (!mounted) return;
+              Navigator.of(context).push(
+                MaterialPageRoute(builder: (_) => const LoginScreen()),
+              );
+            },
+          ),
+        ),
+      );
+      return;
+    }
+
+    if (picked == currentFont) return;
+
+    try {
+      await UserPreferencesService.instance.update(
+        uid: currentUser.uid,
+        fontFamily: picked,
+      );
+    } on ProfileSyncException catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(e.message),
+          behavior: SnackBarBehavior.floating,
+        ),
+      );
+    } catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text('Gagal menyinkronkan font: $e'),
+          behavior: SnackBarBehavior.floating,
+        ),
+      );
+    }
+  }
+
   Future<void> _showAppearancePicker({
     required String currentAppearance,
     required String? uid,
@@ -1292,6 +1437,17 @@ class _ProfileScreenState extends State<ProfileScreen> {
                                         language: val,
                                       );
                                     },
+                                  ),
+                                ),
+                                Divider(height: 1, color: palette.border),
+                                _SettingsTile(
+                                  icon: Icons.font_download_outlined,
+                                  title: strings.fontFamilyLabel,
+                                  trailingText: UserPreferencesService
+                                      .fontDisplayName(prefs.fontFamily),
+                                  onTap: () => _showFontPicker(
+                                    currentFont: prefs.fontFamily,
+                                    strings: strings,
                                   ),
                                 ),
                                 Divider(height: 1, color: palette.border),

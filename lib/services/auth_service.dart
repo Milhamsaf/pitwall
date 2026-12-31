@@ -13,7 +13,9 @@ class AuthException implements Exception {
   const AuthException(this.message, {this.code});
 
   @override
-  String toString() => code != null ? '$message [$code]' : message;
+  String toString() => code != null && !message.contains('[$code]')
+      ? '$message [$code]'
+      : message;
 }
 
 class AuthService {
@@ -45,19 +47,30 @@ class AuthService {
 
   /// Login menggunakan **Email** ATAU **Username** + Password.
   ///
-  /// Jika input mengandung `@`, langsung login via Firebase Auth.
-  /// Jika tidak mengandung `@`, cari email di koleksi `usernames/{username}`
-  /// (atau fallback query `users` where `username == input`).
+  /// Jika input berupa email (mengandung `@` bukan di awalan), langsung login via Firebase Auth.
+  /// Jika input berupa username (dengan atau tanpa awalan `@`), lookup HANYA membaca
+  /// dokumen `usernames/{usernameLowercase}` dan tidak pernah menyentuh koleksi `users`
+  /// sebelum autentikasi selesai.
   Future<UserCredential> signIn({
     required String email,
     required String password,
   }) async {
     final identifier = email.trim();
+    if (identifier.isEmpty) {
+      throw const AuthException(
+        'Masukkan email atau username yang valid.',
+        code: 'invalid-identifier',
+      );
+    }
+
+    final isEmail = !identifier.startsWith('@') && identifier.contains('@');
     String resolvedEmail = identifier;
 
-    if (!identifier.contains('@')) {
-      final normalizedUsername =
-          identifier.replaceFirst(RegExp(r'^@'), '').toLowerCase();
+    if (!isEmail) {
+      final normalizedUsername = identifier
+          .replaceFirst(RegExp(r'^@+'), '')
+          .trim()
+          .toLowerCase();
       if (normalizedUsername.isEmpty) {
         throw const AuthException(
           'Masukkan email atau username yang valid.',
@@ -65,6 +78,7 @@ class AuthService {
         );
       }
 
+      resolvedEmail = '';
       try {
         final db = FirebaseFirestore.instance;
         final usernameDoc =
@@ -72,27 +86,20 @@ class AuthService {
         if (usernameDoc.exists) {
           resolvedEmail =
               ((usernameDoc.data()?['email'] as String?) ?? '').trim();
-        } else {
-          final querySnap = await db
-              .collection('users')
-              .where('username', isEqualTo: normalizedUsername)
-              .limit(1)
-              .get();
-          if (querySnap.docs.isNotEmpty) {
-            resolvedEmail =
-                ((querySnap.docs.first.data()['email'] as String?) ?? '')
-                    .trim();
-          }
         }
       } on FirebaseException catch (e) {
         debugPrint('[AuthService.signIn] Username lookup failed: ${e.code}');
+        if (e.code == 'not-found') {
+          throw const AuthException(
+            'Username tidak ditemukan. Gunakan @username atau email yang terdaftar.',
+          );
+        }
         throw AuthException(_mapFirebaseError(e), code: e.code);
       }
 
       if (resolvedEmail.isEmpty) {
-        throw AuthException(
-          'Username "@$normalizedUsername" tidak ditemukan. Periksa kembali atau masuk dengan email.',
-          code: 'username-not-found',
+        throw const AuthException(
+          'Username tidak ditemukan. Gunakan @username atau email yang terdaftar.',
         );
       }
     }
@@ -125,8 +132,24 @@ class AuthService {
 
   /// Validasi format username (3–20 karakter, huruf kecil/angka/underscore).
   static bool isValidUsername(String raw) {
-    final cleaned = raw.trim().toLowerCase();
+    final cleaned =
+        raw.trim().replaceFirst(RegExp(r'^@+'), '').trim().toLowerCase();
     return RegExp(r'^[a-z0-9_]{3,20}$').hasMatch(cleaned);
+  }
+
+  static String _deriveFallbackUsername(String email, String uid) {
+    final prefix = email
+        .split('@')
+        .first
+        .toLowerCase()
+        .replaceAll(RegExp(r'[^a-z0-9_]'), '');
+    final suffix = uid.toLowerCase().replaceAll(RegExp(r'[^a-z0-9]'), '');
+    final shortSuffix = suffix.length >= 4 ? suffix.substring(0, 4) : suffix;
+    var candidate = prefix.length >= 3 ? prefix : '${prefix}_$shortSuffix';
+    if (candidate.length < 3) {
+      candidate = 'fan_$shortSuffix';
+    }
+    return candidate.length > 20 ? candidate.substring(0, 20) : candidate;
   }
 
   /// Mendaftarkan akun baru beserta validasi & mapping `usernames/{username}` di Firestore.
@@ -136,7 +159,11 @@ class AuthService {
     required String password,
     String? username,
   }) async {
-    final normalizedUsername = (username ?? '').trim().toLowerCase();
+    final normalizedUsername = (username ?? '')
+        .trim()
+        .replaceFirst(RegExp(r'^@+'), '')
+        .trim()
+        .toLowerCase();
     if (normalizedUsername.isNotEmpty) {
       if (!isValidUsername(normalizedUsername)) {
         throw const AuthException(
@@ -204,24 +231,26 @@ class AuthService {
             email: trimmedEmail,
           ),
         );
-        if (normalizedUsername.isNotEmpty) {
-          final db = FirebaseFirestore.instance;
-          await db.collection('users').doc(user.uid).set(
-            {
-              'username': normalizedUsername,
-              'displayName': trimmedName,
-            },
-            SetOptions(merge: true),
-          );
-          await db.collection('usernames').doc(normalizedUsername).set(
-            {
-              'email': trimmedEmail,
-              'uid': user.uid,
-              'createdAt': FieldValue.serverTimestamp(),
-            },
-            SetOptions(merge: true),
-          );
-        }
+        final effectiveUsername = normalizedUsername.isNotEmpty
+            ? normalizedUsername
+            : _deriveFallbackUsername(trimmedEmail, user.uid);
+        final db = FirebaseFirestore.instance;
+        await db.collection('users').doc(user.uid).set(
+          {
+            'username': effectiveUsername,
+            'displayName': trimmedName,
+          },
+          SetOptions(merge: true),
+        );
+        await db.collection('usernames').doc(effectiveUsername).set(
+          {
+            'uid': user.uid,
+            'email': trimmedEmail,
+            'username': effectiveUsername,
+            'createdAt': FieldValue.serverTimestamp(),
+          },
+          SetOptions(merge: true),
+        );
       } on FirebaseException catch (e) {
         debugPrint(
           '[AuthService.register] createUserProfile failed: ${e.code} - ${e.message}',

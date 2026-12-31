@@ -61,6 +61,12 @@ class AppStrings {
   String get speedUnit => isId ? 'Satuan Kecepatan' : 'Speed Unit';
   String get language => isId ? 'Bahasa' : 'Language';
   String get languageDisplay => isId ? 'Indonesia' : 'English';
+  String get fontFamilyLabel => isId ? 'Jenis Huruf' : 'Font';
+  String get fontPickerTitle =>
+      isId ? 'Pilih Jenis Huruf' : 'Choose App Font';
+  String get fontLoginRequired => isId
+      ? 'Login dulu untuk mengganti font aplikasi'
+      : 'Sign in first to change the app font';
   String get appAppearance => isId ? 'Tampilan Aplikasi' : 'App Appearance';
   String get raceReminderTitle =>
       isId ? 'Pengingat Akhir Pekan Balap' : 'Race Weekend Reminder';
@@ -237,6 +243,17 @@ class AppStrings {
       ? 'Belum ada komentar. Jadilah yang pertama!'
       : 'No comments yet. Be the first!';
   String get communityDeletePost => isId ? 'Hapus Postingan' : 'Delete Post';
+  String get communityEditPost => isId ? 'Edit Postingan' : 'Edit Post';
+  String get communityEditComment => isId ? 'Edit Komentar' : 'Edit Comment';
+  String get communityDeleteComment =>
+      isId ? 'Hapus Komentar' : 'Delete Comment';
+  String get communityEditedLabel => isId ? '(diedit)' : '(edited)';
+  String get communityPostUpdated =>
+      isId ? 'Postingan berhasil diperbarui!' : 'Post updated!';
+  String get communityCommentUpdated =>
+      isId ? 'Komentar berhasil diperbarui!' : 'Comment updated!';
+  String get communityCommentDeleted =>
+      isId ? 'Komentar dihapus.' : 'Comment deleted.';
   String get communitySignInPrompt => isId
       ? 'Masuk atau buat akun PitWall untuk memposting, menyukai, dan berkomentar.'
       : 'Sign in or create a PitWall account to post, like, and comment.';

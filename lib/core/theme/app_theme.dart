@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
+import '../../services/user_preferences_service.dart';
 
 class AppColors {
   // Core Deep Navy Palette (Default Midnight Navy)
@@ -164,26 +165,32 @@ class PitWallPalette extends ThemeExtension<PitWallPalette> {
 }
 
 class AppTextStyles {
+  static String get _activeFont =>
+      UserPreferencesService.instance.current.fontFamily;
+
   static TextStyle headlineSm({Color color = AppColors.textPrimary}) =>
-      GoogleFonts.rajdhani(
+      UserPreferencesService.textStyleFor(
+        _activeFont,
         color: color,
         fontSize: 18,
         fontWeight: FontWeight.w600,
-        letterSpacing: 0.5,
+        letterSpacing: 0.4,
         height: 22 / 18,
       );
 
   static TextStyle titleMd({Color color = AppColors.textPrimary}) =>
-      GoogleFonts.rajdhani(
+      UserPreferencesService.textStyleFor(
+        _activeFont,
         color: color,
         fontSize: 16,
         fontWeight: FontWeight.w600,
-        letterSpacing: 0.3,
+        letterSpacing: 0.2,
         height: 22 / 16,
       );
 
   static TextStyle titleSm({Color color = AppColors.textPrimary}) =>
-      GoogleFonts.rajdhani(
+      UserPreferencesService.textStyleFor(
+        _activeFont,
         color: color,
         fontSize: 14,
         fontWeight: FontWeight.w600,
@@ -192,7 +199,8 @@ class AppTextStyles {
       );
 
   static TextStyle bodyMd({Color color = AppColors.textPrimary}) =>
-      GoogleFonts.inter(
+      UserPreferencesService.textStyleFor(
+        _activeFont,
         color: color,
         fontSize: 14,
         fontWeight: FontWeight.w400,
@@ -201,7 +209,8 @@ class AppTextStyles {
       );
 
   static TextStyle bodySm({Color color = AppColors.textSecondary}) =>
-      GoogleFonts.inter(
+      UserPreferencesService.textStyleFor(
+        _activeFont,
         color: color,
         fontSize: 12,
         fontWeight: FontWeight.w400,
@@ -213,11 +222,12 @@ class AppTextStyles {
     Color color = AppColors.textPrimary,
     FontWeight fontWeight = FontWeight.w600,
   }) =>
-      GoogleFonts.inter(
+      UserPreferencesService.textStyleFor(
+        _activeFont,
         color: color,
         fontSize: 12,
         fontWeight: fontWeight,
-        letterSpacing: 0.4,
+        letterSpacing: 0.35,
         height: 16 / 12,
       );
 
@@ -225,11 +235,12 @@ class AppTextStyles {
     Color color = AppColors.textPrimary,
     FontWeight fontWeight = FontWeight.w600,
   }) =>
-      GoogleFonts.inter(
+      UserPreferencesService.textStyleFor(
+        _activeFont,
         color: color,
         fontSize: 11,
         fontWeight: fontWeight,
-        letterSpacing: 0.5,
+        letterSpacing: 0.4,
         height: 14 / 11,
       );
 
@@ -270,42 +281,51 @@ class AppTheme {
     }
   }
 
-  static ThemeData themeFor(String appearanceKey) {
+  static ThemeData themeFor(
+    String appearanceKey, {
+    String fontFamily = 'inter',
+  }) {
     final palette = paletteFor(appearanceKey);
     final isLight = palette.isLight;
     final baseTheme = isLight ? ThemeData.light() : ThemeData.dark();
 
-    final baseTextTheme = baseTheme.textTheme.apply(
-      fontFamily: GoogleFonts.inter().fontFamily,
+    final baseTextTheme = UserPreferencesService.textThemeFor(
+      fontFamily,
+      baseTheme.textTheme,
+    ).apply(
       bodyColor: palette.textPrimary,
       displayColor: palette.textPrimary,
     );
 
     final textTheme = baseTextTheme.copyWith(
-      displayLarge: GoogleFonts.rajdhani(
+      displayLarge: UserPreferencesService.textStyleFor(
+        fontFamily,
         color: palette.textPrimary,
         fontSize: 32,
         fontWeight: FontWeight.w700,
         letterSpacing: 0.2,
       ),
-      headlineLarge: GoogleFonts.rajdhani(
+      headlineLarge: UserPreferencesService.textStyleFor(
+        fontFamily,
         color: palette.textPrimary,
         fontSize: 28,
         fontWeight: FontWeight.w700,
-        letterSpacing: 0.4,
+        letterSpacing: 0.3,
       ),
-      headlineMedium: GoogleFonts.rajdhani(
+      headlineMedium: UserPreferencesService.textStyleFor(
+        fontFamily,
         color: palette.textPrimary,
         fontSize: 22,
         fontWeight: FontWeight.w600,
-        letterSpacing: 0.4,
+        letterSpacing: 0.3,
       ),
       headlineSmall: AppTextStyles.headlineSm(color: palette.textPrimary),
-      titleLarge: GoogleFonts.rajdhani(
+      titleLarge: UserPreferencesService.textStyleFor(
+        fontFamily,
         color: palette.textPrimary,
         fontSize: 18,
         fontWeight: FontWeight.w600,
-        letterSpacing: 0.3,
+        letterSpacing: 0.25,
       ),
       titleMedium: AppTextStyles.titleMd(color: palette.textPrimary),
       titleSmall: AppTextStyles.titleSm(color: palette.textPrimary),
@@ -361,11 +381,12 @@ class AppTheme {
         foregroundColor: palette.textPrimary,
         elevation: 0,
         scrolledUnderElevation: 0,
-        titleTextStyle: GoogleFonts.rajdhani(
+        titleTextStyle: UserPreferencesService.textStyleFor(
+          fontFamily,
           color: palette.textPrimary,
           fontSize: 20,
           fontWeight: FontWeight.w700,
-          letterSpacing: 0.8,
+          letterSpacing: 0.6,
         ),
       ),
       cardTheme: CardThemeData(

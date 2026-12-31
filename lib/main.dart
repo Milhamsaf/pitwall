@@ -59,7 +59,10 @@ class PitWallApp extends StatelessWidget {
         return MaterialApp(
           title: 'PitWall',
           debugShowCheckedModeBanner: false,
-          theme: AppTheme.themeFor(prefs.appearance),
+          theme: AppTheme.themeFor(
+            prefs.appearance,
+            fontFamily: prefs.fontFamily,
+          ),
           // Mulai dari Animated Splash Opening -> Onboarding (first-time) / Login / MainShell
           home: const AnimatedSplashScreen(),
         );

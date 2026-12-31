@@ -1,8 +1,39 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/foundation.dart';
+import 'package:flutter/material.dart';
+import 'package:google_fonts/google_fonts.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'firebase_bootstrap.dart';
+
+/// Daftar 5 pilihan jenis huruf (font) resmi PitWall.
+const List<({String key, String label, String sample})> kPitWallFontOptions = [
+  (
+    key: 'inter',
+    label: 'Inter',
+    sample: 'Clean & modern UI telemetry (Default)',
+  ),
+  (
+    key: 'plus_jakarta_sans',
+    label: 'Plus Jakarta Sans',
+    sample: 'Geometric & crisp contemporary display',
+  ),
+  (
+    key: 'barlow',
+    label: 'Barlow',
+    sample: 'Motorsport-inspired condensed clarity',
+  ),
+  (
+    key: 'dm_sans',
+    label: 'DM Sans',
+    sample: 'Minimalist & balanced readability',
+  ),
+  (
+    key: 'space_grotesk',
+    label: 'Space Grotesk',
+    sample: 'Technical paddock & futuristic edge',
+  ),
+];
 
 /// Exception jelas untuk kegagalan sinkronisasi profil ke/dari Cloud Firestore.
 class ProfileSyncException implements Exception {
@@ -34,6 +65,7 @@ class PitWallPreferences {
   final String speedUnit; // 'km/h' | 'mph'
   final String language; // 'en' | 'id'
   final String appearance; // 'midnight_navy' | 'amoled_black' | 'light_paddock'
+  final String fontFamily; // 'inter' | 'plus_jakarta_sans' | 'barlow' | 'dm_sans' | 'space_grotesk'
   final bool raceRemindersEnabled;
 
   const PitWallPreferences({
@@ -53,6 +85,7 @@ class PitWallPreferences {
     this.speedUnit = 'km/h',
     this.language = 'en',
     this.appearance = 'midnight_navy',
+    this.fontFamily = 'inter',
     this.raceRemindersEnabled = true,
   });
 
@@ -73,6 +106,7 @@ class PitWallPreferences {
     String? speedUnit,
     String? language,
     String? appearance,
+    String? fontFamily,
     bool? raceRemindersEnabled,
   }) {
     return PitWallPreferences(
@@ -92,6 +126,7 @@ class PitWallPreferences {
       speedUnit: speedUnit ?? this.speedUnit,
       language: language ?? this.language,
       appearance: appearance ?? this.appearance,
+      fontFamily: fontFamily ?? this.fontFamily,
       raceRemindersEnabled: raceRemindersEnabled ?? this.raceRemindersEnabled,
     );
   }
@@ -151,6 +186,7 @@ class UserPreferencesService extends ChangeNotifier {
           speedUnit: sp.getString('pw_speed_unit') ?? current.speedUnit,
           language: sp.getString('pw_language') ?? current.language,
           appearance: sp.getString('pw_appearance') ?? current.appearance,
+          fontFamily: sp.getString('pw_font_family') ?? current.fontFamily,
           raceRemindersEnabled:
               sp.getBool('pw_race_reminders') ?? current.raceRemindersEnabled,
         ),
@@ -221,6 +257,7 @@ class UserPreferencesService extends ChangeNotifier {
       'timezone': p.timezone,
       'speedUnit': p.speedUnit,
       'appearance': p.appearance,
+      'fontFamily': p.fontFamily,
       'raceRemindersEnabled': p.raceRemindersEnabled,
       'updatedAt': FieldValue.serverTimestamp(),
     };
@@ -357,6 +394,9 @@ class UserPreferencesService extends ChangeNotifier {
         appearance: (data['appearance'] as String?)?.trim().isNotEmpty == true
             ? (data['appearance'] as String).trim()
             : null,
+        fontFamily: (data['fontFamily'] as String?)?.trim().isNotEmpty == true
+            ? (data['fontFamily'] as String).trim()
+            : null,
         raceRemindersEnabled: data['raceRemindersEnabled'] is bool
             ? data['raceRemindersEnabled'] as bool
             : null,
@@ -413,8 +453,77 @@ class UserPreferencesService extends ChangeNotifier {
       await sp.setString('pw_speed_unit', p.speedUnit);
       await sp.setString('pw_language', p.language);
       await sp.setString('pw_appearance', p.appearance);
+      await sp.setString('pw_font_family', p.fontFamily);
       await sp.setBool('pw_race_reminders', p.raceRemindersEnabled);
     } catch (_) {}
+  }
+
+  /// Helper mengembalikan nama tampilan font untuk UI.
+  static String fontDisplayName(String fontKey) {
+    for (final opt in kPitWallFontOptions) {
+      if (opt.key == fontKey) return opt.label;
+    }
+    return 'Inter';
+  }
+
+  /// Helper mengembalikan `TextTheme` Flutter dengan `fontFamily` GoogleFonts sesuai pilihan aktif.
+  static TextTheme textThemeFor(String fontKey, [TextTheme? base]) {
+    final resolvedBase = base ?? const TextTheme();
+    final family = textStyleFor(fontKey).fontFamily;
+    return resolvedBase.apply(fontFamily: family);
+  }
+
+  /// Helper mengembalikan `TextStyle` GoogleFonts sesuai pilihan `fontFamily`.
+  static TextStyle textStyleFor(
+    String fontKey, {
+    Color? color,
+    double? fontSize,
+    FontWeight? fontWeight,
+    double? letterSpacing,
+    double? height,
+  }) {
+    switch (fontKey) {
+      case 'plus_jakarta_sans':
+        return GoogleFonts.plusJakartaSans(
+          color: color,
+          fontSize: fontSize,
+          fontWeight: fontWeight,
+          letterSpacing: letterSpacing,
+          height: height,
+        );
+      case 'barlow':
+        return GoogleFonts.barlow(
+          color: color,
+          fontSize: fontSize,
+          fontWeight: fontWeight,
+          letterSpacing: letterSpacing,
+          height: height,
+        );
+      case 'dm_sans':
+        return GoogleFonts.dmSans(
+          color: color,
+          fontSize: fontSize,
+          fontWeight: fontWeight,
+          letterSpacing: letterSpacing,
+          height: height,
+        );
+      case 'space_grotesk':
+        return GoogleFonts.spaceGrotesk(
+          color: color,
+          fontSize: fontSize,
+          fontWeight: fontWeight,
+          letterSpacing: letterSpacing,
+          height: height,
+        );
+      default:
+        return GoogleFonts.inter(
+          color: color,
+          fontSize: fontSize,
+          fontWeight: fontWeight,
+          letterSpacing: letterSpacing,
+          height: height,
+        );
+    }
   }
 
   void resetLoadedUser() {
@@ -454,6 +563,7 @@ class UserPreferencesService extends ChangeNotifier {
     String? speedUnit,
     String? language,
     String? appearance,
+    String? fontFamily,
     bool? raceRemindersEnabled,
     bool syncToCloud = true,
   }) async {
@@ -474,6 +584,7 @@ class UserPreferencesService extends ChangeNotifier {
       speedUnit: speedUnit,
       language: language,
       appearance: appearance,
+      fontFamily: fontFamily,
       raceRemindersEnabled: raceRemindersEnabled,
     );
     _emit(updated);
