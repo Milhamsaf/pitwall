@@ -354,8 +354,8 @@ class AppStrings {
   String get helpCopyVersion =>
       isId ? 'Salin Info Versi' : 'Copy Version Info';
   String get helpCopiedSnackbar => isId
-      ? 'Info versi PitWall v1.2.5 disalin ke clipboard.'
-      : 'PitWall v1.2.5 version info copied to clipboard.';
+      ? 'Info versi PitWall v1.5.1 disalin ke clipboard.'
+      : 'PitWall v1.5.1 version info copied to clipboard.';
 
   String get privacyPolicyTab =>
       isId ? 'Kebijakan Privasi' : 'Privacy Policy';

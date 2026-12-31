@@ -425,7 +425,7 @@ class _AnimatedSplashScreenState extends State<AnimatedSplashScreen>
                           ),
                           const SizedBox(height: 10),
                           Text(
-                            'v1.5.0',
+                            'v1.5.1',
                             style: AppTextStyles.telemetrySm(
                               color: AppColors.textMuted,
                             ).copyWith(

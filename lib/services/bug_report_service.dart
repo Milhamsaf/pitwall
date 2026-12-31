@@ -91,7 +91,7 @@ class BugReportService {
   static const String web3FormsAccessKey = 'fd3d6a02-195a-4309-a85b-230ef620c6ac';
 
   static const String web3FormsEndpoint = 'https://api.web3forms.com/submit';
-  static const String appVersion = '1.5.0';
+  static const String appVersion = '1.5.1';
   static const String _collection = 'bug_reports';
   static const Duration _httpTimeout = Duration(seconds: 10);
 
