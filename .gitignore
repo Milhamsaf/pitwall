@@ -46,3 +46,18 @@ app.*.map.json
 
 # Widget Preview related
 .widget_preview/
+
+# Environment & Secret Files (never commit to Git)
+.env
+.env.local
+.env.*.local
+*.env
+!.env.example
+
+# Android Signing & Keystores
+android/key.properties
+*.jks
+*.keystore
+*.p12
+*.mobileprovision
+

@@ -171,8 +171,9 @@ class _LoginScreenState extends State<LoginScreen> {
       );
       return;
     }
-    if (_isSignUpMode && (identifier.isEmpty || !identifier.contains('@'))) {
-      _showMessage('Masukkan alamat email yang valid.');
+    if (_isSignUpMode &&
+        !RegExp(r'^[^@\s]+@[^@\s]+\.[^@\s]+$').hasMatch(identifier)) {
+      _showMessage('Masukkan alamat email yang valid (contoh: nama@email.com).');
       return;
     }
     if (!_isSignUpMode && identifier.isEmpty) {

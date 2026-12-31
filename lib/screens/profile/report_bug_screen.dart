@@ -24,6 +24,8 @@ class _ReportBugScreenState extends State<ReportBugScreen> {
 
   String _selectedCategory = BugReportService.categories.first;
   bool _isSubmitting = false;
+  String? _titleError;
+  String? _descError;
 
   @override
   void dispose() {
@@ -108,10 +110,35 @@ class _ReportBugScreenState extends State<ReportBugScreen> {
   ) async {
     final title = _titleController.text.trim();
     final desc = _descController.text.trim();
-    if (title.isEmpty || desc.isEmpty) {
+    final isId = strings.isId;
+
+    String? titleErr;
+    String? descErr;
+    if (title.isEmpty) {
+      titleErr = isId ? 'Judul laporan wajib diisi.' : 'Report title is required.';
+    } else if (title.length < 4) {
+      titleErr = isId
+          ? 'Judul minimal 4 karakter.'
+          : 'Title must be at least 4 characters.';
+    }
+    if (desc.isEmpty) {
+      descErr = isId
+          ? 'Deskripsi laporan wajib diisi.'
+          : 'Report description is required.';
+    } else if (desc.length < 10) {
+      descErr = isId
+          ? 'Deskripsi minimal 10 karakter agar mudah ditindaklanjuti.'
+          : 'Description must be at least 10 characters.';
+    }
+
+    if (titleErr != null || descErr != null) {
+      setState(() {
+        _titleError = titleErr;
+        _descError = descErr;
+      });
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content: Text(strings.bugReportValidationEmpty),
+          content: Text(titleErr ?? descErr ?? strings.bugReportValidationEmpty),
           behavior: SnackBarBehavior.floating,
         ),
       );
@@ -119,7 +146,11 @@ class _ReportBugScreenState extends State<ReportBugScreen> {
     }
 
     if (_isSubmitting) return;
-    setState(() => _isSubmitting = true);
+    setState(() {
+      _titleError = null;
+      _descError = null;
+      _isSubmitting = true;
+    });
 
     try {
       final result = await BugReportService.instance.submitReport(
@@ -169,6 +200,8 @@ class _ReportBugScreenState extends State<ReportBugScreen> {
         ? item.category
         : BugReportService.categories.first;
     bool isSaving = false;
+    String? editTitleError;
+    String? editDescError;
 
     await showModalBottomSheet<void>(
       context: context,
@@ -265,9 +298,15 @@ class _ReportBugScreenState extends State<ReportBugScreen> {
                           TextField(
                             controller: titleCtrl,
                             maxLength: 100,
+                            onChanged: (_) {
+                              if (editTitleError != null) {
+                                setModalState(() => editTitleError = null);
+                              }
+                            },
                             style: AppTextStyles.bodyMd(color: p.textPrimary),
                             decoration: InputDecoration(
                               labelText: strings.bugReportFieldTitle,
+                              errorText: editTitleError,
                               labelStyle:
                                   AppTextStyles.bodySm(color: p.textSecondary),
                               filled: true,
@@ -287,9 +326,15 @@ class _ReportBugScreenState extends State<ReportBugScreen> {
                             controller: descCtrl,
                             maxLines: 4,
                             maxLength: 1000,
+                            onChanged: (_) {
+                              if (editDescError != null) {
+                                setModalState(() => editDescError = null);
+                              }
+                            },
                             style: AppTextStyles.bodyMd(color: p.textPrimary),
                             decoration: InputDecoration(
                               labelText: strings.bugReportFieldDesc,
+                              errorText: editDescError,
                               labelStyle:
                                   AppTextStyles.bodySm(color: p.textSecondary),
                               filled: true,
@@ -314,8 +359,38 @@ class _ReportBugScreenState extends State<ReportBugScreen> {
                                   : () async {
                                       final t = titleCtrl.text.trim();
                                       final d = descCtrl.text.trim();
-                                      if (t.isEmpty || d.isEmpty) return;
-                                      setModalState(() => isSaving = true);
+                                      String? tErr;
+                                      String? dErr;
+                                      if (t.isEmpty) {
+                                        tErr = isId
+                                            ? 'Judul laporan wajib diisi.'
+                                            : 'Report title is required.';
+                                      } else if (t.length < 4) {
+                                        tErr = isId
+                                            ? 'Judul minimal 4 karakter.'
+                                            : 'Title must be at least 4 characters.';
+                                      }
+                                      if (d.isEmpty) {
+                                        dErr = isId
+                                            ? 'Deskripsi laporan wajib diisi.'
+                                            : 'Report description is required.';
+                                      } else if (d.length < 10) {
+                                        dErr = isId
+                                            ? 'Deskripsi minimal 10 karakter.'
+                                            : 'Description must be at least 10 characters.';
+                                      }
+                                      if (tErr != null || dErr != null) {
+                                        setModalState(() {
+                                          editTitleError = tErr;
+                                          editDescError = dErr;
+                                        });
+                                        return;
+                                      }
+                                      setModalState(() {
+                                        editTitleError = null;
+                                        editDescError = null;
+                                        isSaving = true;
+                                      });
                                       try {
                                         await BugReportService.instance
                                             .updateReport(
@@ -745,10 +820,14 @@ class _ReportBugScreenState extends State<ReportBugScreen> {
           TextField(
             controller: _titleController,
             maxLength: 100,
+            onChanged: (_) {
+              if (_titleError != null) setState(() => _titleError = null);
+            },
             style: AppTextStyles.bodyMd(color: palette.textPrimary),
             decoration: InputDecoration(
               labelText: strings.bugReportFieldTitle,
               hintText: strings.bugReportTitleHint,
+              errorText: _titleError,
               labelStyle: AppTextStyles.bodySm(color: palette.textSecondary),
               hintStyle: AppTextStyles.bodySm(color: palette.textMuted),
               filled: true,
@@ -778,10 +857,14 @@ class _ReportBugScreenState extends State<ReportBugScreen> {
             controller: _descController,
             maxLines: 4,
             maxLength: 1000,
+            onChanged: (_) {
+              if (_descError != null) setState(() => _descError = null);
+            },
             style: AppTextStyles.bodyMd(color: palette.textPrimary),
             decoration: InputDecoration(
               labelText: strings.bugReportFieldDesc,
               hintText: strings.bugReportDescHint,
+              errorText: _descError,
               alignLabelWithHint: true,
               labelStyle: AppTextStyles.bodySm(color: palette.textSecondary),
               hintStyle: AppTextStyles.bodySm(color: palette.textMuted),

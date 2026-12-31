@@ -87,8 +87,12 @@ class BugReportService {
 
   static final BugReportService instance = BugReportService._();
 
-  /// Ganti dengan Access Key Web3Forms dari https://web3forms.com/
-  static const String web3FormsAccessKey = 'fd3d6a02-195a-4309-a85b-230ef620c6ac';
+  /// Access Key Web3Forms dibaca dari `--dart-define=WEB3FORMS_KEY=...`
+  /// agar tidak pernah hardcoded di repository GitHub.
+  static const String web3FormsAccessKey = String.fromEnvironment(
+    'WEB3FORMS_KEY',
+    defaultValue: '',
+  );
 
   static const String web3FormsEndpoint = 'https://api.web3forms.com/submit';
   static const String appVersion = '1.5.1';
@@ -121,10 +125,8 @@ class BugReportService {
     }
   }
 
-  static bool get hasConfiguredWeb3FormsKey {
-    final key = web3FormsAccessKey.trim();
-    return key.isNotEmpty && key != 'PASTE_WEB3FORMS_ACCESS_KEY_DISINI';
-  }
+  static bool get hasConfiguredWeb3FormsKey =>
+      web3FormsAccessKey.trim().isNotEmpty;
 
   FirebaseFirestore get _db {
     if (!FirebaseBootstrap.isInitialized) {
@@ -285,7 +287,10 @@ class BugReportService {
     required String platform,
   }) async {
     if (!hasConfiguredWeb3FormsKey) {
-      return (false, 'Web3Forms access key belum dipasang');
+      return (
+        false,
+        'WEB3FORMS_KEY belum disetel (--dart-define=WEB3FORMS_KEY=...); laporan tetap tersimpan di Firestore.',
+      );
     }
 
     try {
