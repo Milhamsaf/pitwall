@@ -4,6 +4,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import '../../core/theme/app_theme.dart';
 import '../../data/circuit_catalog.dart';
 import '../../data/motorsport_profiles.dart';
+import '../../l10n/app_strings.dart';
 import '../../services/auth_service.dart';
 import '../../services/firebase_bootstrap.dart';
 import '../../services/user_preferences_service.dart';
@@ -26,13 +27,37 @@ class OnboardingScreen extends StatefulWidget {
   State<OnboardingScreen> createState() => _OnboardingScreenState();
 }
 
-class _OnboardingScreenState extends State<OnboardingScreen> {
+class _OnboardingScreenState extends State<OnboardingScreen>
+    with SingleTickerProviderStateMixin {
   final PageController _pageController = PageController();
+  late final AnimationController _entranceController;
   int _currentPage = 0;
-  String _selectedSeries = UserPreferencesService.instance.current.defaultSeries;
+  late String _selectedSeries;
+
+  @override
+  void initState() {
+    super.initState();
+    _selectedSeries = _normalizeSeries(
+      UserPreferencesService.instance.current.defaultSeries,
+    );
+    _entranceController = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 620),
+    )..forward();
+  }
+
+  String _normalizeSeries(String raw) {
+    final lower = raw.trim().toLowerCase();
+    if (lower == 'motogp') return 'MotoGP';
+    if (lower == 'both' || lower == 'all' || lower.contains('both')) {
+      return 'Both';
+    }
+    return 'Formula 1';
+  }
 
   @override
   void dispose() {
+    _entranceController.dispose();
     _pageController.dispose();
     super.dispose();
   }
@@ -44,10 +69,14 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
     } catch (_) {}
 
     final uid = AuthService.instance.currentUser?.uid;
-    await UserPreferencesService.instance.update(
-      uid: uid,
-      defaultSeries: _selectedSeries,
-    );
+    try {
+      await UserPreferencesService.instance.update(
+        uid: uid,
+        defaultSeries: _selectedSeries,
+      );
+    } catch (_) {
+      // Tetap lanjut meski sinkronisasi cloud sedang offline (sudah tersimpan lokal)
+    }
 
     if (!mounted) return;
     if (widget.isReplay) {
@@ -80,124 +109,217 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
     }
   }
 
+  Color get _primaryGlowColor {
+    if (_currentPage < 2) return AppColors.f1Red;
+    if (_selectedSeries == 'MotoGP') return AppColors.motoGpOrange;
+    return AppColors.f1Red;
+  }
+
+  Color get _secondaryGlowColor {
+    if (_currentPage < 2) return AppColors.motoGpOrange;
+    if (_selectedSeries == 'Formula 1') return AppColors.f1Red;
+    return AppColors.motoGpOrange;
+  }
+
+  Color get _activeDotColor {
+    if (_currentPage == 2 && _selectedSeries == 'MotoGP') {
+      return AppColors.motoGpOrange;
+    }
+    return AppColors.f1Red;
+  }
+
   @override
   Widget build(BuildContext context) {
     final isLast = _currentPage == 2;
-    final isId = UserPreferencesService.instance.current.language == 'id';
+    final isBothSelected = isLast && _selectedSeries == 'Both';
 
-    return Scaffold(
-      backgroundColor: AppColors.background,
-      body: SafeArea(
-        child: Center(
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(
-              maxWidth: AppTheme.maxContentWidth,
-            ),
-            child: Column(
-              children: [
-                // Top Bar with Logo + Skip
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(20, 14, 16, 4),
-                  child: Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                    children: [
-                      const PitWallLogo(iconSize: 22, fontSize: 18),
-                      if (!isLast)
-                        TextButton(
-                          onPressed: _finishOnboarding,
-                          child: Text(
-                            isId ? 'Lewati' : 'Skip',
-                            style: AppTextStyles.labelMd(
-                              color: AppColors.textSecondary,
-                              fontWeight: FontWeight.w600,
-                            ),
-                          ),
-                        )
-                      else
-                        const SizedBox(width: 48),
-                    ],
-                  ),
-                ),
+    return ValueListenableBuilder<PitWallPreferences>(
+      valueListenable: UserPreferencesService.instance.notifier,
+      builder: (context, prefs, _) {
+        final strings = AppStrings.of(prefs.language);
 
-                // 3-Slide Rich PageView
-                Expanded(
-                  child: PageView(
-                    controller: _pageController,
-                    onPageChanged: (i) => setState(() => _currentPage = i),
-                    children: [
-                      _buildSlide1Welcome(isId),
-                      _buildSlide2RaceCenter(isId),
-                      _buildSlide3QuickSetup(isId),
-                    ],
-                  ),
-                ),
-
-                // Bottom Dot Indicator + CTA Button
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(20, 8, 20, 22),
-                  child: Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                    children: [
-                      Row(
-                        children: List.generate(3, (i) {
-                          final active = i == _currentPage;
-                          return AnimatedContainer(
-                            duration: const Duration(milliseconds: 200),
-                            margin: const EdgeInsets.only(right: 6),
-                            width: active ? 22 : 7,
-                            height: 7,
-                            decoration: BoxDecoration(
-                              color:
-                                  active ? AppColors.f1Red : AppColors.border,
-                              borderRadius: BorderRadius.circular(999),
-                            ),
-                          );
-                        }),
+        return Scaffold(
+          backgroundColor: AppColors.background,
+          body: Stack(
+            children: [
+              // Dynamic Matte Ambient Glow at Top (shifts smoothly with selected series)
+              Positioned(
+                top: 0,
+                left: 0,
+                right: 0,
+                height: 260,
+                child: IgnorePointer(
+                  child: AnimatedContainer(
+                    duration: const Duration(milliseconds: 380),
+                    curve: Curves.easeOutCubic,
+                    decoration: BoxDecoration(
+                      gradient: RadialGradient(
+                        center: const Alignment(0.0, -0.85),
+                        radius: 1.15,
+                        colors: [
+                          _primaryGlowColor.withValues(alpha: 0.18),
+                          _secondaryGlowColor.withValues(alpha: 0.08),
+                          Colors.transparent,
+                        ],
                       ),
-                      SizedBox(
-                        height: 46,
-                        child: ElevatedButton.icon(
-                          onPressed: _nextPage,
-                          icon: Icon(
-                            isLast
-                                ? Icons.flag_rounded
-                                : Icons.arrow_forward_rounded,
-                            size: 18,
-                          ),
-                          label: Text(
-                            isLast
-                                ? (isId ? 'Mulai' : 'Get Started')
-                                : (isId ? 'Lanjut' : 'Next'),
-                            style: AppTextStyles.labelMd(
-                              color: Colors.white,
-                              fontWeight: FontWeight.w700,
-                            ).copyWith(fontSize: 14),
-                          ),
-                          style: ElevatedButton.styleFrom(
-                            backgroundColor: AppColors.f1Red,
-                            foregroundColor: Colors.white,
-                            padding: const EdgeInsets.symmetric(horizontal: 24),
-                            elevation: 0,
-                            shape: RoundedRectangleBorder(
-                              borderRadius: BorderRadius.circular(999),
+                    ),
+                  ),
+                ),
+              ),
+
+              SafeArea(
+                child: Center(
+                  child: ConstrainedBox(
+                    constraints: const BoxConstraints(
+                      maxWidth: AppTheme.maxContentWidth,
+                    ),
+                    child: Column(
+                      children: [
+                        // Top Bar with Logo + Skip
+                        _StaggerReveal(
+                          controller: _entranceController,
+                          begin: 0.0,
+                          end: 0.45,
+                          child: Padding(
+                            padding: const EdgeInsets.fromLTRB(20, 14, 16, 4),
+                            child: Row(
+                              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                              children: [
+                                const PitWallLogo(iconSize: 22, fontSize: 18),
+                                if (!isLast)
+                                  TextButton(
+                                    onPressed: _finishOnboarding,
+                                    child: Text(
+                                      strings.onboardingSkip,
+                                      style: AppTextStyles.labelMd(
+                                        color: AppColors.textSecondary,
+                                        fontWeight: FontWeight.w600,
+                                      ),
+                                    ),
+                                  )
+                                else
+                                  const SizedBox(width: 48),
+                              ],
                             ),
                           ),
                         ),
-                      ),
-                    ],
+
+                        // 3-Slide Rich PageView
+                        Expanded(
+                          child: PageView(
+                            controller: _pageController,
+                            onPageChanged: (i) =>
+                                setState(() => _currentPage = i),
+                            children: [
+                              _buildSlide1Welcome(strings),
+                              _buildSlide2RaceCenter(strings),
+                              _buildSlide3QuickSetup(strings),
+                            ],
+                          ),
+                        ),
+
+                        // Bottom Dot Indicator + CTA Button
+                        _StaggerReveal(
+                          controller: _entranceController,
+                          begin: 0.35,
+                          end: 0.95,
+                          child: Padding(
+                            padding: const EdgeInsets.fromLTRB(20, 8, 20, 20),
+                            child: Row(
+                              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                              children: [
+                                Row(
+                                  children: List.generate(3, (i) {
+                                    final active = i == _currentPage;
+                                    return AnimatedContainer(
+                                      duration:
+                                          const Duration(milliseconds: 220),
+                                      margin: const EdgeInsets.only(right: 6),
+                                      width: active ? 22 : 7,
+                                      height: 7,
+                                      decoration: BoxDecoration(
+                                        color: active
+                                            ? _activeDotColor
+                                            : AppColors.border,
+                                        borderRadius:
+                                            BorderRadius.circular(999),
+                                      ),
+                                    );
+                                  }),
+                                ),
+                                AnimatedContainer(
+                                  duration: const Duration(milliseconds: 260),
+                                  height: 46,
+                                  decoration: BoxDecoration(
+                                    borderRadius: BorderRadius.circular(999),
+                                    gradient: isBothSelected
+                                        ? const LinearGradient(
+                                            colors: [
+                                              AppColors.f1Red,
+                                              AppColors.motoGpOrange,
+                                            ],
+                                          )
+                                        : null,
+                                    color: isBothSelected
+                                        ? null
+                                        : _activeDotColor,
+                                  ),
+                                  child: Material(
+                                    color: Colors.transparent,
+                                    borderRadius: BorderRadius.circular(999),
+                                    clipBehavior: Clip.antiAlias,
+                                    child: InkWell(
+                                      onTap: _nextPage,
+                                      child: Padding(
+                                        padding: const EdgeInsets.symmetric(
+                                          horizontal: 24,
+                                        ),
+                                        child: Row(
+                                          mainAxisSize: MainAxisSize.min,
+                                          children: [
+                                            Icon(
+                                              isLast
+                                                  ? Icons.flag_rounded
+                                                  : Icons.arrow_forward_rounded,
+                                              size: 18,
+                                              color: Colors.white,
+                                            ),
+                                            const SizedBox(width: 8),
+                                            Text(
+                                              isLast
+                                                  ? strings.onboardingGetStarted
+                                                  : strings.onboardingNext,
+                                              style: AppTextStyles.labelMd(
+                                                color: Colors.white,
+                                                fontWeight: FontWeight.w700,
+                                              ).copyWith(fontSize: 14),
+                                            ),
+                                          ],
+                                        ),
+                                      ),
+                                    ),
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
                   ),
                 ),
-              ],
-            ),
+              ),
+            ],
           ),
-        ),
-      ),
+        );
+      },
     );
   }
 
   // ==================== SLIDE 1: LOGO + DRIVER COLLAGE ====================
 
-  Widget _buildSlide1Welcome(bool isId) {
+  Widget _buildSlide1Welcome(AppStrings strings) {
+    final isId = strings.isId;
     final stars = [
       (
         name: 'Max Verstappen',
@@ -232,120 +354,118 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
     ];
 
     return SingleChildScrollView(
-      padding: const EdgeInsets.symmetric(horizontal: 22, vertical: 16),
+      padding: const EdgeInsets.symmetric(horizontal: 22, vertical: 14),
       child: Column(
         children: [
-          // Visual Hero Collage Card
-          Container(
-            width: double.infinity,
-            padding: const EdgeInsets.fromLTRB(16, 22, 16, 20),
-            decoration: BoxDecoration(
-              color: AppColors.surface,
-              borderRadius: BorderRadius.circular(24),
-              border: Border.all(color: AppColors.border),
-              gradient: RadialGradient(
-                center: Alignment.topCenter,
-                radius: 1.15,
-                colors: [
-                  AppColors.f1Red.withValues(alpha: 0.22),
-                  AppColors.motoGpOrange.withValues(alpha: 0.09),
-                  AppColors.surface,
+          _StaggerReveal(
+            controller: _entranceController,
+            begin: 0.12,
+            end: 0.65,
+            child: Container(
+              width: double.infinity,
+              padding: const EdgeInsets.fromLTRB(16, 22, 16, 20),
+              decoration: BoxDecoration(
+                color: AppColors.surface,
+                borderRadius: BorderRadius.circular(22),
+                border: Border.all(
+                  color: AppColors.border.withValues(alpha: 0.7),
+                ),
+              ),
+              child: Column(
+                children: [
+                  Container(
+                    width: 76,
+                    height: 76,
+                    decoration: BoxDecoration(
+                      borderRadius: BorderRadius.circular(20),
+                      border: Border.all(
+                        color: AppColors.border.withValues(alpha: 0.8),
+                      ),
+                    ),
+                    child: ClipRRect(
+                      borderRadius: BorderRadius.circular(19),
+                      child: Image.asset(
+                        'assets/branding/pitwall_icon.png',
+                        fit: BoxFit.cover,
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: 18),
+                  SizedBox(
+                    height: 70,
+                    child: Row(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: stars.map((s) {
+                        final profile = MotorsportProfiles.findDriver(s.name);
+                        return Padding(
+                          padding: const EdgeInsets.symmetric(horizontal: 3),
+                          child: DriverPortrait(
+                            name: s.name,
+                            code: profile?.code,
+                            number: profile?.number,
+                            wikiTitle: profile?.wikiTitle,
+                            isF1: s.isF1,
+                            accentColor: s.accent,
+                            size: s.size,
+                          ),
+                        );
+                      }).toList(),
+                    ),
+                  ),
+                  const SizedBox(height: 14),
+                  Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 12,
+                      vertical: 4,
+                    ),
+                    decoration: BoxDecoration(
+                      color: AppColors.surfaceLow,
+                      borderRadius: BorderRadius.circular(999),
+                      border: Border.all(
+                        color: AppColors.metallicGold.withValues(alpha: 0.45),
+                      ),
+                    ),
+                    child: Text(
+                      '2026 SEASON READY • F1 & MOTOGP',
+                      style: AppTextStyles.telemetrySm(
+                        color: AppColors.metallicGold,
+                      ).copyWith(fontSize: 10, fontWeight: FontWeight.w700),
+                    ),
+                  ),
                 ],
               ),
-            ),
-            child: Column(
-              children: [
-                Container(
-                  width: 78,
-                  height: 78,
-                  decoration: BoxDecoration(
-                    borderRadius: BorderRadius.circular(20),
-                    border: Border.all(
-                      color: AppColors.f1Red.withValues(alpha: 0.55),
-                      width: 1.4,
-                    ),
-                    boxShadow: [
-                      BoxShadow(
-                        color: AppColors.f1Red.withValues(alpha: 0.24),
-                        blurRadius: 18,
-                      ),
-                    ],
-                  ),
-                  child: ClipRRect(
-                    borderRadius: BorderRadius.circular(18.5),
-                    child: Image.asset(
-                      'assets/branding/pitwall_icon.png',
-                      fit: BoxFit.cover,
-                    ),
-                  ),
-                ),
-                const SizedBox(height: 18),
-                // Layered Driver Portraits Collage
-                SizedBox(
-                  height: 70,
-                  child: Row(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: stars.map((s) {
-                      final profile = MotorsportProfiles.findDriver(s.name);
-                      return Padding(
-                        padding: const EdgeInsets.symmetric(horizontal: 3),
-                        child: DriverPortrait(
-                          name: s.name,
-                          code: profile?.code,
-                          number: profile?.number,
-                          wikiTitle: profile?.wikiTitle,
-                          isF1: s.isF1,
-                          accentColor: s.accent,
-                          size: s.size,
-                        ),
-                      );
-                    }).toList(),
-                  ),
-                ),
-                const SizedBox(height: 14),
-                Container(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 12,
-                    vertical: 4,
-                  ),
-                  decoration: BoxDecoration(
-                    color: AppColors.surfaceElevated,
-                    borderRadius: BorderRadius.circular(999),
-                    border: Border.all(
-                      color: AppColors.metallicGold.withValues(alpha: 0.5),
-                    ),
-                  ),
-                  child: Text(
-                    '2026 SEASON READY • F1 & MOTOGP',
-                    style: AppTextStyles.telemetrySm(
-                      color: AppColors.metallicGold,
-                    ).copyWith(fontSize: 10, fontWeight: FontWeight.w700),
-                  ),
-                ),
-              ],
             ),
           ),
 
           const SizedBox(height: 24),
-          Text(
-            'WELCOME TO PITWALL',
-            textAlign: TextAlign.center,
-            style: GoogleFonts.rajdhani(
-              color: AppColors.textPrimary,
-              fontSize: 30,
-              fontWeight: FontWeight.w700,
-              letterSpacing: 0.8,
-              height: 1.05,
+          _StaggerReveal(
+            controller: _entranceController,
+            begin: 0.30,
+            end: 0.85,
+            child: Column(
+              children: [
+                Text(
+                  'WELCOME TO PITWALL',
+                  textAlign: TextAlign.center,
+                  style: GoogleFonts.rajdhani(
+                    color: AppColors.textPrimary,
+                    fontSize: 30,
+                    fontWeight: FontWeight.w700,
+                    letterSpacing: 0.8,
+                    height: 1.05,
+                  ),
+                ),
+                const SizedBox(height: 10),
+                Text(
+                  isId
+                      ? 'Pendamping lengkap Formula 1 dan MotoGP dalam satu aplikasi: klasemen, profil pembalap & tim, jadwal sirkuit, hingga berita paddock terbaru.'
+                      : 'Your all-in-one Formula 1 and MotoGP companion: standings, driver & team profiles, circuit guides, and breaking paddock news.',
+                  textAlign: TextAlign.center,
+                  style: AppTextStyles.bodyMd(color: AppColors.textSecondary)
+                      .copyWith(height: 1.55),
+                ),
+              ],
             ),
-          ),
-          const SizedBox(height: 10),
-          Text(
-            isId
-                ? 'Pendamping lengkap Formula 1 dan MotoGP dalam satu aplikasi: klasemen, profil pembalap & tim, jadwal sirkuit, hingga berita paddock terbaru.'
-                : 'Your all-in-one Formula 1 and MotoGP companion: standings, driver & team profiles, circuit guides, and breaking paddock news.',
-            textAlign: TextAlign.center,
-            style: AppTextStyles.bodyMd(color: AppColors.textSecondary)
-                .copyWith(height: 1.55),
           ),
         ],
       ),
@@ -354,7 +474,8 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
 
   // ==================== SLIDE 2: MINI RACE CENTER PREVIEW ====================
 
-  Widget _buildSlide2RaceCenter(bool isId) {
+  Widget _buildSlide2RaceCenter(AppStrings strings) {
+    final isId = strings.isId;
     final monza = CircuitCatalog.resolve('Monza');
     const previewRows = [
       ('01', 'VER', 'Oracle Red Bull', Color(0xFF3671C6), 'LEADER', true),
@@ -363,17 +484,18 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
     ];
 
     return SingleChildScrollView(
-      padding: const EdgeInsets.symmetric(horizontal: 22, vertical: 16),
+      padding: const EdgeInsets.symmetric(horizontal: 22, vertical: 14),
       child: Column(
         children: [
-          // Mini Race Center Mockup Card
           Container(
             width: double.infinity,
             padding: const EdgeInsets.all(14),
             decoration: BoxDecoration(
               color: AppColors.surface,
-              borderRadius: BorderRadius.circular(24),
-              border: Border.all(color: AppColors.border),
+              borderRadius: BorderRadius.circular(22),
+              border: Border.all(
+                color: AppColors.border.withValues(alpha: 0.7),
+              ),
             ),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -394,26 +516,16 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          Container(
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 8,
-                              vertical: 2,
-                            ),
-                            decoration: BoxDecoration(
-                              color: AppColors.f1Red.withValues(alpha: 0.18),
-                              borderRadius: BorderRadius.circular(999),
-                              border: Border.all(
-                                color: AppColors.f1Red.withValues(alpha: 0.5),
-                              ),
-                            ),
-                            child: Text(
-                              'LIVE TIMING & GAP',
-                              style: AppTextStyles.telemetrySm(
-                                color: AppColors.onF1RedContainer,
-                              ).copyWith(fontSize: 9.5),
+                          Text(
+                            'LIVE TIMING & GAP',
+                            style: AppTextStyles.telemetrySm(
+                              color: AppColors.f1Red,
+                            ).copyWith(
+                              fontSize: 9.5,
+                              fontWeight: FontWeight.w700,
                             ),
                           ),
-                          const SizedBox(height: 5),
+                          const SizedBox(height: 3),
                           Text(
                             'ITALIAN GRAND PRIX',
                             maxLines: 1,
@@ -446,7 +558,9 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                     decoration: BoxDecoration(
                       color: AppColors.surfaceLow,
                       borderRadius: BorderRadius.circular(10),
-                      border: Border.all(color: AppColors.border),
+                      border: Border.all(
+                        color: AppColors.border.withValues(alpha: 0.55),
+                      ),
                     ),
                     child: Row(
                       children: [
@@ -488,8 +602,9 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                         Text(
                           r.$5,
                           style: AppTextStyles.telemetrySm(
-                            color:
-                                r.$6 ? AppColors.success : AppColors.textPrimary,
+                            color: r.$6
+                                ? AppColors.success
+                                : AppColors.textPrimary,
                           ),
                         ),
                       ],
@@ -541,10 +656,9 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
     );
   }
 
-  // ==================== SLIDE 3: TEAM LOGO GRID + QUICK SETUP ====================
+  // ==================== SLIDE 3: SLEEK TEAM STRIP + 3 SERIES CHOICES ====================
 
-  Widget _buildSlide3QuickSetup(bool isId) {
-    final isF1 = _selectedSeries == 'Formula 1';
+  Widget _buildSlide3QuickSetup(AppStrings strings) {
     const previewTeams = [
       ('Scuderia Ferrari HP', false),
       ('McLaren Formula 1 Team', false),
@@ -557,86 +671,175 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
     ];
 
     return SingleChildScrollView(
-      padding: const EdgeInsets.symmetric(horizontal: 22, vertical: 14),
+      padding: const EdgeInsets.fromLTRB(20, 10, 20, 12),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          // Local Team Logos Showcase Strip
-          Container(
-            padding: const EdgeInsets.all(14),
-            decoration: BoxDecoration(
-              color: AppColors.surface,
-              borderRadius: BorderRadius.circular(20),
-              border: Border.all(color: AppColors.border),
-            ),
+          // Sleek Horizontal Team Logo Strip with Soft Edge Fade (No Busy Boxy Borders)
+          _StaggerReveal(
+            controller: _entranceController,
+            begin: 0.08,
+            end: 0.55,
             child: Column(
               children: [
                 Text(
-                  'OFFICIAL 2026 CONSTRUCTORS & TEAMS',
+                  strings.onboardingTeamsCaption,
+                  textAlign: TextAlign.center,
                   style: AppTextStyles.telemetrySm(
-                    color: AppColors.textSecondary,
-                  ).copyWith(fontSize: 9.5, letterSpacing: 1.0),
+                    color: AppColors.textMuted,
+                  ).copyWith(
+                    fontSize: 9.5,
+                    letterSpacing: 1.1,
+                    fontWeight: FontWeight.w600,
+                  ),
                 ),
-                const SizedBox(height: 12),
-                Wrap(
-                  spacing: 10,
-                  runSpacing: 10,
-                  alignment: WrapAlignment.center,
-                  children: previewTeams
-                      .map(
-                        (t) => TeamLogoBadge(
-                          teamName: t.$1,
-                          isMotoGP: t.$2,
-                          size: 46,
-                          borderRadius: 12,
-                        ),
-                      )
-                      .toList(),
+                const SizedBox(height: 10),
+                SizedBox(
+                  height: 52,
+                  child: ShaderMask(
+                    shaderCallback: (bounds) => const LinearGradient(
+                      begin: Alignment.centerLeft,
+                      end: Alignment.centerRight,
+                      stops: [0.0, 0.08, 0.92, 1.0],
+                      colors: [
+                        Colors.transparent,
+                        Colors.white,
+                        Colors.white,
+                        Colors.transparent,
+                      ],
+                    ).createShader(bounds),
+                    blendMode: BlendMode.dstIn,
+                    child: ListView.separated(
+                      scrollDirection: Axis.horizontal,
+                      padding: const EdgeInsets.symmetric(horizontal: 14),
+                      itemCount: previewTeams.length,
+                      separatorBuilder: (_, _) => const SizedBox(width: 10),
+                      itemBuilder: (_, index) {
+                        final team = previewTeams[index];
+                        return Center(
+                          child: TeamLogoBadge(
+                            teamName: team.$1,
+                            isMotoGP: team.$2,
+                            size: 40,
+                            borderRadius: 11,
+                          ),
+                        );
+                      },
+                    ),
+                  ),
                 ),
               ],
             ),
           ),
-          const SizedBox(height: 20),
-          Text(
-            isId ? 'PERSONALISASI PADDOCK-MU' : 'PERSONALIZE YOUR PADDOCK',
-            textAlign: TextAlign.center,
-            style: GoogleFonts.rajdhani(
-              color: AppColors.textPrimary,
-              fontSize: 27,
-              fontWeight: FontWeight.w700,
-              letterSpacing: 0.6,
-              height: 1.08,
+
+          const SizedBox(height: 18),
+
+          _StaggerReveal(
+            controller: _entranceController,
+            begin: 0.22,
+            end: 0.72,
+            child: Column(
+              children: [
+                Text(
+                  strings.onboardingPersonalizeTitle,
+                  textAlign: TextAlign.center,
+                  style: GoogleFonts.rajdhani(
+                    color: AppColors.textPrimary,
+                    fontSize: 26,
+                    fontWeight: FontWeight.w700,
+                    letterSpacing: 0.6,
+                    height: 1.06,
+                  ),
+                ),
+                const SizedBox(height: 6),
+                Text(
+                  strings.onboardingPersonalizeSubtitle,
+                  textAlign: TextAlign.center,
+                  style: AppTextStyles.bodySm(color: AppColors.textSecondary)
+                      .copyWith(height: 1.45),
+                ),
+              ],
             ),
           ),
-          const SizedBox(height: 6),
-          Text(
-            isId
-                ? 'Pilih seri utama favorit Anda. Anda tetap dapat mengikuti keduanya dan mengubah pilihan kapan saja di My Garage.'
-                : 'Choose your primary series. You can still follow both and update your picks anytime in My Garage.',
-            textAlign: TextAlign.center,
-            style: AppTextStyles.bodySm(color: AppColors.textSecondary)
-                .copyWith(height: 1.45),
-          ),
+
           const SizedBox(height: 16),
-          _SeriesChoiceCard(
-            title: 'Formula 1',
-            subtitle: '24 Grands Prix • OpenF1 Telemetry & Jolpica',
-            icon: Icons.directions_car_filled_rounded,
-            accent: AppColors.f1Red,
-            isSelected: isF1,
-            onTap: () => setState(() => _selectedSeries = 'Formula 1'),
-          ),
-          const SizedBox(height: 10),
-          _SeriesChoiceCard(
-            title: 'MotoGP',
-            subtitle: '22 Grands Prix • Official 2026 Grid & Sprint',
-            icon: Icons.two_wheeler_rounded,
-            accent: AppColors.motoGpOrange,
-            isSelected: !isF1,
-            onTap: () => setState(() => _selectedSeries = 'MotoGP'),
+
+          // 3 Compact Modern Series Choice Cards
+          _StaggerReveal(
+            controller: _entranceController,
+            begin: 0.34,
+            end: 0.85,
+            child: Column(
+              children: [
+                _SeriesChoiceCard(
+                  title: 'Formula 1',
+                  subtitle: strings.f1SeriesSubtitle,
+                  icon: Icons.directions_car_filled_rounded,
+                  accent: AppColors.f1Red,
+                  isSelected: _selectedSeries == 'Formula 1',
+                  onTap: () => setState(() => _selectedSeries = 'Formula 1'),
+                ),
+                const SizedBox(height: 10),
+                _SeriesChoiceCard(
+                  title: 'MotoGP',
+                  subtitle: strings.motoSeriesSubtitle,
+                  icon: Icons.two_wheeler_rounded,
+                  accent: AppColors.motoGpOrange,
+                  isSelected: _selectedSeries == 'MotoGP',
+                  onTap: () => setState(() => _selectedSeries = 'MotoGP'),
+                ),
+                const SizedBox(height: 10),
+                _SeriesChoiceCard(
+                  title: strings.bothSeriesCardTitle,
+                  subtitle: strings.bothSeriesSubtitle,
+                  icon: Icons.sports_score_rounded,
+                  accent: AppColors.f1Red,
+                  secondaryAccent: AppColors.motoGpOrange,
+                  isSelected: _selectedSeries == 'Both',
+                  onTap: () => setState(() => _selectedSeries = 'Both'),
+                ),
+              ],
+            ),
           ),
         ],
       ),
+    );
+  }
+}
+
+/// Animasi masuk bertahap (staggered fade + subtle upward slide) ~600ms.
+class _StaggerReveal extends StatelessWidget {
+  final AnimationController controller;
+  final double begin;
+  final double end;
+  final Widget child;
+
+  const _StaggerReveal({
+    required this.controller,
+    required this.begin,
+    required this.end,
+    required this.child,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final curve = CurvedAnimation(
+      parent: controller,
+      curve: Interval(begin, end, curve: Curves.easeOutCubic),
+    );
+    return AnimatedBuilder(
+      animation: curve,
+      builder: (context, child) {
+        final v = curve.value;
+        return Opacity(
+          opacity: v,
+          child: Transform.translate(
+            offset: Offset(0, (1.0 - v) * 14.0),
+            child: child,
+          ),
+        );
+      },
+      child: child,
     );
   }
 }
@@ -652,9 +855,9 @@ class _MiniEventChip extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
       decoration: BoxDecoration(
-        color: color.withValues(alpha: 0.16),
+        color: color.withValues(alpha: 0.14),
         borderRadius: BorderRadius.circular(999),
-        border: Border.all(color: color.withValues(alpha: 0.5)),
+        border: Border.all(color: color.withValues(alpha: 0.45)),
       ),
       child: Text(
         label,
@@ -670,6 +873,7 @@ class _SeriesChoiceCard extends StatelessWidget {
   final String subtitle;
   final IconData icon;
   final Color accent;
+  final Color? secondaryAccent;
   final bool isSelected;
   final VoidCallback onTap;
 
@@ -678,66 +882,118 @@ class _SeriesChoiceCard extends StatelessWidget {
     required this.subtitle,
     required this.icon,
     required this.accent,
+    this.secondaryAccent,
     required this.isSelected,
     required this.onTap,
   });
 
   @override
   Widget build(BuildContext context) {
-    return Material(
-      color: isSelected ? accent.withValues(alpha: 0.16) : AppColors.surface,
-      clipBehavior: Clip.antiAlias,
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(20),
-        side: BorderSide(
-          color: isSelected ? accent : AppColors.border,
-          width: isSelected ? 1.6 : 1,
+    final isDual = secondaryAccent != null;
+    final activeBorder = isDual ? AppColors.motoGpOrange : accent;
+
+    return AnimatedContainer(
+      duration: const Duration(milliseconds: 220),
+      curve: Curves.easeOutCubic,
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(18),
+        color: isSelected
+            ? (isDual ? null : accent.withValues(alpha: 0.12))
+            : AppColors.surface,
+        gradient: (isSelected && isDual)
+            ? LinearGradient(
+                begin: Alignment.topLeft,
+                end: Alignment.bottomRight,
+                colors: [
+                  accent.withValues(alpha: 0.18),
+                  secondaryAccent!.withValues(alpha: 0.16),
+                ],
+              )
+            : null,
+        border: Border.all(
+          color: isSelected
+              ? activeBorder.withValues(alpha: 0.85)
+              : AppColors.border.withValues(alpha: 0.65),
+          width: isSelected ? 1.4 : 1.0,
         ),
       ),
-      child: InkWell(
-        onTap: onTap,
-        child: Padding(
-          padding: const EdgeInsets.all(14),
-          child: Row(
-            children: [
-              Container(
-                width: 44,
-                height: 44,
-                decoration: BoxDecoration(
-                  shape: BoxShape.circle,
-                  color: accent.withValues(alpha: 0.2),
+      child: Material(
+        color: Colors.transparent,
+        borderRadius: BorderRadius.circular(18),
+        clipBehavior: Clip.antiAlias,
+        child: InkWell(
+          onTap: onTap,
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 11),
+            child: Row(
+              children: [
+                AnimatedContainer(
+                  duration: const Duration(milliseconds: 220),
+                  width: 40,
+                  height: 40,
+                  decoration: BoxDecoration(
+                    shape: BoxShape.circle,
+                    gradient: isDual
+                        ? LinearGradient(
+                            begin: Alignment.topLeft,
+                            end: Alignment.bottomRight,
+                            colors: [
+                              accent.withValues(alpha: isSelected ? 0.34 : 0.2),
+                              secondaryAccent!.withValues(
+                                alpha: isSelected ? 0.34 : 0.2,
+                              ),
+                            ],
+                          )
+                        : null,
+                    color: isDual
+                        ? null
+                        : accent.withValues(alpha: isSelected ? 0.24 : 0.14),
+                  ),
+                  child: Icon(
+                    icon,
+                    color: isDual ? Colors.white : accent,
+                    size: 20,
+                  ),
                 ),
-                child: Icon(icon, color: accent, size: 22),
-              ),
-              const SizedBox(width: 12),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      title,
-                      style: AppTextStyles.titleMd(
-                        color: AppColors.textPrimary,
-                      ).copyWith(fontSize: 17),
-                    ),
-                    const SizedBox(height: 2),
-                    Text(
-                      subtitle,
-                      style: AppTextStyles.bodySm(
-                        color: AppColors.textSecondary,
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        title,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: AppTextStyles.titleMd(
+                          color: AppColors.textPrimary,
+                        ).copyWith(fontSize: 15.5),
                       ),
-                    ),
-                  ],
+                      const SizedBox(height: 1),
+                      Text(
+                        subtitle,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: AppTextStyles.bodySm(
+                          color: AppColors.textSecondary,
+                        ).copyWith(fontSize: 11.5),
+                      ),
+                    ],
+                  ),
                 ),
-              ),
-              Icon(
-                isSelected
-                    ? Icons.check_circle_rounded
-                    : Icons.radio_button_unchecked_rounded,
-                color: isSelected ? accent : AppColors.textMuted,
-                size: 22,
-              ),
-            ],
+                const SizedBox(width: 8),
+                AnimatedScale(
+                  scale: isSelected ? 1.08 : 1.0,
+                  duration: const Duration(milliseconds: 180),
+                  child: Icon(
+                    isSelected
+                        ? Icons.check_circle_rounded
+                        : Icons.radio_button_unchecked_rounded,
+                    color: isSelected ? activeBorder : AppColors.textMuted,
+                    size: 21,
+                  ),
+                ),
+              ],
+            ),
           ),
         ),
       ),

@@ -30,6 +30,17 @@ class SeriesHubScreen extends StatefulWidget {
 class _SeriesHubScreenState extends State<SeriesHubScreen> {
   bool _isF1Selected = true;
 
+  /// Mengubah piksel putih pada logo monokrom hitam-di-atas-putih menjadi transparan
+  /// dan piksel hitam menjadi putih bersih (#FFFFFF) agar menyatu di tema gelap.
+  static const ColorFilter _whiteOnTransparentFilter = ColorFilter.matrix(
+    <double>[
+      0, 0, 0, 0, 255,
+      0, 0, 0, 0, 255,
+      0, 0, 0, 0, 255,
+      -0.333, -0.333, -0.333, 0, 255,
+    ],
+  );
+
   @override
   Widget build(BuildContext context) {
     final activeAccent =
@@ -39,171 +50,189 @@ class _SeriesHubScreenState extends State<SeriesHubScreen> {
         : 'assets/branding/motogp_logo.png';
     final canPop = Navigator.of(context).canPop();
 
-    return Scaffold(
-      backgroundColor: AppColors.background,
-      body: SingleChildScrollView(
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            // 1. FULL-BLEED EDITORIAL HERO BANNER (Dark Spotlight Backdrop + Official F1 / MotoGP Logo)
-            ClipRect(
-              child: SizedBox(
-                width: double.infinity,
-                height: 244,
-                child: Stack(
-                  fit: StackFit.expand,
-                  children: [
-                    // LAYER 1: Dark Deep Midnight Navy Gradient + Series Spotlight Glow (menyatu tema gelap)
-                    AnimatedContainer(
-                      duration: const Duration(milliseconds: 280),
-                      decoration: BoxDecoration(
-                        gradient: LinearGradient(
-                          begin: Alignment.topCenter,
-                          end: Alignment.bottomCenter,
-                          stops: const [0.0, 0.52, 1.0],
-                          colors: [
-                            activeAccent.withValues(alpha: 0.28),
-                            const Color(0xFF0A142B),
-                            AppColors.background,
-                          ],
-                        ),
-                      ),
-                    ),
-                    IgnorePointer(
-                      child: DecoratedBox(
-                        decoration: BoxDecoration(
-                          gradient: RadialGradient(
-                            center: const Alignment(0.0, 0.02),
-                            radius: 0.78,
-                            colors: [
-                              activeAccent.withValues(alpha: 0.30),
-                              activeAccent.withValues(alpha: 0.08),
-                              Colors.transparent,
-                            ],
-                          ),
-                        ),
-                      ),
-                    ),
+    return ValueListenableBuilder<PitWallPreferences>(
+      valueListenable: UserPreferencesService.instance.notifier,
+      builder: (context, prefs, _) {
+        final strings = AppStrings.of(prefs.language);
 
-                    // LAYER 2: Proporsional Full-Width Official F1 / MotoGP Logo
-                    Positioned.fill(
-                      child: AnimatedSwitcher(
-                        duration: const Duration(milliseconds: 260),
-                        child: _isF1Selected
-                            ? Center(
-                                key: const ValueKey('hero_f1_logo'),
-                                child: ConstrainedBox(
-                                  constraints: const BoxConstraints(
-                                    maxWidth: 460,
-                                  ),
-                                  child: Padding(
-                                    padding: const EdgeInsets.fromLTRB(
-                                      24,
-                                      46,
-                                      24,
-                                      34,
-                                    ),
-                                    child: Image.asset(
-                                      logoAsset,
-                                      width: double.infinity,
-                                      fit: BoxFit.contain,
-                                      alignment: Alignment.center,
-                                      errorBuilder: (_, _, _) => Center(
-                                        child: Text(
-                                          'FORMULA 1',
-                                          style: GoogleFonts.rajdhani(
-                                            color: AppColors.f1Red,
-                                            fontSize: 48,
-                                            fontWeight: FontWeight.w800,
-                                            letterSpacing: 3.0,
-                                          ),
-                                        ),
-                                      ),
-                                    ),
-                                  ),
-                                ),
-                              )
-                            : Center(
-                                key: const ValueKey('hero_motogp_logo'),
-                                child: ConstrainedBox(
-                                  constraints: const BoxConstraints(
-                                    maxWidth: 460,
-                                  ),
-                                  child: Padding(
-                                    padding: const EdgeInsets.fromLTRB(
-                                      24,
-                                      44,
-                                      24,
-                                      32,
-                                    ),
-                                    child: Image.asset(
-                                      logoAsset,
-                                      width: double.infinity,
-                                      fit: BoxFit.contain,
-                                      alignment: Alignment.center,
-                                      errorBuilder: (_, _, _) => Center(
-                                        child: Text(
-                                          'MOTOGP',
-                                          style: GoogleFonts.rajdhani(
-                                            color: AppColors.motoGpOrange,
-                                            fontSize: 48,
-                                            fontWeight: FontWeight.w800,
-                                            letterSpacing: 3.0,
-                                          ),
-                                        ),
-                                      ),
-                                    ),
-                                  ),
-                                ),
-                              ),
-                      ),
-                    ),
-
-                    // LAYER 3A: Subtle Top Gradient Behind Controls
-                    Positioned(
-                      left: 0,
-                      right: 0,
-                      top: 0,
-                      height: 80,
-                      child: IgnorePointer(
-                        child: DecoratedBox(
+        return Scaffold(
+          backgroundColor: AppColors.background,
+          body: SingleChildScrollView(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                // 1. COMPACT EDITORIAL HERO BANNER (Clean Dark Backdrop + Official F1 / MotoGP Logo)
+                ClipRect(
+                  child: SizedBox(
+                    width: double.infinity,
+                    height: 214,
+                    child: Stack(
+                      fit: StackFit.expand,
+                      children: [
+                        // LAYER 1: Dark Deep Midnight Navy Gradient + Subtle Series Spotlight
+                        AnimatedContainer(
+                          duration: const Duration(milliseconds: 280),
                           decoration: BoxDecoration(
                             gradient: LinearGradient(
                               begin: Alignment.topCenter,
                               end: Alignment.bottomCenter,
+                              stops: const [0.0, 0.56, 1.0],
                               colors: [
-                                AppColors.background.withValues(alpha: 0.55),
-                                Colors.transparent,
-                              ],
-                            ),
-                          ),
-                        ),
-                      ),
-                    ),
-
-                    // LAYER 3B: Smooth Bottom Gradient Fade to Deep Midnight Navy
-                    Positioned(
-                      left: 0,
-                      right: 0,
-                      bottom: 0,
-                      height: 84,
-                      child: IgnorePointer(
-                        child: DecoratedBox(
-                          decoration: BoxDecoration(
-                            gradient: LinearGradient(
-                              begin: Alignment.topCenter,
-                              end: Alignment.bottomCenter,
-                              stops: const [0.0, 0.55, 1.0],
-                              colors: [
-                                AppColors.background.withValues(alpha: 0.0),
-                                AppColors.background.withValues(alpha: 0.78),
+                                activeAccent.withValues(alpha: 0.22),
+                                const Color(0xFF0A142B),
                                 AppColors.background,
                               ],
                             ),
                           ),
                         ),
-                      ),
-                    ),
+                        IgnorePointer(
+                          child: DecoratedBox(
+                            decoration: BoxDecoration(
+                              gradient: RadialGradient(
+                                center: const Alignment(0.0, 0.05),
+                                radius: 0.72,
+                                colors: [
+                                  activeAccent.withValues(alpha: 0.22),
+                                  Colors.transparent,
+                                ],
+                              ),
+                            ),
+                          ),
+                        ),
+
+                        // LAYER 2: Clean Official F1 / MotoGP Logo (Tanpa Kotak Putih)
+                        Positioned.fill(
+                          child: AnimatedSwitcher(
+                            duration: const Duration(milliseconds: 260),
+                            child: _isF1Selected
+                                ? Center(
+                                    key: const ValueKey('hero_f1_logo'),
+                                    child: ConstrainedBox(
+                                      constraints: const BoxConstraints(
+                                        maxWidth: 340,
+                                        maxHeight: 92,
+                                      ),
+                                      child: Padding(
+                                        padding: const EdgeInsets.fromLTRB(
+                                          28,
+                                          34,
+                                          28,
+                                          12,
+                                        ),
+                                        child: ColorFiltered(
+                                          colorFilter:
+                                              const ColorFilter.matrix(<double>[
+                                            0, 0, 0, 0, 225,
+                                            0, 0, 0, 0, 6,
+                                            0, 0, 0, 0, 0,
+                                            0, -0.55, -0.55, 1, 0,
+                                          ]),
+                                          child: Image.asset(
+                                            logoAsset,
+                                            fit: BoxFit.contain,
+                                            alignment: Alignment.center,
+                                            errorBuilder: (_, _, _) => Center(
+                                              child: Text(
+                                                'FORMULA 1',
+                                                style: GoogleFonts.rajdhani(
+                                                  color: AppColors.f1Red,
+                                                  fontSize: 44,
+                                                  fontWeight: FontWeight.w800,
+                                                  letterSpacing: 3.0,
+                                                ),
+                                              ),
+                                            ),
+                                          ),
+                                        ),
+                                      ),
+                                    ),
+                                  )
+                                : Center(
+                                    key: const ValueKey('hero_motogp_logo'),
+                                    child: ConstrainedBox(
+                                      constraints: const BoxConstraints(
+                                        maxWidth: 360,
+                                        maxHeight: 112,
+                                      ),
+                                      child: Padding(
+                                        padding: const EdgeInsets.fromLTRB(
+                                          28,
+                                          32,
+                                          28,
+                                          10,
+                                        ),
+                                        child: ColorFiltered(
+                                          colorFilter:
+                                              _whiteOnTransparentFilter,
+                                          child: Image.asset(
+                                            logoAsset,
+                                            fit: BoxFit.contain,
+                                            alignment: Alignment.center,
+                                            errorBuilder: (_, _, _) => Center(
+                                              child: Text(
+                                                'MOTOGP',
+                                                style: GoogleFonts.rajdhani(
+                                                  color: AppColors.motoGpOrange,
+                                                  fontSize: 44,
+                                                  fontWeight: FontWeight.w800,
+                                                  letterSpacing: 3.0,
+                                                ),
+                                              ),
+                                            ),
+                                          ),
+                                        ),
+                                      ),
+                                    ),
+                                  ),
+                          ),
+                        ),
+
+                        // LAYER 3A: Subtle Top Gradient Behind Controls
+                        Positioned(
+                          left: 0,
+                          right: 0,
+                          top: 0,
+                          height: 74,
+                          child: IgnorePointer(
+                            child: DecoratedBox(
+                              decoration: BoxDecoration(
+                                gradient: LinearGradient(
+                                  begin: Alignment.topCenter,
+                                  end: Alignment.bottomCenter,
+                                  colors: [
+                                    AppColors.background.withValues(alpha: 0.55),
+                                    Colors.transparent,
+                                  ],
+                                ),
+                              ),
+                            ),
+                          ),
+                        ),
+
+                        // LAYER 3B: Smooth Bottom Gradient Fade to Deep Midnight Navy
+                        Positioned(
+                          left: 0,
+                          right: 0,
+                          bottom: 0,
+                          height: 68,
+                          child: IgnorePointer(
+                            child: DecoratedBox(
+                              decoration: BoxDecoration(
+                                gradient: LinearGradient(
+                                  begin: Alignment.topCenter,
+                                  end: Alignment.bottomCenter,
+                                  stops: const [0.0, 0.58, 1.0],
+                                  colors: [
+                                    AppColors.background.withValues(alpha: 0.0),
+                                    AppColors.background
+                                        .withValues(alpha: 0.78),
+                                    AppColors.background,
+                                  ],
+                                ),
+                              ),
+                            ),
+                          ),
+                        ),
 
                     // LAYER 4: Floating Top Controls (Dark Pill Backdrop + Series Border Accent)
                     SafeArea(
@@ -352,7 +381,7 @@ class _SeriesHubScreenState extends State<SeriesHubScreen> {
                           ),
                           const SizedBox(width: 10),
                           Text(
-                            '2026 Season • Active Hub',
+                            strings.hubSeasonMeta,
                             style: AppTextStyles.telemetrySm(
                               color: AppColors.textSecondary,
                             ),
@@ -374,8 +403,8 @@ class _SeriesHubScreenState extends State<SeriesHubScreen> {
                       const SizedBox(height: 6),
                       Text(
                         _isF1Selected
-                            ? 'Jelajahi arsip 24 Grand Prix, telemetri OpenF1, klasemen konstruktor, hingga profil lengkap 2026.'
-                            : 'Pusat lengkap 22 seri MotoGP 2026: klasemen resmi akhir musim, 11 tim, 22 rider, dan panduan sirkuit.',
+                            ? strings.hubF1Description
+                            : strings.hubMotoDescription,
                         style: AppTextStyles.bodyMd(
                           color: AppColors.textSecondary,
                         ).copyWith(height: 1.45),
@@ -420,8 +449,8 @@ class _SeriesHubScreenState extends State<SeriesHubScreen> {
                             const SizedBox(height: 10),
                             Text(
                               _isF1Selected
-                                  ? 'Era regulasi baru 2026 menghadirkan 11 konstruktor di grid termasuk Audi dan Cadillac, dengan data klasemen & hasil tiap seri terhubung langsung ke Jolpica F1 dan OpenF1.'
-                                  : 'Musim 2026 menutup era 1000cc secara dramatis: Marc Márquez meraih gelar juara dunia ke-8 bersama Ducati Lenovo, sementara Aprilia Racing mencetak sejarah sebagai Juara Tim & Konstruktor.',
+                                  ? strings.hubF1Briefing
+                                  : strings.hubMotoBriefing,
                               style: AppTextStyles.bodyMd(
                                 color: AppColors.textPrimary
                                     .withValues(alpha: 0.92),
@@ -434,116 +463,107 @@ class _SeriesHubScreenState extends State<SeriesHubScreen> {
                       const SizedBox(height: 18),
 
                       // 2x2 Quick Hub Menu Grid
-                      ValueListenableBuilder<PitWallPreferences>(
-                        valueListenable: UserPreferencesService.instance.notifier,
-                        builder: (context, prefs, _) {
-                          final strings = AppStrings.of(prefs.language);
-                          return Column(
-                            children: [
-                              IntrinsicHeight(
-                                child: Row(
-                                  crossAxisAlignment:
-                                      CrossAxisAlignment.stretch,
-                                  children: [
-                                    Expanded(
-                                      child: _HubTileCard(
-                                        icon: Icons.flag_outlined,
-                                        title: strings.hubRacesTitle,
-                                        subtitle: _isF1Selected
-                                            ? '24 Grands Prix • Gap'
-                                            : '22 Grands Prix • Gap',
-                                        accentColor: activeAccent,
-                                        onTap: widget.onOpenRace,
-                                      ),
-                                    ),
-                                    const SizedBox(width: 12),
-                                    Expanded(
-                                      child: _HubTileCard(
-                                        icon: Icons.leaderboard_outlined,
-                                        title: strings.hubGridStandingsTitle,
-                                        subtitle: _isF1Selected
-                                            ? strings.hubF1GridSubtitle
-                                            : strings.hubMotoGridSubtitle,
-                                        accentColor: activeAccent,
-                                        onTap: () {
-                                          Navigator.of(context).push(
-                                            MaterialPageRoute(
-                                              builder: (_) => StandingsScreen(
-                                                showBackButton: true,
-                                                initialIsF1: _isF1Selected,
-                                                onOpenProfile:
-                                                    widget.onOpenProfile,
-                                                onOpenDetail: (entry) {
-                                                  Navigator.of(context).push(
-                                                    MaterialPageRoute(
-                                                      builder: (_) =>
-                                                          DriverDetailScreen(
-                                                        entry: entry,
-                                                      ),
-                                                    ),
-                                                  );
-                                                },
-                                              ),
-                                            ),
-                                          );
-                                        },
-                                      ),
-                                    ),
-                                  ],
+                      Column(
+                        children: [
+                          IntrinsicHeight(
+                            child: Row(
+                              crossAxisAlignment: CrossAxisAlignment.stretch,
+                              children: [
+                                Expanded(
+                                  child: _HubTileCard(
+                                    icon: Icons.flag_outlined,
+                                    title: strings.hubRacesTitle,
+                                    subtitle: _isF1Selected
+                                        ? '24 Grands Prix • Gap'
+                                        : '22 Grands Prix • Gap',
+                                    accentColor: activeAccent,
+                                    onTap: widget.onOpenRace,
+                                  ),
                                 ),
-                              ),
-                              const SizedBox(height: 12),
-                              IntrinsicHeight(
-                                child: Row(
-                                  crossAxisAlignment:
-                                      CrossAxisAlignment.stretch,
-                                  children: [
-                                    Expanded(
-                                      child: _HubTileCard(
-                                        icon: Icons.route_rounded,
-                                        title: strings.hubCircuitsTitle,
-                                        subtitle: _isF1Selected
-                                            ? strings.hubF1CircuitsSubtitle
-                                            : strings.hubMotoCircuitsSubtitle,
-                                        accentColor: activeAccent,
-                                        onTap: () {
-                                          Navigator.of(context).push(
-                                            MaterialPageRoute(
-                                              builder: (_) =>
-                                                  SeriesCircuitsListScreen(
-                                                isMotoGP: !_isF1Selected,
-                                              ),
-                                            ),
-                                          );
-                                        },
-                                      ),
-                                    ),
-                                    const SizedBox(width: 12),
-                                    Expanded(
-                                      child: _HubTileCard(
-                                        icon: Icons.compare_arrows_rounded,
-                                        title: strings.hubHeadToHeadTitle,
-                                        subtitle: _isF1Selected
-                                            ? strings.hubCompareDrivers
-                                            : strings.hubCompareRiders,
-                                        accentColor: activeAccent,
-                                        onTap: () {
-                                          Navigator.of(context).push(
-                                            MaterialPageRoute(
-                                              builder: (_) => HeadToHeadScreen(
-                                                isMotoGP: !_isF1Selected,
-                                              ),
-                                            ),
-                                          );
-                                        },
-                                      ),
-                                    ),
-                                  ],
+                                const SizedBox(width: 12),
+                                Expanded(
+                                  child: _HubTileCard(
+                                    icon: Icons.leaderboard_outlined,
+                                    title: strings.hubGridStandingsTitle,
+                                    subtitle: _isF1Selected
+                                        ? strings.hubF1GridSubtitle
+                                        : strings.hubMotoGridSubtitle,
+                                    accentColor: activeAccent,
+                                    onTap: () {
+                                      Navigator.of(context).push(
+                                        MaterialPageRoute(
+                                          builder: (_) => StandingsScreen(
+                                            showBackButton: true,
+                                            initialIsF1: _isF1Selected,
+                                            onOpenProfile: widget.onOpenProfile,
+                                            onOpenDetail: (entry) {
+                                              Navigator.of(context).push(
+                                                MaterialPageRoute(
+                                                  builder: (_) =>
+                                                      DriverDetailScreen(
+                                                    entry: entry,
+                                                  ),
+                                                ),
+                                              );
+                                            },
+                                          ),
+                                        ),
+                                      );
+                                    },
+                                  ),
                                 ),
-                              ),
-                            ],
-                          );
-                        },
+                              ],
+                            ),
+                          ),
+                          const SizedBox(height: 12),
+                          IntrinsicHeight(
+                            child: Row(
+                              crossAxisAlignment: CrossAxisAlignment.stretch,
+                              children: [
+                                Expanded(
+                                  child: _HubTileCard(
+                                    icon: Icons.route_rounded,
+                                    title: strings.hubCircuitsTitle,
+                                    subtitle: _isF1Selected
+                                        ? strings.hubF1CircuitsSubtitle
+                                        : strings.hubMotoCircuitsSubtitle,
+                                    accentColor: activeAccent,
+                                    onTap: () {
+                                      Navigator.of(context).push(
+                                        MaterialPageRoute(
+                                          builder: (_) =>
+                                              SeriesCircuitsListScreen(
+                                            isMotoGP: !_isF1Selected,
+                                          ),
+                                        ),
+                                      );
+                                    },
+                                  ),
+                                ),
+                                const SizedBox(width: 12),
+                                Expanded(
+                                  child: _HubTileCard(
+                                    icon: Icons.compare_arrows_rounded,
+                                    title: strings.hubHeadToHeadTitle,
+                                    subtitle: _isF1Selected
+                                        ? strings.hubCompareDrivers
+                                        : strings.hubCompareRiders,
+                                    accentColor: activeAccent,
+                                    onTap: () {
+                                      Navigator.of(context).push(
+                                        MaterialPageRoute(
+                                          builder: (_) => HeadToHeadScreen(
+                                            isMotoGP: !_isF1Selected,
+                                          ),
+                                        ),
+                                      );
+                                    },
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ],
                       ),
 
                       const SizedBox(height: 20),
@@ -556,7 +576,7 @@ class _SeriesHubScreenState extends State<SeriesHubScreen> {
                           onPressed: widget.onOpenRace,
                           icon: const Icon(Icons.speed_rounded, size: 19),
                           label: Text(
-                            'Explore 2026 Race Center',
+                            strings.hubExploreRaceCenter,
                             style: AppTextStyles.labelMd(
                               color: Colors.white,
                               fontWeight: FontWeight.w700,
@@ -580,6 +600,8 @@ class _SeriesHubScreenState extends State<SeriesHubScreen> {
           ],
         ),
       ),
+        );
+      },
     );
   }
 }

@@ -266,6 +266,22 @@ class AppStrings {
       : 'Photo is too large (max 200KB). Please pick another photo.';
 
   // Series Hub 2x2 Grid & Head-to-Head
+  String get hubSeasonMeta =>
+      isId ? 'Musim 2026 • Hub Aktif' : '2026 Season • Active Hub';
+  String get hubF1Description => isId
+      ? 'Jelajahi arsip 24 Grand Prix, telemetri OpenF1, klasemen konstruktor, hingga profil lengkap 2026.'
+      : 'Explore all 24 Grands Prix, OpenF1 telemetry, constructor standings, and complete 2026 driver profiles.';
+  String get hubMotoDescription => isId
+      ? 'Pusat lengkap 22 seri MotoGP 2026: klasemen resmi akhir musim, 11 tim, 22 rider, dan panduan sirkuit.'
+      : 'Complete hub for all 22 MotoGP 2026 rounds: final championship standings, 11 teams, 22 riders, and track guides.';
+  String get hubF1Briefing => isId
+      ? 'Era regulasi baru 2026 menghadirkan 11 konstruktor di grid termasuk Audi dan Cadillac, dengan data klasemen & hasil tiap seri terhubung langsung ke Jolpica F1 dan OpenF1.'
+      : 'The new 2026 regulation era brings 11 constructors to the grid including Audi and Cadillac, with standings and race results synced directly via Jolpica F1 and OpenF1.';
+  String get hubMotoBriefing => isId
+      ? 'Musim 2026 menutup era 1000cc secara dramatis: Marc Márquez meraih gelar juara dunia ke-8 bersama Ducati Lenovo, sementara Aprilia Racing mencetak sejarah sebagai Juara Tim & Konstruktor.'
+      : 'The 2026 season closes the 1000cc era in dramatic fashion: Marc Márquez clinches his 8th world title with Ducati Lenovo, while Aprilia Racing makes history as Teams & Constructors Champions.';
+  String get hubExploreRaceCenter =>
+      isId ? 'Jelajahi Race Center 2026' : 'Explore 2026 Race Center';
   String get hubRacesTitle => isId ? 'Balapan & Hasil' : 'Races & Results';
   String get hubGridStandingsTitle => 'Grid & Standings';
   String get hubF1GridSubtitle => 'Drivers, Teams & Legends';
@@ -336,6 +352,35 @@ class AppStrings {
   String get legalLastUpdated => isId
       ? 'Terakhir diperbarui: Desember 2026'
       : 'Last updated: December 2026';
+
+  // Onboarding & Default Series (3 options: Formula 1, MotoGP, Both)
+  String get bothSeriesLabel =>
+      isId ? 'Keduanya (F1 & MotoGP)' : 'Both (F1 & MotoGP)';
+  String get bothSeriesCardTitle =>
+      isId ? 'Keduanya — F1 & MotoGP' : 'Both — F1 & MotoGP';
+  String get bothSeriesSubtitle =>
+      isId ? '46 Balapan • Akses Paddock Penuh' : '46 Races • Full Paddock Access';
+  String get f1SeriesSubtitle => '24 Grands Prix • OpenF1 Telemetry & Jolpica';
+  String get motoSeriesSubtitle => '22 Grands Prix • Official 2026 Grid & Sprint';
+  String get onboardingSkip => isId ? 'Lewati' : 'Skip';
+  String get onboardingNext => isId ? 'Lanjut' : 'Next';
+  String get onboardingGetStarted => isId ? 'Mulai' : 'Get Started';
+  String get onboardingPersonalizeTitle =>
+      isId ? 'PERSONALISASI PADDOCK-MU' : 'PERSONALIZE YOUR PADDOCK';
+  String get onboardingPersonalizeSubtitle => isId
+      ? 'Pilih seri utama favorit Anda. Anda dapat mengubah pilihan kapan saja di Pengaturan.'
+      : 'Choose your primary series. You can update your preference anytime in Settings.';
+  String get onboardingTeamsCaption =>
+      isId ? 'KONSTRUKTOR & TIM RESMI 2026' : 'OFFICIAL 2026 CONSTRUCTORS & TEAMS';
+
+  String defaultSeriesLabel(String raw) {
+    final norm = raw.trim().toLowerCase();
+    if (norm == 'both' || norm == 'all' || norm.contains('both')) {
+      return bothSeriesLabel;
+    }
+    if (norm == 'motogp') return 'MotoGP';
+    return 'Formula 1';
+  }
 
   // Edit Profile
   String get editProfileHeader => isId ? 'EDIT PROFIL' : 'EDIT PROFILE';

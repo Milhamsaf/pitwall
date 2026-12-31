@@ -1060,134 +1060,144 @@ class _ProfileScreenState extends State<ProfileScreen> {
                                       borderRadius: 19,
                                     ),
                                   ),
-                                  Padding(
-                                    padding: const EdgeInsets.symmetric(
-                                      horizontal: 20,
-                                      vertical: 20,
-                                    ),
-                                    child: Column(
-                                      children: [
-                                UserProfileAvatar(
-                                  name: name,
-                                  avatarBase64: prefs.avatarBase64,
-                                  avatarPreset: prefs.avatarPreset,
-                                  size: 80,
-                                ),
-                                const SizedBox(height: 12),
-                                Container(
-                                  padding: const EdgeInsets.symmetric(
-                                    horizontal: 10,
-                                    vertical: 3,
-                                  ),
-                                  decoration: BoxDecoration(
-                                    color: isMember
-                                        ? AppColors.success
-                                            .withValues(alpha: 0.14)
-                                        : palette.surfaceElevated,
-                                    borderRadius: BorderRadius.circular(999),
-                                    border: Border.all(
-                                      color: isMember
-                                          ? AppColors.success
-                                              .withValues(alpha: 0.45)
-                                          : palette.border,
-                                    ),
-                                  ),
-                                  child: Text(
-                                    isMember
-                                        ? strings.paddockMember
-                                        : strings.guestMode,
-                                    style: AppTextStyles.labelSm(
-                                      color: isMember
-                                          ? AppColors.success
-                                          : palette.textSecondary,
-                                      fontWeight: FontWeight.w700,
-                                    ).copyWith(fontSize: 9.5),
-                                  ),
-                                ),
-                                const SizedBox(height: 8),
-                                Text(
-                                  name,
-                                  maxLines: 1,
-                                  overflow: TextOverflow.ellipsis,
-                                  style: GoogleFonts.rajdhani(
-                                    color: palette.textPrimary,
-                                    fontSize: 23,
-                                    fontWeight: FontWeight.w700,
-                                    height: 1.1,
-                                  ),
-                                ),
-                                const SizedBox(height: 3),
-                                Text(
-                                  prefs.username.isNotEmpty
-                                      ? '@${prefs.username} • $email'
-                                      : email,
-                                  textAlign: TextAlign.center,
-                                  maxLines: 1,
-                                  overflow: TextOverflow.ellipsis,
-                                  style: AppTextStyles.telemetrySm(
-                                    color: palette.textSecondary,
-                                  ),
-                                ),
-                                if (prefs.bio.isNotEmpty) ...[
-                                  const SizedBox(height: 6),
-                                  Text(
-                                    prefs.bio,
-                                    textAlign: TextAlign.center,
-                                    maxLines: 2,
-                                    overflow: TextOverflow.ellipsis,
-                                    style: AppTextStyles.bodySm(
-                                      color: palette.textSecondary,
-                                    ),
-                                  ),
-                                ],
-                                const SizedBox(height: 14),
-                                Wrap(
-                                  spacing: 8,
-                                  runSpacing: 8,
-                                  alignment: WrapAlignment.center,
-                                  children: [
-                                    if (isMember) ...[
-                                      _PillActionButton(
-                                        label: strings.editProfile,
-                                        icon: Icons.edit_outlined,
-                                        onTap: () {
-                                          Navigator.of(context).push(
-                                            MaterialPageRoute(
-                                              builder: (_) =>
-                                                  const EditProfileScreen(),
-                                            ),
-                                          );
-                                        },
+                                  SizedBox(
+                                    width: double.infinity,
+                                    child: Padding(
+                                      padding: const EdgeInsets.symmetric(
+                                        horizontal: 20,
+                                        vertical: 22,
                                       ),
-                                      _PillActionButton(
-                                        label: strings.passwordLabel,
-                                        icon: Icons.lock_reset_rounded,
-                                        onTap: () {
-                                          Navigator.of(context).push(
-                                            MaterialPageRoute(
-                                              builder: (_) =>
-                                                  const ChangePasswordScreen(),
+                                      child: Column(
+                                        mainAxisSize: MainAxisSize.min,
+                                        crossAxisAlignment:
+                                            CrossAxisAlignment.center,
+                                        children: [
+                                          UserProfileAvatar(
+                                            name: name,
+                                            avatarBase64: prefs.avatarBase64,
+                                            avatarPreset: prefs.avatarPreset,
+                                            size: 80,
+                                          ),
+                                          const SizedBox(height: 12),
+                                          Container(
+                                            padding: const EdgeInsets.symmetric(
+                                              horizontal: 10,
+                                              vertical: 3,
                                             ),
-                                          );
-                                        },
-                                      ),
-                                    ] else
-                                      _PillActionButton(
-                                        label: strings.signInJoin,
-                                        icon: Icons.login_rounded,
-                                        accent: AppColors.primary,
-                                        onTap: () {
-                                          Navigator.of(context).push(
-                                            MaterialPageRoute(
-                                              builder: (_) =>
-                                                  const LoginScreen(),
+                                            decoration: BoxDecoration(
+                                              color: isMember
+                                                  ? AppColors.success
+                                                      .withValues(alpha: 0.14)
+                                                  : palette.surfaceElevated,
+                                              borderRadius:
+                                                  BorderRadius.circular(999),
+                                              border: Border.all(
+                                                color: isMember
+                                                    ? AppColors.success
+                                                        .withValues(alpha: 0.45)
+                                                    : palette.border,
+                                              ),
                                             ),
-                                          );
-                                        },
+                                            child: Text(
+                                              isMember
+                                                  ? strings.paddockMember
+                                                  : strings.guestMode,
+                                              style: AppTextStyles.labelSm(
+                                                color: isMember
+                                                    ? AppColors.success
+                                                    : palette.textSecondary,
+                                                fontWeight: FontWeight.w700,
+                                              ).copyWith(fontSize: 9.5),
+                                            ),
+                                          ),
+                                          const SizedBox(height: 8),
+                                          Text(
+                                            name,
+                                            textAlign: TextAlign.center,
+                                            maxLines: 1,
+                                            overflow: TextOverflow.ellipsis,
+                                            style: GoogleFonts.rajdhani(
+                                              color: palette.textPrimary,
+                                              fontSize: 23,
+                                              fontWeight: FontWeight.w700,
+                                              height: 1.1,
+                                            ),
+                                          ),
+                                          const SizedBox(height: 3),
+                                          Text(
+                                            prefs.username.isNotEmpty
+                                                ? '@${prefs.username} • $email'
+                                                : email,
+                                            textAlign: TextAlign.center,
+                                            maxLines: 1,
+                                            overflow: TextOverflow.ellipsis,
+                                            style: AppTextStyles.telemetrySm(
+                                              color: palette.textSecondary,
+                                            ),
+                                          ),
+                                          if (prefs.bio.isNotEmpty) ...[
+                                            const SizedBox(height: 6),
+                                            Text(
+                                              prefs.bio,
+                                              textAlign: TextAlign.center,
+                                              maxLines: 2,
+                                              overflow: TextOverflow.ellipsis,
+                                              style: AppTextStyles.bodySm(
+                                                color: palette.textSecondary,
+                                              ),
+                                            ),
+                                          ],
+                                          const SizedBox(height: 14),
+                                          Wrap(
+                                            spacing: 8,
+                                            runSpacing: 8,
+                                            alignment: WrapAlignment.center,
+                                            runAlignment: WrapAlignment.center,
+                                            children: [
+                                              if (isMember) ...[
+                                                _PillActionButton(
+                                                  label: strings.editProfile,
+                                                  icon: Icons.edit_outlined,
+                                                  onTap: () {
+                                                    Navigator.of(context).push(
+                                                      MaterialPageRoute(
+                                                        builder: (_) =>
+                                                            const EditProfileScreen(),
+                                                      ),
+                                                    );
+                                                  },
+                                                ),
+                                                _PillActionButton(
+                                                  label: strings.passwordLabel,
+                                                  icon:
+                                                      Icons.lock_reset_rounded,
+                                                  onTap: () {
+                                                    Navigator.of(context).push(
+                                                      MaterialPageRoute(
+                                                        builder: (_) =>
+                                                            const ChangePasswordScreen(),
+                                                      ),
+                                                    );
+                                                  },
+                                                ),
+                                              ] else
+                                                _PillActionButton(
+                                                  label: strings.signInJoin,
+                                                  icon: Icons.login_rounded,
+                                                  accent: AppColors.primary,
+                                                  onTap: () {
+                                                    Navigator.of(context).push(
+                                                      MaterialPageRoute(
+                                                        builder: (_) =>
+                                                            const LoginScreen(),
+                                                      ),
+                                                    );
+                                                  },
+                                                ),
+                                            ],
+                                          ),
+                                        ],
                                       ),
-                                  ],
-                                ),
-                                      ],
                                     ),
                                   ),
                                 ],
@@ -1326,19 +1336,27 @@ class _ProfileScreenState extends State<ProfileScreen> {
                                 _SettingsTile(
                                   icon: Icons.sports_score_rounded,
                                   title: strings.defaultSeries,
-                                  trailingText: prefs.defaultSeries,
+                                  trailingText: strings
+                                      .defaultSeriesLabel(prefs.defaultSeries),
                                   onTap: () => _showOptionPicker(
                                     title: strings.defaultSeries,
-                                    options: const [
-                                      (
+                                    options: [
+                                      const (
                                         value: 'Formula 1',
                                         label: 'Formula 1',
-                                        subtitle: null
+                                        subtitle:
+                                            '24 Grands Prix • OpenF1 Telemetry',
                                       ),
-                                      (
+                                      const (
                                         value: 'MotoGP',
                                         label: 'MotoGP',
-                                        subtitle: null
+                                        subtitle:
+                                            '22 Grands Prix • Official 2026 Grid',
+                                      ),
+                                      (
+                                        value: 'Both',
+                                        label: strings.bothSeriesLabel,
+                                        subtitle: strings.bothSeriesSubtitle,
                                       ),
                                     ],
                                     currentValue: prefs.defaultSeries,

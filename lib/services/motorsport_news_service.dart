@@ -24,10 +24,13 @@ class MotorsportNewsService {
 
   static final MotorsportNewsService instance = MotorsportNewsService._();
 
+  static const String _f1RawRssUrl = 'https://www.motorsport.com/rss/f1/news/';
+  static const String _motoGpRawRssUrl =
+      'https://www.motorsport.com/rss/motogp/news/';
   static const String _f1FeedUrl =
-      'https://api.rss2json.com/v1/api.json?rss_url=https://www.motorsport.com/rss/f1/news/';
+      'https://api.rss2json.com/v1/api.json?rss_url=$_f1RawRssUrl';
   static const String _motoGpFeedUrl =
-      'https://api.rss2json.com/v1/api.json?rss_url=https://www.motorsport.com/rss/motogp/news/';
+      'https://api.rss2json.com/v1/api.json?rss_url=$_motoGpRawRssUrl';
 
   static const Duration _timeout = Duration(seconds: 10);
   static const Duration _cacheTtl = Duration(minutes: 12);
@@ -64,15 +67,17 @@ class MotorsportNewsService {
     }
 
     final results = await Future.wait([
-      _fetchFeed(
-        url: _f1FeedUrl,
+      _fetchFeedWithFallback(
+        rss2JsonUrl: _f1FeedUrl,
+        rawRssUrl: _f1RawRssUrl,
         tag: 'F1',
         category: 'Formula 1',
         colorValue: 0xFFE10600,
         iconName: 'car',
       ),
-      _fetchFeed(
-        url: _motoGpFeedUrl,
+      _fetchFeedWithFallback(
+        rss2JsonUrl: _motoGpFeedUrl,
+        rawRssUrl: _motoGpRawRssUrl,
         tag: 'MOTOGP',
         category: 'MotoGP',
         colorValue: 0xFFFF6B00,
@@ -80,21 +85,173 @@ class MotorsportNewsService {
       ),
     ]);
 
-    final combined = <NewsArticle>[
-      ...results[0],
-      ...results[1],
-    ];
+    final f1List = List<NewsArticle>.from(results[0])
+      ..sort((a, b) {
+        final aDate = a.publishedAt ?? DateTime.fromMillisecondsSinceEpoch(0);
+        final bDate = b.publishedAt ?? DateTime.fromMillisecondsSinceEpoch(0);
+        return bDate.compareTo(aDate);
+      });
+    final motoList = List<NewsArticle>.from(results[1])
+      ..sort((a, b) {
+        final aDate = a.publishedAt ?? DateTime.fromMillisecondsSinceEpoch(0);
+        final bDate = b.publishedAt ?? DateTime.fromMillisecondsSinceEpoch(0);
+        return bDate.compareTo(aDate);
+      });
 
+    final combined = _interleaveSeries(f1List, motoList);
     if (combined.isEmpty) return const [];
-
-    combined.sort((a, b) {
-      final aDate = a.publishedAt ?? DateTime.fromMillisecondsSinceEpoch(0);
-      final bDate = b.publishedAt ?? DateTime.fromMillisecondsSinceEpoch(0);
-      return bDate.compareTo(aDate);
-    });
 
     _cache = _NewsCacheEntry(articles: combined, fetchedAt: DateTime.now());
     return combined;
+  }
+
+  /// Selang-seling berita F1 & MotoGP (tetap terurut terbaru di masing-masing seri),
+  /// dimulai dari seri yang memiliki artikel teratas paling baru.
+  static List<NewsArticle> _interleaveSeries(
+    List<NewsArticle> f1List,
+    List<NewsArticle> motoList,
+  ) {
+    if (f1List.isEmpty) return motoList;
+    if (motoList.isEmpty) return f1List;
+
+    final f1Top = f1List.first.publishedAt ?? DateTime.fromMillisecondsSinceEpoch(0);
+    final motoTop =
+        motoList.first.publishedAt ?? DateTime.fromMillisecondsSinceEpoch(0);
+    final bool f1First = !motoTop.isAfter(f1Top);
+
+    final primary = f1First ? f1List : motoList;
+    final secondary = f1First ? motoList : f1List;
+
+    final merged = <NewsArticle>[];
+    final maxLen =
+        primary.length > secondary.length ? primary.length : secondary.length;
+    for (int i = 0; i < maxLen; i++) {
+      if (i < primary.length) merged.add(primary[i]);
+      if (i < secondary.length) merged.add(secondary[i]);
+    }
+    return merged;
+  }
+
+  Future<List<NewsArticle>> _fetchFeedWithFallback({
+    required String rss2JsonUrl,
+    required String rawRssUrl,
+    required String tag,
+    required String category,
+    required int colorValue,
+    required String iconName,
+  }) async {
+    final fromJson = await _fetchFeed(
+      url: rss2JsonUrl,
+      tag: tag,
+      category: category,
+      colorValue: colorValue,
+      iconName: iconName,
+    );
+    if (fromJson.isNotEmpty || kIsWeb) return fromJson;
+
+    return _fetchDirectXmlFeed(
+      url: rawRssUrl,
+      tag: tag,
+      category: category,
+      colorValue: colorValue,
+      iconName: iconName,
+    );
+  }
+
+  /// Fallback langsung ke RSS XML Motorsport.com di Android jika rss2json rate-limit/kosong.
+  Future<List<NewsArticle>> _fetchDirectXmlFeed({
+    required String url,
+    required String tag,
+    required String category,
+    required int colorValue,
+    required String iconName,
+  }) async {
+    try {
+      final response = await http
+          .get(
+            Uri.parse(url),
+            headers: const {'User-Agent': 'PitWallApp/1.2 (Flutter)'},
+          )
+          .timeout(_timeout);
+      if (response.statusCode != 200) return const [];
+
+      final xml = response.body;
+      final itemRegex = RegExp(r'<item>([\s\S]*?)</item>');
+      final titleRegex = RegExp(r'<title>(?:<!\[CDATA\[)?([\s\S]*?)(?:\]\]>)?</title>');
+      final linkRegex = RegExp(r'<link>([\s\S]*?)</link>');
+      final descRegex =
+          RegExp(r'<description>(?:<!\[CDATA\[)?([\s\S]*?)(?:\]\]>)?</description>');
+      final pubRegex = RegExp(r'<pubDate>([\s\S]*?)</pubDate>');
+      final encRegex = RegExp(r'''<enclosure[^>]+url=["']([^"']+)["']''');
+
+      final articles = <NewsArticle>[];
+      var i = 0;
+      for (final match in itemRegex.allMatches(xml)) {
+        final block = match.group(1) ?? '';
+        final title = _cleanHtml(titleRegex.firstMatch(block)?.group(1) ?? '');
+        if (title.isEmpty) continue;
+
+        final link = (linkRegex.firstMatch(block)?.group(1) ?? '').trim();
+        final summary = _cleanHtml(descRegex.firstMatch(block)?.group(1) ?? '');
+        final pubRaw = (pubRegex.firstMatch(block)?.group(1) ?? '').trim();
+        final pubDate = _parseRfc822OrIso(pubRaw);
+        final imgUrl = encRegex.firstMatch(block)?.group(1)?.trim();
+
+        final effectiveSummary = summary.isNotEmpty
+            ? summary
+            : 'Latest $category news update from Motorsport.com.';
+        final wordCount = effectiveSummary
+            .split(RegExp(r'\s+'))
+            .where((w) => w.isNotEmpty)
+            .length;
+        final readMins = (wordCount / 180).ceil().clamp(2, 6);
+
+        articles.add(
+          NewsArticle(
+            id: '${tag.toLowerCase()}_xml_${i}_${pubDate?.millisecondsSinceEpoch ?? i}',
+            tag: tag,
+            category: category,
+            timeAgo: _formatRelativeTime(pubDate),
+            readTime: '$readMins min read',
+            title: title,
+            summary: effectiveSummary,
+            body: '',
+            author: 'Motorsport.com',
+            colorValue: colorValue,
+            iconName: iconName,
+            imageUrl: (imgUrl != null && _isValidHttpUrl(imgUrl)) ? imgUrl : null,
+            sourceUrl: link.isNotEmpty ? link : null,
+            publishedAt: pubDate,
+          ),
+        );
+        i++;
+        if (i >= 15) break;
+      }
+      return articles;
+    } catch (_) {
+      return const [];
+    }
+  }
+
+  static DateTime? _parseRfc822OrIso(String raw) {
+    final iso = _parsePubDate(raw);
+    if (iso != null) return iso;
+    // RFC-822 contoh: "Mon, 30 Dec 2026 10:15:00 +0000"
+    final match = RegExp(
+      r'(\d{1,2})\s+([A-Za-z]{3})\s+(\d{4})\s+(\d{2}):(\d{2}):(\d{2})',
+    ).firstMatch(raw);
+    if (match == null) return null;
+    const months = {
+      'jan': 1, 'feb': 2, 'mar': 3, 'apr': 4, 'may': 5, 'jun': 6,
+      'jul': 7, 'aug': 8, 'sep': 9, 'oct': 10, 'nov': 11, 'dec': 12,
+    };
+    final day = int.tryParse(match.group(1)!) ?? 1;
+    final mon = months[match.group(2)!.toLowerCase()] ?? 1;
+    final year = int.tryParse(match.group(3)!) ?? 2026;
+    final hour = int.tryParse(match.group(4)!) ?? 0;
+    final min = int.tryParse(match.group(5)!) ?? 0;
+    final sec = int.tryParse(match.group(6)!) ?? 0;
+    return DateTime.utc(year, mon, day, hour, min, sec);
   }
 
   Future<List<NewsArticle>> _fetchFeed({

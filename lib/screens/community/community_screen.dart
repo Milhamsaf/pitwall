@@ -11,6 +11,7 @@ import '../../services/community_service.dart';
 import '../../services/user_preferences_service.dart';
 import '../../widgets/user_avatar_badge.dart';
 import '../auth/login_screen.dart';
+import 'rider_voting_view.dart';
 
 /// Halaman feed sosial Paddock Community terhubung penuh ke Cloud Firestore
 /// (`community_posts` & subkoleksi `community_posts/{postId}/comments`).
@@ -27,6 +28,7 @@ class CommunityScreen extends StatefulWidget {
 }
 
 class _CommunityScreenState extends State<CommunityScreen> {
+  int _activeSection = 0; // 0 = Feed, 1 = Voting Rider
   String _selectedFilter = 'All'; // 'All' | 'F1' | 'MotoGP'
   late Stream<List<CommunityPost>> _postsStream;
 
@@ -350,39 +352,79 @@ class _CommunityScreenState extends State<CommunityScreen> {
                                 ],
                               ),
                               const SizedBox(height: 10),
-                              SingleChildScrollView(
-                                scrollDirection: Axis.horizontal,
+                              // Thin Top Section Switcher: Feed | Voting Rider
+                              Container(
+                                padding: const EdgeInsets.all(3),
+                                decoration: BoxDecoration(
+                                  color: AppColors.surface,
+                                  borderRadius: BorderRadius.circular(999),
+                                  border: Border.all(
+                                    color: AppColors.border
+                                        .withValues(alpha: 0.7),
+                                  ),
+                                ),
                                 child: Row(
                                   children: [
-                                    _FilterChipPill(
-                                      label: strings.communityFilterAll,
-                                      isSelected: _selectedFilter == 'All',
-                                      accentColor: AppColors.textPrimary,
-                                      onTap: () => setState(
-                                        () => _selectedFilter = 'All',
+                                    Expanded(
+                                      child: _CommunitySectionTab(
+                                        label: 'Feed',
+                                        isActive: _activeSection == 0,
+                                        onTap: () => setState(
+                                          () => _activeSection = 0,
+                                        ),
                                       ),
                                     ),
-                                    const SizedBox(width: 8),
-                                    _FilterChipPill(
-                                      label: 'Formula 1',
-                                      isSelected: _selectedFilter == 'F1',
-                                      accentColor: AppColors.f1Red,
-                                      onTap: () => setState(
-                                        () => _selectedFilter = 'F1',
-                                      ),
-                                    ),
-                                    const SizedBox(width: 8),
-                                    _FilterChipPill(
-                                      label: 'MotoGP',
-                                      isSelected: _selectedFilter == 'MotoGP',
-                                      accentColor: AppColors.motoGpOrange,
-                                      onTap: () => setState(
-                                        () => _selectedFilter = 'MotoGP',
+                                    const SizedBox(width: 4),
+                                    Expanded(
+                                      child: _CommunitySectionTab(
+                                        label: strings.isId
+                                            ? 'Voting Rider'
+                                            : 'Rider Voting',
+                                        isActive: _activeSection == 1,
+                                        onTap: () => setState(
+                                          () => _activeSection = 1,
+                                        ),
                                       ),
                                     ),
                                   ],
                                 ),
                               ),
+                              if (_activeSection == 0) ...[
+                                const SizedBox(height: 10),
+                                SingleChildScrollView(
+                                  scrollDirection: Axis.horizontal,
+                                  child: Row(
+                                    children: [
+                                      _FilterChipPill(
+                                        label: strings.communityFilterAll,
+                                        isSelected: _selectedFilter == 'All',
+                                        accentColor: AppColors.textPrimary,
+                                        onTap: () => setState(
+                                          () => _selectedFilter = 'All',
+                                        ),
+                                      ),
+                                      const SizedBox(width: 8),
+                                      _FilterChipPill(
+                                        label: 'Formula 1',
+                                        isSelected: _selectedFilter == 'F1',
+                                        accentColor: AppColors.f1Red,
+                                        onTap: () => setState(
+                                          () => _selectedFilter = 'F1',
+                                        ),
+                                      ),
+                                      const SizedBox(width: 8),
+                                      _FilterChipPill(
+                                        label: 'MotoGP',
+                                        isSelected: _selectedFilter == 'MotoGP',
+                                        accentColor: AppColors.motoGpOrange,
+                                        onTap: () => setState(
+                                          () => _selectedFilter = 'MotoGP',
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                              ],
                             ],
                           ),
                         ),
@@ -390,9 +432,11 @@ class _CommunityScreenState extends State<CommunityScreen> {
                     ),
                   ),
 
-                  // 2. Real-time Firestore Feed Body
+                  // 2. Body: Real-time Feed OR Real-time Rider Voting
                   Expanded(
-                    child: StreamBuilder<List<CommunityPost>>(
+                    child: _activeSection == 1
+                        ? const RiderVotingView()
+                        : StreamBuilder<List<CommunityPost>>(
                       stream: _postsStream,
                       builder: (context, snapshot) {
                         if (kDebugMode && snapshot.hasError) {
@@ -516,6 +560,44 @@ class _CommunityScreenState extends State<CommunityScreen> {
           },
         );
       },
+    );
+  }
+}
+
+class _CommunitySectionTab extends StatelessWidget {
+  final String label;
+  final bool isActive;
+  final VoidCallback onTap;
+
+  const _CommunitySectionTab({
+    required this.label,
+    required this.isActive,
+    required this.onTap,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return GestureDetector(
+      onTap: onTap,
+      behavior: HitTestBehavior.opaque,
+      child: AnimatedContainer(
+        duration: const Duration(milliseconds: 160),
+        padding: const EdgeInsets.symmetric(vertical: 7, horizontal: 10),
+        decoration: BoxDecoration(
+          color: isActive ? AppColors.textPrimary : Colors.transparent,
+          borderRadius: BorderRadius.circular(999),
+        ),
+        alignment: Alignment.center,
+        child: Text(
+          label,
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+          style: AppTextStyles.labelSm(
+            color: isActive ? AppColors.background : AppColors.textSecondary,
+            fontWeight: isActive ? FontWeight.w700 : FontWeight.w500,
+          ),
+        ),
+      ),
     );
   }
 }

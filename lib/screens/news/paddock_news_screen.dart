@@ -42,7 +42,7 @@ class _PaddockNewsScreenState extends State<PaddockNewsScreen> {
       'category': 'Formula 1',
       'timeAgo': '2h ago',
       'readTime': '4 min read',
-      'title': 'Ferrari hints at major aero package ahead of opening round',
+      'title': 'Ferrari hints at major aero package ahead of 2027 testing',
       'summary':
           'Scuderia Ferrari engineers are preparing a revised floor and rear wing specification aimed at boosting mid-corner stability.',
       'color': AppColors.f1Red,
@@ -51,29 +51,18 @@ class _PaddockNewsScreenState extends State<PaddockNewsScreen> {
     {
       'tag': 'MOTOGP',
       'category': 'MotoGP',
-      'timeAgo': '5h ago',
+      'timeAgo': '3h ago',
       'readTime': '3 min read',
-      'title': 'Ducati sets early benchmark in final preseason session',
+      'title': 'Ducati sets early benchmark with Desmosedici aero evolution',
       'summary':
           'Factory riders topped both morning and afternoon timing sheets with consistent race-pace simulations.',
       'color': AppColors.motoGpOrange,
       'icon': Icons.two_wheeler_rounded,
     },
     {
-      'tag': 'TECH',
-      'category': 'Tech',
-      'timeAgo': '1d ago',
-      'readTime': '5 min read',
-      'title': 'What to watch: Tire strategy shifts for the 2026 season',
-      'summary':
-          'Updated compound degradation profiles are expected to bring more aggressive undercut windows into play.',
-      'color': AppColors.textMuted,
-      'icon': Icons.tune_rounded,
-    },
-    {
       'tag': 'F1',
       'category': 'Formula 1',
-      'timeAgo': '1d ago',
+      'timeAgo': '6h ago',
       'readTime': '3 min read',
       'title': 'McLaren confirms aggressive early development roadmap',
       'summary':
@@ -84,15 +73,115 @@ class _PaddockNewsScreenState extends State<PaddockNewsScreen> {
     {
       'tag': 'MOTOGP',
       'category': 'MotoGP',
-      'timeAgo': '2d ago',
+      'timeAgo': '8h ago',
       'readTime': '4 min read',
-      'title': 'Aprilia optimistic about long-run pace in Buriram',
+      'title': 'Aprilia optimistic about long-run pace after title breakthrough',
       'summary':
           'Improved rear grip under braking has given Aprilia riders more confidence over full grand prix distance.',
       'color': AppColors.motoGpOrange,
       'icon': Icons.two_wheeler_rounded,
     },
+    {
+      'tag': 'TECH',
+      'category': 'Tech',
+      'timeAgo': '1d ago',
+      'readTime': '5 min read',
+      'title': 'F1 & MotoGP Tech: Tire strategy and aero shifts for 2027',
+      'summary':
+          'Updated compound degradation profiles and aerodynamic revisions are reshaping undercut and sprint race setups across both paddocks.',
+      'color': AppColors.textMuted,
+      'icon': Icons.tune_rounded,
+    },
+    {
+      'tag': 'RUMORS',
+      'category': 'Rumors',
+      'timeAgo': '1d ago',
+      'readTime': '3 min read',
+      'title': 'Paddock Rumors: Key driver & rider market moves to watch',
+      'summary':
+          'Several top Formula 1 and MotoGP seats could open up as contract talks accelerate ahead of the new season.',
+      'color': AppColors.metallicGold,
+      'icon': Icons.campaign_rounded,
+    },
   ];
+
+  static const _techKeywords = [
+    'tech', 'aero', 'engine', 'power unit', 'chassis', 'tyre', 'tire',
+    'upgrade', 'wing', 'floor', 'brake', 'suspension', 'telemetry',
+    'regulation', 'spec', 'setup', 'data', 'wind tunnel', 'hybrid',
+  ];
+
+  static const _rumorKeywords = [
+    'rumor', 'rumour', 'contract', 'transfer', 'seat', 'switch', 'sign',
+    'move', 'lineup', 'future', 'talks', 'deal', 'replace', 'join', 'linked',
+  ];
+
+  bool _matchesTopicFilter(Map<String, dynamic> article, String filter) {
+    if (filter == 'All') return true;
+    final category = (article['category'] as String? ?? '').toLowerCase();
+    final tag = (article['tag'] as String? ?? '').toLowerCase();
+
+    if (filter == 'Formula 1') {
+      return category == 'formula 1' || tag == 'f1';
+    }
+    if (filter == 'MotoGP') {
+      return category == 'motogp' || tag == 'motogp';
+    }
+
+    final haystack =
+        '${article['title'] ?? ''} ${article['summary'] ?? ''}'.toLowerCase();
+    if (filter == 'Tech') {
+      return category == 'tech' ||
+          tag == 'tech' ||
+          _techKeywords.any(haystack.contains);
+    }
+    if (filter == 'Rumors') {
+      return category == 'rumors' ||
+          tag == 'rumors' ||
+          _rumorKeywords.any(haystack.contains);
+    }
+    return true;
+  }
+
+  /// Selang-seling artikel F1 & MotoGP agar tidak menumpuk satu seri saja di tab All / Search / Tech / Rumors.
+  List<Map<String, dynamic>> _interleaveCardMaps(
+    List<Map<String, dynamic>> items,
+  ) {
+    if (items.length <= 2) return items;
+
+    final f1 = <Map<String, dynamic>>[];
+    final moto = <Map<String, dynamic>>[];
+    final other = <Map<String, dynamic>>[];
+
+    for (final item in items) {
+      final tag = (item['tag'] as String? ?? '').toUpperCase();
+      final cat = (item['category'] as String? ?? '').toLowerCase();
+      if (tag == 'F1' || cat == 'formula 1') {
+        f1.add(item);
+      } else if (tag == 'MOTOGP' || cat == 'motogp') {
+        moto.add(item);
+      } else {
+        other.add(item);
+      }
+    }
+
+    if (f1.isEmpty || moto.isEmpty) return items;
+
+    final firstTag = (items.first['tag'] as String? ?? '').toUpperCase();
+    final startWithMoto = firstTag == 'MOTOGP';
+    final primary = startWithMoto ? moto : f1;
+    final secondary = startWithMoto ? f1 : moto;
+
+    final merged = <Map<String, dynamic>>[];
+    final maxLen =
+        primary.length > secondary.length ? primary.length : secondary.length;
+    for (int i = 0; i < maxLen; i++) {
+      if (i < primary.length) merged.add(primary[i]);
+      if (i < secondary.length) merged.add(secondary[i]);
+    }
+    merged.addAll(other);
+    return merged;
+  }
 
   @override
   void dispose() {
@@ -210,11 +299,13 @@ class _PaddockNewsScreenState extends State<PaddockNewsScreen> {
     List<Map<String, dynamic>> fallbackFiltered,
   ) {
     if (!FirebaseBootstrap.isInitialized) {
-      return _buildArticleList(fallbackFiltered);
+      return _buildArticleList(_interleaveCardMaps(fallbackFiltered));
     }
     return StreamBuilder<List<NewsArticle>>(
       stream: FirestoreService.instance.watchArticles(
-        category: _selectedFilter,
+        category: (_selectedFilter == 'Formula 1' || _selectedFilter == 'MotoGP')
+            ? _selectedFilter
+            : 'All',
       ),
       builder: (context, snapshot) {
         if (kDebugMode && snapshot.hasError) {
@@ -223,22 +314,23 @@ class _PaddockNewsScreenState extends State<PaddockNewsScreen> {
           );
         }
         final remote = snapshot.data;
-        final filtered = (remote != null && remote.isNotEmpty)
-            ? remote.map((a) => a.toCardMap()).toList()
-            : fallbackFiltered;
-        return _buildArticleList(filtered);
+        final mapped = (remote != null && remote.isNotEmpty)
+            ? remote
+                .map((a) => a.toCardMap())
+                .where((a) => _matchesTopicFilter(a, _selectedFilter))
+                .toList()
+            : const <Map<String, dynamic>>[];
+        final resolved = mapped.isNotEmpty ? mapped : fallbackFiltered;
+        return _buildArticleList(_interleaveCardMaps(resolved));
       },
     );
   }
 
   @override
   Widget build(BuildContext context) {
-    final fallbackFiltered = _selectedFilter == 'All'
-        ? _articles
-        : _articles.where((a) => a['category'] == _selectedFilter).toList();
-    final supportsRssFilter = _selectedFilter == 'All' ||
-        _selectedFilter == 'Formula 1' ||
-        _selectedFilter == 'MotoGP';
+    final fallbackFiltered = _articles
+        .where((a) => _matchesTopicFilter(a, _selectedFilter))
+        .toList();
 
     return Scaffold(
       backgroundColor: AppColors.background,
@@ -468,29 +560,26 @@ class _PaddockNewsScreenState extends State<PaddockNewsScreen> {
               ),
             ),
 
-            // 3. Articles (RSS -> Firestore -> Dummy)
+            // 3. Articles (RSS F1+MotoGP Interleaved -> Firestore -> Dummy)
             Expanded(
-              child: supportsRssFilter
-                  ? FutureBuilder<List<NewsArticle>>(
-                      future: _rssNewsFuture,
-                      builder: (context, snapshot) {
-                        final allRss = snapshot.data;
-                        if (allRss != null && allRss.isNotEmpty) {
-                          final filteredRss = _selectedFilter == 'All'
-                              ? allRss
-                              : allRss
-                                  .where((a) => a.category == _selectedFilter)
-                                  .toList();
-                          if (filteredRss.isNotEmpty) {
-                            return _buildArticleList(
-                              filteredRss.map((a) => a.toCardMap()).toList(),
-                            );
-                          }
-                        }
-                        return _buildFirestoreNewsFallback(fallbackFiltered);
-                      },
-                    )
-                  : _buildFirestoreNewsFallback(fallbackFiltered),
+              child: FutureBuilder<List<NewsArticle>>(
+                future: _rssNewsFuture,
+                builder: (context, snapshot) {
+                  final allRss = snapshot.data;
+                  if (allRss != null && allRss.isNotEmpty) {
+                    final filteredRss = allRss
+                        .map((a) => a.toCardMap())
+                        .where((a) => _matchesTopicFilter(a, _selectedFilter))
+                        .toList();
+                    if (filteredRss.isNotEmpty) {
+                      return _buildArticleList(
+                        _interleaveCardMaps(filteredRss),
+                      );
+                    }
+                  }
+                  return _buildFirestoreNewsFallback(fallbackFiltered);
+                },
+              ),
             ),
           ],
         ),
