@@ -153,8 +153,8 @@ class TeamCatalog {
     ),
     TeamInfo(
       id: 'f1_alpine',
-      name: 'BWT Alpine F1 Team',
-      aliases: ['alpine'],
+      name: 'BWT Alpine Formula One Team',
+      aliases: ['alpine', 'bwt alpine', 'bwt alpine f1 team'],
       series: 'f1',
       code: 'ALP',
       colorValue: 0xFFFF87BC,
@@ -170,7 +170,7 @@ class TeamCatalog {
       status: 'Constructor',
       overview:
           'Tim asal Prancis dengan basis teknis di Enstone yang terus berbenah memaksimalkan efisiensi sasis dan performa kualifikasi di papan tengah.',
-      riders2026: ['Pierre Gasly', 'Jack Doohan'],
+      riders2026: ['Pierre Gasly', 'Franco Colapinto'],
     ),
     TeamInfo(
       id: 'f1_williams',

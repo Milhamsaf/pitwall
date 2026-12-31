@@ -259,6 +259,14 @@ class AppStrings {
       : 'Sign in or create a PitWall account to post, like, and comment.';
   String get communityFilterAll => isId ? 'Semua' : 'All';
   String get communityFilterGeneral => isId ? 'Umum' : 'General';
+  String get communityNewsAllTitle =>
+      isId ? 'Berita Komunitas Paddock' : 'Paddock Community News';
+  String get communityNewsF1Title =>
+      isId ? 'Berita Komunitas F1' : 'F1 Community News';
+  String get communityNewsMotoTitle =>
+      isId ? 'Berita Komunitas MotoGP' : 'MotoGP Community News';
+  String get communityDiscussNews => isId ? 'Diskusikan' : 'Discuss';
+  String get communitySeeAllNews => isId ? 'Lihat Semua ›' : 'See All ›';
   String get communityPostSuccess =>
       isId ? 'Postingan berhasil diterbitkan!' : 'Post published!';
   String get communityPhotoTooLarge => isId
@@ -282,6 +290,9 @@ class AppStrings {
       : 'The 2026 season closes the 1000cc era in dramatic fashion: Marc Márquez clinches his 8th world title with Ducati Lenovo, while Aprilia Racing makes history as Teams & Constructors Champions.';
   String get hubExploreRaceCenter =>
       isId ? 'Jelajahi Race Center 2026' : 'Explore 2026 Race Center';
+  String get hubLoginRequired => isId
+      ? 'Login dulu untuk mengakses fitur Paddock Hub'
+      : 'Sign in first to access Paddock Hub features';
   String get hubRacesTitle => isId ? 'Balapan & Hasil' : 'Races & Results';
   String get hubGridStandingsTitle => 'Grid & Standings';
   String get hubF1GridSubtitle => 'Drivers, Teams & Legends';
@@ -381,6 +392,56 @@ class AppStrings {
     if (norm == 'motogp') return 'MotoGP';
     return 'Formula 1';
   }
+
+  // Report Bug & Feedback (Firestore + Web3Forms)
+  String get bugReportHeader =>
+      isId ? 'LAPOR BUG & MASUKAN' : 'REPORT BUG & FEEDBACK';
+  String get bugReportNewSection =>
+      isId ? 'KIRIM LAPORAN BARU' : 'SUBMIT NEW REPORT';
+  String get bugReportHistorySection =>
+      isId ? 'RIWAYAT LAPORAN SAYA' : 'MY REPORT HISTORY';
+  String get bugReportSubtitle => isId
+      ? 'Temukan bug, data tidak akurat, atau punya ide fitur? Laporan tersimpan di akun Anda dan diteruskan ke developer.'
+      : 'Found a bug, inaccurate data, or have a feature idea? Your report is saved to your account and sent to the developer.';
+  String get bugReportFieldTitle => isId ? 'Judul Laporan' : 'Report Title';
+  String get bugReportTitleHint => isId
+      ? 'Contoh: Grafik gap F1 tidak muncul di halaman balapan'
+      : 'e.g. F1 gap chart not loading on race page';
+  String get bugReportFieldDesc =>
+      isId ? 'Detail Masalah / Saran' : 'Details / Suggestion';
+  String get bugReportDescHint => isId
+      ? 'Jelaskan langkah kejadian atau saran perbaikan Anda...'
+      : 'Describe what happened or share your improvement idea...';
+  String get bugReportSubmitBtn => isId ? 'Kirim Laporan' : 'Submit Report';
+  String get bugReportValidationEmpty => isId
+      ? 'Judul dan deskripsi laporan wajib diisi.'
+      : 'Please fill in both title and description.';
+  String get bugReportSubmittedWithEmail => isId
+      ? 'Laporan tersimpan & salinan berhasil dikirim ke email developer!'
+      : 'Report saved & email copy delivered to the developer!';
+  String get bugReportSubmittedFirestoreOnly => isId
+      ? 'Laporan berhasil disimpan ke riwayat Anda.'
+      : 'Report saved to your history.';
+  String get bugReportEditTitle =>
+      isId ? 'Edit Laporan' : 'Edit Report';
+  String get bugReportUpdated =>
+      isId ? 'Laporan berhasil diperbarui.' : 'Report updated.';
+  String get bugReportDeleteTitle =>
+      isId ? 'Hapus Laporan?' : 'Delete Report?';
+  String get bugReportDeleteConfirm => isId
+      ? 'Laporan ini akan dihapus permanen dari riwayat Anda.'
+      : 'This report will be permanently removed from your history.';
+  String get bugReportDeleted =>
+      isId ? 'Laporan berhasil dihapus.' : 'Report deleted.';
+  String get bugReportEmptyHistory => isId
+      ? 'Belum ada laporan yang Anda kirim. Masukan Anda membantu PitWall makin baik!'
+      : 'No reports submitted yet. Your feedback helps make PitWall better!';
+  String get bugReportLoginTitle => isId
+      ? 'Login untuk Melaporkan Bug & Masukan'
+      : 'Sign In to Report Bugs & Feedback';
+  String get bugReportLoginSubtitle => isId
+      ? 'Masuk ke akun PitWall Anda agar laporan tersimpan di riwayat dan dapat diedit atau dipantau statusnya.'
+      : 'Sign in to your PitWall account so your reports are saved to your history and can be edited or tracked.';
 
   // Edit Profile
   String get editProfileHeader => isId ? 'EDIT PROFIL' : 'EDIT PROFILE';

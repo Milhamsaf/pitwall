@@ -1,9 +1,13 @@
+import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import '../../core/theme/app_theme.dart';
 import '../../l10n/app_strings.dart';
+import '../../services/auth_service.dart';
+import '../../services/firebase_bootstrap.dart';
 import '../../services/user_preferences_service.dart';
 import '../../widgets/user_avatar_badge.dart';
+import '../auth/login_screen.dart';
 import '../circuits/circuits_hub_screen.dart';
 import '../standings/driver_detail_screen.dart';
 import '../standings/standings_screen.dart';
@@ -41,6 +45,41 @@ class _SeriesHubScreenState extends State<SeriesHubScreen> {
     ],
   );
 
+  bool get _isLoggedIn =>
+      FirebaseBootstrap.isInitialized &&
+      AuthService.instance.currentUser != null;
+
+  void _guardHubAction(
+    AppStrings strings,
+    Color activeAccent,
+    VoidCallback? action,
+  ) {
+    if (!_isLoggedIn) {
+      ScaffoldMessenger.of(context).clearSnackBars();
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(strings.hubLoginRequired),
+          behavior: SnackBarBehavior.floating,
+          duration: const Duration(seconds: 3),
+          action: SnackBarAction(
+            label: 'Login',
+            textColor: activeAccent,
+            onPressed: () {
+              if (!mounted) return;
+              Navigator.of(context)
+                  .push(MaterialPageRoute(builder: (_) => const LoginScreen()))
+                  .then((_) {
+                if (mounted) setState(() {});
+              });
+            },
+          ),
+        ),
+      );
+      return;
+    }
+    action?.call();
+  }
+
   @override
   Widget build(BuildContext context) {
     final activeAccent =
@@ -50,12 +89,26 @@ class _SeriesHubScreenState extends State<SeriesHubScreen> {
         : 'assets/branding/motogp_logo.png';
     final canPop = Navigator.of(context).canPop();
 
-    return ValueListenableBuilder<PitWallPreferences>(
-      valueListenable: UserPreferencesService.instance.notifier,
-      builder: (context, prefs, _) {
-        final strings = AppStrings.of(prefs.language);
+    return StreamBuilder<User?>(
+      stream: FirebaseBootstrap.isInitialized
+          ? AuthService.instance.authStateChanges
+          : const Stream<User?>.empty(),
+      initialData: FirebaseBootstrap.isInitialized
+          ? AuthService.instance.currentUser
+          : null,
+      builder: (context, authSnap) {
+        final isGuest = (authSnap.data ??
+                (FirebaseBootstrap.isInitialized
+                    ? AuthService.instance.currentUser
+                    : null)) ==
+            null;
 
-        return Scaffold(
+        return ValueListenableBuilder<PitWallPreferences>(
+          valueListenable: UserPreferencesService.instance.notifier,
+          builder: (context, prefs, _) {
+            final strings = AppStrings.of(prefs.language);
+
+            return Scaffold(
           backgroundColor: AppColors.background,
           body: SingleChildScrollView(
             child: Column(
@@ -477,7 +530,12 @@ class _SeriesHubScreenState extends State<SeriesHubScreen> {
                                         ? '24 Grands Prix • Gap'
                                         : '22 Grands Prix • Gap',
                                     accentColor: activeAccent,
-                                    onTap: widget.onOpenRace,
+                                    isLocked: isGuest,
+                                    onTap: () => _guardHubAction(
+                                      strings,
+                                      activeAccent,
+                                      widget.onOpenRace,
+                                    ),
                                   ),
                                 ),
                                 const SizedBox(width: 12),
@@ -489,27 +547,33 @@ class _SeriesHubScreenState extends State<SeriesHubScreen> {
                                         ? strings.hubF1GridSubtitle
                                         : strings.hubMotoGridSubtitle,
                                     accentColor: activeAccent,
-                                    onTap: () {
-                                      Navigator.of(context).push(
-                                        MaterialPageRoute(
-                                          builder: (_) => StandingsScreen(
-                                            showBackButton: true,
-                                            initialIsF1: _isF1Selected,
-                                            onOpenProfile: widget.onOpenProfile,
-                                            onOpenDetail: (entry) {
-                                              Navigator.of(context).push(
-                                                MaterialPageRoute(
-                                                  builder: (_) =>
-                                                      DriverDetailScreen(
-                                                    entry: entry,
+                                    isLocked: isGuest,
+                                    onTap: () => _guardHubAction(
+                                      strings,
+                                      activeAccent,
+                                      () {
+                                        Navigator.of(context).push(
+                                          MaterialPageRoute(
+                                            builder: (_) => StandingsScreen(
+                                              showBackButton: true,
+                                              initialIsF1: _isF1Selected,
+                                              onOpenProfile:
+                                                  widget.onOpenProfile,
+                                              onOpenDetail: (entry) {
+                                                Navigator.of(context).push(
+                                                  MaterialPageRoute(
+                                                    builder: (_) =>
+                                                        DriverDetailScreen(
+                                                      entry: entry,
+                                                    ),
                                                   ),
-                                                ),
-                                              );
-                                            },
+                                                );
+                                              },
+                                            ),
                                           ),
-                                        ),
-                                      );
-                                    },
+                                        );
+                                      },
+                                    ),
                                   ),
                                 ),
                               ],
@@ -528,16 +592,21 @@ class _SeriesHubScreenState extends State<SeriesHubScreen> {
                                         ? strings.hubF1CircuitsSubtitle
                                         : strings.hubMotoCircuitsSubtitle,
                                     accentColor: activeAccent,
-                                    onTap: () {
-                                      Navigator.of(context).push(
-                                        MaterialPageRoute(
-                                          builder: (_) =>
-                                              SeriesCircuitsListScreen(
-                                            isMotoGP: !_isF1Selected,
+                                    isLocked: isGuest,
+                                    onTap: () => _guardHubAction(
+                                      strings,
+                                      activeAccent,
+                                      () {
+                                        Navigator.of(context).push(
+                                          MaterialPageRoute(
+                                            builder: (_) =>
+                                                SeriesCircuitsListScreen(
+                                              isMotoGP: !_isF1Selected,
+                                            ),
                                           ),
-                                        ),
-                                      );
-                                    },
+                                        );
+                                      },
+                                    ),
                                   ),
                                 ),
                                 const SizedBox(width: 12),
@@ -549,15 +618,20 @@ class _SeriesHubScreenState extends State<SeriesHubScreen> {
                                         ? strings.hubCompareDrivers
                                         : strings.hubCompareRiders,
                                     accentColor: activeAccent,
-                                    onTap: () {
-                                      Navigator.of(context).push(
-                                        MaterialPageRoute(
-                                          builder: (_) => HeadToHeadScreen(
-                                            isMotoGP: !_isF1Selected,
+                                    isLocked: isGuest,
+                                    onTap: () => _guardHubAction(
+                                      strings,
+                                      activeAccent,
+                                      () {
+                                        Navigator.of(context).push(
+                                          MaterialPageRoute(
+                                            builder: (_) => HeadToHeadScreen(
+                                              isMotoGP: !_isF1Selected,
+                                            ),
                                           ),
-                                        ),
-                                      );
-                                    },
+                                        );
+                                      },
+                                    ),
                                   ),
                                 ),
                               ],
@@ -573,8 +647,17 @@ class _SeriesHubScreenState extends State<SeriesHubScreen> {
                         width: double.infinity,
                         height: 50,
                         child: ElevatedButton.icon(
-                          onPressed: widget.onOpenRace,
-                          icon: const Icon(Icons.speed_rounded, size: 19),
+                          onPressed: () => _guardHubAction(
+                            strings,
+                            activeAccent,
+                            widget.onOpenRace,
+                          ),
+                          icon: Icon(
+                            isGuest
+                                ? Icons.lock_outline_rounded
+                                : Icons.speed_rounded,
+                            size: 19,
+                          ),
                           label: Text(
                             strings.hubExploreRaceCenter,
                             style: AppTextStyles.labelMd(
@@ -600,6 +683,8 @@ class _SeriesHubScreenState extends State<SeriesHubScreen> {
           ],
         ),
       ),
+            );
+          },
         );
       },
     );
@@ -647,6 +732,7 @@ class _HubTileCard extends StatelessWidget {
   final String title;
   final String subtitle;
   final Color accentColor;
+  final bool isLocked;
   final VoidCallback? onTap;
 
   const _HubTileCard({
@@ -654,6 +740,7 @@ class _HubTileCard extends StatelessWidget {
     required this.title,
     required this.subtitle,
     required this.accentColor,
+    this.isLocked = false,
     this.onTap,
   });
 
@@ -673,17 +760,39 @@ class _HubTileCard extends StatelessWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Container(
-                width: 42,
-                height: 42,
-                decoration: BoxDecoration(
-                  shape: BoxShape.circle,
-                  color: accentColor.withValues(alpha: 0.15),
-                  border: Border.all(
-                    color: accentColor.withValues(alpha: 0.38),
+              Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Container(
+                    width: 42,
+                    height: 42,
+                    decoration: BoxDecoration(
+                      shape: BoxShape.circle,
+                      color: accentColor.withValues(alpha: 0.15),
+                      border: Border.all(
+                        color: accentColor.withValues(alpha: 0.38),
+                      ),
+                    ),
+                    child: Icon(icon, color: accentColor, size: 20),
                   ),
-                ),
-                child: Icon(icon, color: accentColor, size: 20),
+                  if (isLocked)
+                    Container(
+                      padding: const EdgeInsets.all(5),
+                      decoration: BoxDecoration(
+                        color: AppColors.surfaceLow,
+                        shape: BoxShape.circle,
+                        border: Border.all(
+                          color: AppColors.border.withValues(alpha: 0.7),
+                        ),
+                      ),
+                      child: const Icon(
+                        Icons.lock_outline_rounded,
+                        size: 13,
+                        color: AppColors.textMuted,
+                      ),
+                    ),
+                ],
               ),
               const SizedBox(height: 12),
               Text(

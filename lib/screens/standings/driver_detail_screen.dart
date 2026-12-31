@@ -286,6 +286,72 @@ class _DriverDetailScreenState extends State<DriverDetailScreen> {
                                                     height: 1.08,
                                                   ),
                                                 ),
+                                                if (_profile != null &&
+                                                    _profile
+                                                        .nickname
+                                                        .isNotEmpty) ...[
+                                                  const SizedBox(height: 5),
+                                                  Container(
+                                                    padding: const EdgeInsets
+                                                        .symmetric(
+                                                      horizontal: 9,
+                                                      vertical: 3,
+                                                    ),
+                                                    decoration: BoxDecoration(
+                                                      color: AppColors
+                                                          .metallicGold
+                                                          .withValues(
+                                                        alpha: 0.14,
+                                                      ),
+                                                      borderRadius:
+                                                          BorderRadius.circular(
+                                                        999,
+                                                      ),
+                                                      border: Border.all(
+                                                        color: AppColors
+                                                            .metallicGold
+                                                            .withValues(
+                                                          alpha: 0.45,
+                                                        ),
+                                                      ),
+                                                    ),
+                                                    child: Row(
+                                                      mainAxisSize:
+                                                          MainAxisSize.min,
+                                                      children: [
+                                                        const Icon(
+                                                          Icons
+                                                              .auto_awesome_rounded,
+                                                          size: 11,
+                                                          color: AppColors
+                                                              .metallicGold,
+                                                        ),
+                                                        const SizedBox(
+                                                          width: 5,
+                                                        ),
+                                                        Flexible(
+                                                          child: Text(
+                                                            '"${_profile.nickname}"',
+                                                            maxLines: 1,
+                                                            overflow:
+                                                                TextOverflow
+                                                                    .ellipsis,
+                                                            style: AppTextStyles
+                                                                .labelSm(
+                                                              color: AppColors
+                                                                  .metallicGold,
+                                                              fontWeight:
+                                                                  FontWeight
+                                                                      .w700,
+                                                            ).copyWith(
+                                                              fontSize: 10.5,
+                                                            ),
+                                                          ),
+                                                        ),
+                                                      ],
+                                                    ),
+                                                  ),
+                                                ],
                                                 const SizedBox(height: 6),
                                                 Row(
                                                   children: [
@@ -392,12 +458,7 @@ class _DriverDetailScreenState extends State<DriverDetailScreen> {
                                                         ),
                                                       ),
                                                       child: Text(
-                                                        _profile != null &&
-                                                                _profile
-                                                                    .nickname
-                                                                    .isNotEmpty
-                                                            ? '"${_profile.nickname}"'
-                                                            : '2026 Active',
+                                                        '2026 Active',
                                                         style: AppTextStyles
                                                             .labelSm(
                                                           color:
@@ -607,7 +668,7 @@ class _DriverDetailScreenState extends State<DriverDetailScreen> {
                                 ),
                               ),
 
-                              // STRUCTURED PROFILE / STRENGTHS / STYLE
+                              // STRUCTURED PROFILE & KEY STRENGTHS
                               if (_profile != null) ...[
                                 const SizedBox(height: 14),
                                 Container(
@@ -624,16 +685,16 @@ class _DriverDetailScreenState extends State<DriverDetailScreen> {
                                         CrossAxisAlignment.start,
                                     children: [
                                       _CharacterSectionHeader(
-                                        title: 'PROFILE',
+                                        title: 'BIOGRAPHY & PROFILE',
                                         accentColor: accentColor,
                                       ),
-                                      const SizedBox(height: 8),
+                                      const SizedBox(height: 10),
                                       Text(
                                         _profile.summary,
                                         style: AppTextStyles.bodyMd(
                                           color: AppColors.textPrimary
                                               .withValues(alpha: 0.92),
-                                        ).copyWith(height: 1.45),
+                                        ).copyWith(height: 1.58),
                                       ),
                                       Divider(
                                         height: 26,
@@ -673,40 +734,92 @@ class _DriverDetailScreenState extends State<DriverDetailScreen> {
                                                   style: AppTextStyles.bodyMd(
                                                     color: AppColors.textPrimary
                                                         .withValues(alpha: 0.9),
-                                                  ).copyWith(height: 1.45),
+                                                  ).copyWith(height: 1.48),
                                                 ),
                                               ),
                                             ],
                                           ),
                                         ),
                                       ),
-                                      Divider(
-                                        height: 22,
-                                        color: AppColors.border
-                                            .withValues(alpha: 0.7),
-                                      ),
+                                    ],
+                                  ),
+                                ),
+
+                                const SizedBox(height: 14),
+
+                                // RACING PHILOSOPHY & STYLE CARD
+                                Container(
+                                  width: double.infinity,
+                                  padding: const EdgeInsets.all(16),
+                                  decoration: BoxDecoration(
+                                    color: AppColors.surface,
+                                    borderRadius: BorderRadius.circular(20),
+                                    border: Border.all(
+                                      color:
+                                          accentColor.withValues(alpha: 0.35),
+                                    ),
+                                  ),
+                                  child: Column(
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.start,
+                                    children: [
                                       _CharacterSectionHeader(
-                                        title: 'DRIVING STYLE',
+                                        title: 'RACING PHILOSOPHY & STYLE',
                                         accentColor: accentColor,
                                       ),
-                                      const SizedBox(height: 8),
+                                      if (_profile
+                                          .racingPhilosophy
+                                          .isNotEmpty) ...[
+                                        const SizedBox(height: 10),
+                                        Container(
+                                          padding: const EdgeInsets.fromLTRB(
+                                            12,
+                                            10,
+                                            12,
+                                            10,
+                                          ),
+                                          decoration: BoxDecoration(
+                                            color: AppColors.surfaceLow,
+                                            borderRadius:
+                                                BorderRadius.circular(14),
+                                            border: Border(
+                                              left: BorderSide(
+                                                color: accentColor,
+                                                width: 3,
+                                              ),
+                                            ),
+                                          ),
+                                          child: Text(
+                                            _profile.racingPhilosophy,
+                                            style: AppTextStyles.bodyMd(
+                                              color: AppColors.textPrimary
+                                                  .withValues(alpha: 0.92),
+                                            ).copyWith(height: 1.56),
+                                          ),
+                                        ),
+                                      ],
+                                      const SizedBox(height: 12),
+                                      Text(
+                                        _isF1Driver
+                                            ? 'DRIVING STYLE'
+                                            : 'RIDING STYLE',
+                                        style: AppTextStyles.telemetrySm(
+                                          color: AppColors.textMuted,
+                                        ).copyWith(
+                                          fontSize: 10,
+                                          fontWeight: FontWeight.w700,
+                                          letterSpacing: 0.7,
+                                        ),
+                                      ),
+                                      const SizedBox(height: 6),
                                       Text(
                                         _profile.drivingStyle,
                                         style: AppTextStyles.bodyMd(
                                           color: AppColors.textPrimary
-                                              .withValues(alpha: 0.92),
-                                        ).copyWith(height: 1.45),
+                                              .withValues(alpha: 0.9),
+                                        ).copyWith(height: 1.55),
                                       ),
-                                      Divider(
-                                        height: 26,
-                                        color: AppColors.border
-                                            .withValues(alpha: 0.7),
-                                      ),
-                                      _CharacterSectionHeader(
-                                        title: 'STYLE TAGS',
-                                        accentColor: accentColor,
-                                      ),
-                                      const SizedBox(height: 10),
+                                      const SizedBox(height: 14),
                                       Wrap(
                                         spacing: 8,
                                         runSpacing: 8,

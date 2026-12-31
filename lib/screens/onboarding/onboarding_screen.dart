@@ -4,6 +4,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import '../../core/theme/app_theme.dart';
 import '../../data/circuit_catalog.dart';
 import '../../data/motorsport_profiles.dart';
+import '../../data/team_catalog.dart';
 import '../../l10n/app_strings.dart';
 import '../../services/auth_service.dart';
 import '../../services/firebase_bootstrap.dart';
@@ -11,7 +12,6 @@ import '../../services/user_preferences_service.dart';
 import '../../widgets/circuit_image_card.dart';
 import '../../widgets/driver_portrait.dart';
 import '../../widgets/pitwall_logo.dart';
-import '../../widgets/team_logo_badge.dart';
 import '../auth/login_screen.dart';
 import '../main_shell.dart';
 
@@ -33,6 +33,7 @@ class _OnboardingScreenState extends State<OnboardingScreen>
   late final AnimationController _entranceController;
   int _currentPage = 0;
   late String _selectedSeries;
+  bool _isSubmitting = false;
 
   @override
   void initState() {
@@ -63,12 +64,17 @@ class _OnboardingScreenState extends State<OnboardingScreen>
   }
 
   Future<void> _finishOnboarding() async {
+    if (_isSubmitting) return;
+    setState(() => _isSubmitting = true);
+
     try {
       final prefs = await SharedPreferences.getInstance();
       await prefs.setBool('has_seen_onboarding', true);
     } catch (_) {}
 
-    final uid = AuthService.instance.currentUser?.uid;
+    final uid = FirebaseBootstrap.isInitialized
+        ? AuthService.instance.currentUser?.uid
+        : null;
     try {
       await UserPreferencesService.instance.update(
         uid: uid,
@@ -90,6 +96,8 @@ class _OnboardingScreenState extends State<OnboardingScreen>
 
     Navigator.of(context).pushReplacement(
       PageRouteBuilder(
+        opaque: true,
+        barrierColor: AppColors.background,
         transitionDuration: const Duration(milliseconds: 320),
         pageBuilder: (_, _, _) => target,
         transitionsBuilder: (_, animation, _, child) =>
@@ -170,9 +178,7 @@ class _OnboardingScreenState extends State<OnboardingScreen>
               SafeArea(
                 child: Center(
                   child: ConstrainedBox(
-                    constraints: const BoxConstraints(
-                      maxWidth: AppTheme.maxContentWidth,
-                    ),
+                    constraints: const BoxConstraints(maxWidth: 520),
                     child: Column(
                       children: [
                         // Top Bar with Logo + Skip
@@ -218,13 +224,21 @@ class _OnboardingScreenState extends State<OnboardingScreen>
                           ),
                         ),
 
-                        // Bottom Dot Indicator + CTA Button
+                        // Bottom Dot Indicator + Pinned CTA Button
                         _StaggerReveal(
                           controller: _entranceController,
                           begin: 0.35,
                           end: 0.95,
-                          child: Padding(
-                            padding: const EdgeInsets.fromLTRB(20, 8, 20, 20),
+                          child: Container(
+                            decoration: BoxDecoration(
+                              color: AppColors.background,
+                              border: Border(
+                                top: BorderSide(
+                                  color: AppColors.border.withValues(alpha: 0.3),
+                                ),
+                              ),
+                            ),
+                            padding: const EdgeInsets.fromLTRB(20, 12, 20, 18),
                             child: Row(
                               mainAxisAlignment: MainAxisAlignment.spaceBetween,
                               children: [
@@ -269,7 +283,7 @@ class _OnboardingScreenState extends State<OnboardingScreen>
                                     borderRadius: BorderRadius.circular(999),
                                     clipBehavior: Clip.antiAlias,
                                     child: InkWell(
-                                      onTap: _nextPage,
+                                      onTap: _isSubmitting ? null : _nextPage,
                                       child: Padding(
                                         padding: const EdgeInsets.symmetric(
                                           horizontal: 24,
@@ -277,13 +291,25 @@ class _OnboardingScreenState extends State<OnboardingScreen>
                                         child: Row(
                                           mainAxisSize: MainAxisSize.min,
                                           children: [
-                                            Icon(
-                                              isLast
-                                                  ? Icons.flag_rounded
-                                                  : Icons.arrow_forward_rounded,
-                                              size: 18,
-                                              color: Colors.white,
-                                            ),
+                                            if (_isSubmitting)
+                                              const SizedBox(
+                                                width: 16,
+                                                height: 16,
+                                                child:
+                                                    CircularProgressIndicator(
+                                                  strokeWidth: 2,
+                                                  color: Colors.white,
+                                                ),
+                                              )
+                                            else
+                                              Icon(
+                                                isLast
+                                                    ? Icons.flag_rounded
+                                                    : Icons
+                                                        .arrow_forward_rounded,
+                                                size: 18,
+                                                color: Colors.white,
+                                              ),
                                             const SizedBox(width: 8),
                                             Text(
                                               isLast
@@ -671,11 +697,12 @@ class _OnboardingScreenState extends State<OnboardingScreen>
     ];
 
     return SingleChildScrollView(
-      padding: const EdgeInsets.fromLTRB(20, 10, 20, 12),
+      physics: const BouncingScrollPhysics(),
+      padding: const EdgeInsets.fromLTRB(20, 10, 20, 24),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          // Sleek Horizontal Team Logo Strip with Soft Edge Fade (No Busy Boxy Borders)
+          // Symmetrical Centered Dark Minimalist Team Chips (#141925, white 8% border, 42px)
           _StaggerReveal(
             controller: _entranceController,
             begin: 0.08,
@@ -693,39 +720,22 @@ class _OnboardingScreenState extends State<OnboardingScreen>
                     fontWeight: FontWeight.w600,
                   ),
                 ),
-                const SizedBox(height: 10),
-                SizedBox(
-                  height: 52,
-                  child: ShaderMask(
-                    shaderCallback: (bounds) => const LinearGradient(
-                      begin: Alignment.centerLeft,
-                      end: Alignment.centerRight,
-                      stops: [0.0, 0.08, 0.92, 1.0],
-                      colors: [
-                        Colors.transparent,
-                        Colors.white,
-                        Colors.white,
-                        Colors.transparent,
-                      ],
-                    ).createShader(bounds),
-                    blendMode: BlendMode.dstIn,
-                    child: ListView.separated(
-                      scrollDirection: Axis.horizontal,
-                      padding: const EdgeInsets.symmetric(horizontal: 14),
-                      itemCount: previewTeams.length,
-                      separatorBuilder: (_, _) => const SizedBox(width: 10),
-                      itemBuilder: (_, index) {
-                        final team = previewTeams[index];
-                        return Center(
-                          child: TeamLogoBadge(
-                            teamName: team.$1,
-                            isMotoGP: team.$2,
-                            size: 40,
-                            borderRadius: 11,
-                          ),
-                        );
-                      },
-                    ),
+                const SizedBox(height: 12),
+                Center(
+                  child: Wrap(
+                    alignment: WrapAlignment.center,
+                    spacing: 10,
+                    runSpacing: 10,
+                    children: previewTeams.map((teamPair) {
+                      final info = TeamCatalog.findTeam(
+                        teamPair.$1,
+                        isMotoGP: teamPair.$2,
+                      );
+                      return _DarkTeamChip(
+                        assetPath: info?.assetPath,
+                        code: info?.code ?? 'PW',
+                      );
+                    }).toList(),
                   ),
                 ),
               ],
@@ -840,6 +850,56 @@ class _StaggerReveal extends StatelessWidget {
         );
       },
       child: child,
+    );
+  }
+}
+
+class _DarkTeamChip extends StatelessWidget {
+  final String? assetPath;
+  final String code;
+
+  const _DarkTeamChip({
+    required this.assetPath,
+    required this.code,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final hasAsset = assetPath != null && assetPath!.trim().isNotEmpty;
+
+    return Container(
+      width: 42,
+      height: 42,
+      padding: const EdgeInsets.all(7),
+      decoration: BoxDecoration(
+        color: const Color(0xFF141925),
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(
+          color: Colors.white.withValues(alpha: 0.08),
+          width: 1,
+        ),
+      ),
+      child: hasAsset
+          ? Image.asset(
+              assetPath!,
+              fit: BoxFit.contain,
+              errorBuilder: (_, _, _) => Center(
+                child: Text(
+                  code,
+                  style: AppTextStyles.telemetrySm(
+                    color: AppColors.textSecondary,
+                  ).copyWith(fontSize: 9.5, fontWeight: FontWeight.w700),
+                ),
+              ),
+            )
+          : Center(
+              child: Text(
+                code,
+                style: AppTextStyles.telemetrySm(
+                  color: AppColors.textSecondary,
+                ).copyWith(fontSize: 9.5, fontWeight: FontWeight.w700),
+              ),
+            ),
     );
   }
 }

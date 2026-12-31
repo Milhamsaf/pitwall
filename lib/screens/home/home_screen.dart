@@ -21,6 +21,7 @@ import '../../widgets/pitwall_logo.dart';
 import '../../widgets/series_toggle.dart';
 import '../../widgets/team_logo_badge.dart';
 import '../../widgets/user_avatar_badge.dart';
+import '../auth/login_screen.dart';
 import '../hub/series_hub_screen.dart';
 import '../news/article_detail_screen.dart';
 import '../news/paddock_news_screen.dart';
@@ -782,10 +783,47 @@ class _FollowFavoritesCarouselState extends State<_FollowFavoritesCarousel> {
     );
   }
 
+  bool get _isLoggedIn =>
+      FirebaseBootstrap.isInitialized &&
+      AuthService.instance.currentUser != null;
+
+  void _showGarageLoginPrompt(bool isId) {
+    if (!mounted) return;
+    ScaffoldMessenger.of(context).hideCurrentSnackBar();
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(
+          isId
+              ? 'Login dulu untuk memilih favorit My Garage'
+              : 'Sign in first to save My Garage favorites',
+        ),
+        behavior: SnackBarBehavior.floating,
+        duration: const Duration(seconds: 3),
+        action: SnackBarAction(
+          label: 'Login',
+          textColor: AppColors.f1Red,
+          onPressed: () {
+            Navigator.of(context)
+                .push(MaterialPageRoute(builder: (_) => const LoginScreen()))
+                .then((_) {
+              if (mounted) setState(() {});
+            });
+          },
+        ),
+      ),
+    );
+  }
+
   Future<void> _selectFavorite({
     required int slide,
     required String value,
   }) async {
+    final isId = UserPreferencesService.instance.current.language == 'id';
+    if (!_isLoggedIn) {
+      _showGarageLoginPrompt(isId);
+      return;
+    }
+
     final uid = AuthService.instance.currentUser?.uid;
     try {
       await UserPreferencesService.instance.update(
@@ -946,25 +984,28 @@ class _FollowFavoritesCarouselState extends State<_FollowFavoritesCarousel> {
                       _buildTeamSlide(
                         items: _topF1Teams,
                         isMotoGP: false,
-                        selectedValue: prefs.favoriteF1Team,
+                        selectedValue: _isLoggedIn ? prefs.favoriteF1Team : '',
                         slideIndex: 0,
                       ),
                       _buildDriverSlide(
                         items: _topF1Drivers,
                         isF1: true,
-                        selectedValue: prefs.favoriteF1Driver,
+                        selectedValue:
+                            _isLoggedIn ? prefs.favoriteF1Driver : '',
                         slideIndex: 1,
                       ),
                       _buildTeamSlide(
                         items: _topMotoTeams,
                         isMotoGP: true,
-                        selectedValue: prefs.favoriteMotoTeam,
+                        selectedValue:
+                            _isLoggedIn ? prefs.favoriteMotoTeam : '',
                         slideIndex: 2,
                       ),
                       _buildDriverSlide(
                         items: _topMotoRiders,
                         isF1: false,
-                        selectedValue: prefs.favoriteMotoRider,
+                        selectedValue:
+                            _isLoggedIn ? prefs.favoriteMotoRider : '',
                         slideIndex: 3,
                       ),
                     ],
@@ -1002,7 +1043,13 @@ class _FollowFavoritesCarouselState extends State<_FollowFavoritesCarousel> {
                   ),
                   Flexible(
                     child: GestureDetector(
-                      onTap: widget.onManageGarage,
+                      onTap: () {
+                        if (!_isLoggedIn) {
+                          _showGarageLoginPrompt(strings.isId);
+                          return;
+                        }
+                        widget.onManageGarage?.call();
+                      },
                       child: Text(
                         strings.manageInMyGarage,
                         maxLines: 1,

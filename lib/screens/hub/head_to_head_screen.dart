@@ -124,7 +124,7 @@ class _HeadToHeadScreenState extends State<HeadToHeadScreen> {
       'oliver bearman': (pos: 17, pts: 28, wins: 0, podiums: 0, cc: 'gb'),
       'isack hadjar': (pos: 18, pts: 24, wins: 0, podiums: 0, cc: 'fr'),
       'gabriel bortoleto': (pos: 19, pts: 18, wins: 0, podiums: 0, cc: 'br'),
-      'jack doohan': (pos: 20, pts: 14, wins: 0, podiums: 0, cc: 'au'),
+      'franco colapinto': (pos: 20, pts: 14, wins: 0, podiums: 0, cc: 'ar'),
       'sergio pérez': (pos: 21, pts: 12, wins: 0, podiums: 0, cc: 'mx'),
       'valtteri bottas': (pos: 22, pts: 8, wins: 0, podiums: 0, cc: 'fi'),
     };

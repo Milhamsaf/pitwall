@@ -86,12 +86,6 @@ class DriverBiodataCatalog {
       debutYear: '2017',
       countryCode: 'fr',
     ),
-    'doohan': DriverBiodata(
-      dateOfBirth: '2003-01-20',
-      placeOfBirth: 'Gold Coast, Australia',
-      debutYear: '2024',
-      countryCode: 'au',
-    ),
     'colapinto': DriverBiodata(
       dateOfBirth: '2003-05-27',
       placeOfBirth: 'Pilar, Argentina',

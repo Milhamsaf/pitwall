@@ -1,10 +1,35 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/foundation.dart';
+import '../data/motogp_schedule.dart';
 import '../data/motorsport_profiles.dart';
 import '../data/team_catalog.dart';
 import 'firebase_bootstrap.dart';
 
-/// Kandidat rider/driver untuk Voting Rider (diambil langsung dari TeamCatalog & MotorsportProfiles).
+/// Kategori poll di Fan Polls PitWall.
+enum PollCategory {
+  seasonFavorite,
+  racePoll,
+  bestTeam,
+}
+
+/// Representasi satu seri balapan 2026 untuk Race Poll (DOTD / ROTD).
+class PollRaceOption {
+  final String roundId; // mis. 'r01'
+  final int roundNumber;
+  final String shortLabel; // mis. 'R01 Australian GP'
+  final String grandPrixName; // mis. 'Australian Grand Prix'
+  final String countryCode; // ISO-2 lowercase
+
+  const PollRaceOption({
+    required this.roundId,
+    required this.roundNumber,
+    required this.shortLabel,
+    required this.grandPrixName,
+    required this.countryCode,
+  });
+}
+
+/// Kandidat pilihan poll (pembalap/rider untuk Season & Race Poll, atau tim untuk Best Team).
 class VotingRiderCandidate {
   final String riderId;
   final String riderName;
@@ -14,6 +39,7 @@ class VotingRiderCandidate {
   final String code;
   final int teamColorValue;
   final String? wikiTitle;
+  final bool isTeam;
 
   const VotingRiderCandidate({
     required this.riderId,
@@ -24,10 +50,11 @@ class VotingRiderCandidate {
     required this.code,
     required this.teamColorValue,
     this.wikiTitle,
+    this.isTeam = false,
   });
 }
 
-/// Hasil agregasi per rider.
+/// Hasil agregasi per kandidat.
 class RiderVoteTally {
   final VotingRiderCandidate candidate;
   final int votes;
@@ -40,9 +67,10 @@ class RiderVoteTally {
   });
 }
 
-/// Snapshot hasil voting real-time untuk satu seri ('f1' atau 'motogp').
+/// Snapshot hasil voting real-time untuk satu pollKey.
 class SeriesVoteSnapshot {
   final String series;
+  final String pollKey;
   final int totalVotes;
   final String? userVotedRiderId;
   final String? userVotedRiderName;
@@ -50,6 +78,7 @@ class SeriesVoteSnapshot {
 
   const SeriesVoteSnapshot({
     required this.series,
+    required this.pollKey,
     required this.totalVotes,
     required this.userVotedRiderId,
     required this.userVotedRiderName,
@@ -57,12 +86,16 @@ class SeriesVoteSnapshot {
   });
 }
 
-/// Service CRUD real-time untuk koleksi Firestore `rider_votes`.
+/// Service CRUD real-time untuk koleksi Firestore `rider_votes` (Multi-Kategori & Per-Race).
 ///
-/// Skema dokumen:
+/// Skema dokumen (100% sesuai Firestore Rules):
 /// - Koleksi: `rider_votes`
-/// - Doc ID: `${series}_${uid}` (`series` wajib huruf kecil: `'f1'` atau `'motogp'`)
-/// - Field: `uid`, `series`, `riderId`, `riderName`, `teamName`, `voterName`, `createdAt`, `updatedAt`.
+/// - Doc ID: `${pollKey}_${uid}`
+///   - Season Favorite: `f1_<uid>` / `motogp_<uid>` (kompatibel penuh dengan vote lama)
+///   - Race Poll (DOTD/ROTD): `f1_race_r01_<uid>` / `motogp_race_r01_<uid>`
+///   - Best Team: `f1_team_<uid>` / `motogp_team_<uid>`
+/// - Field wajib: `pollKey`, `uid`, `series`, `riderId`, `riderName`, `teamName`,
+///   `voterName`, `createdAt`, `updatedAt`.
 class VotingService {
   VotingService._();
 
@@ -73,7 +106,216 @@ class VotingService {
   CollectionReference<Map<String, dynamic>> get _votesRef =>
       FirebaseFirestore.instance.collection(_collection);
 
-  /// Normalisasi ID rider deterministik (contoh: `'f1_max_verstappen'`).
+  /// 24 Seri Formula 1 Musim 2026 (offline-first untuk Race Poll DOTD).
+  static const List<PollRaceOption> f1Races2026 = [
+    PollRaceOption(
+      roundId: 'r01',
+      roundNumber: 1,
+      shortLabel: 'R01 Australian GP',
+      grandPrixName: 'Australian Grand Prix',
+      countryCode: 'au',
+    ),
+    PollRaceOption(
+      roundId: 'r02',
+      roundNumber: 2,
+      shortLabel: 'R02 Chinese GP',
+      grandPrixName: 'Chinese Grand Prix',
+      countryCode: 'cn',
+    ),
+    PollRaceOption(
+      roundId: 'r03',
+      roundNumber: 3,
+      shortLabel: 'R03 Japanese GP',
+      grandPrixName: 'Japanese Grand Prix',
+      countryCode: 'jp',
+    ),
+    PollRaceOption(
+      roundId: 'r04',
+      roundNumber: 4,
+      shortLabel: 'R04 Bahrain GP',
+      grandPrixName: 'Bahrain Grand Prix',
+      countryCode: 'bh',
+    ),
+    PollRaceOption(
+      roundId: 'r05',
+      roundNumber: 5,
+      shortLabel: 'R05 Saudi Arabian GP',
+      grandPrixName: 'Saudi Arabian Grand Prix',
+      countryCode: 'sa',
+    ),
+    PollRaceOption(
+      roundId: 'r06',
+      roundNumber: 6,
+      shortLabel: 'R06 Miami GP',
+      grandPrixName: 'Miami Grand Prix',
+      countryCode: 'us',
+    ),
+    PollRaceOption(
+      roundId: 'r07',
+      roundNumber: 7,
+      shortLabel: 'R07 Canadian GP',
+      grandPrixName: 'Canadian Grand Prix',
+      countryCode: 'ca',
+    ),
+    PollRaceOption(
+      roundId: 'r08',
+      roundNumber: 8,
+      shortLabel: 'R08 Monaco GP',
+      grandPrixName: 'Monaco Grand Prix',
+      countryCode: 'mc',
+    ),
+    PollRaceOption(
+      roundId: 'r09',
+      roundNumber: 9,
+      shortLabel: 'R09 Spanish GP',
+      grandPrixName: 'Barcelona-Catalunya GP',
+      countryCode: 'es',
+    ),
+    PollRaceOption(
+      roundId: 'r10',
+      roundNumber: 10,
+      shortLabel: 'R10 Austrian GP',
+      grandPrixName: 'Austrian Grand Prix',
+      countryCode: 'at',
+    ),
+    PollRaceOption(
+      roundId: 'r11',
+      roundNumber: 11,
+      shortLabel: 'R11 British GP',
+      grandPrixName: 'British Grand Prix',
+      countryCode: 'gb',
+    ),
+    PollRaceOption(
+      roundId: 'r12',
+      roundNumber: 12,
+      shortLabel: 'R12 Belgian GP',
+      grandPrixName: 'Belgian Grand Prix',
+      countryCode: 'be',
+    ),
+    PollRaceOption(
+      roundId: 'r13',
+      roundNumber: 13,
+      shortLabel: 'R13 Hungarian GP',
+      grandPrixName: 'Hungarian Grand Prix',
+      countryCode: 'hu',
+    ),
+    PollRaceOption(
+      roundId: 'r14',
+      roundNumber: 14,
+      shortLabel: 'R14 Dutch GP',
+      grandPrixName: 'Dutch Grand Prix',
+      countryCode: 'nl',
+    ),
+    PollRaceOption(
+      roundId: 'r15',
+      roundNumber: 15,
+      shortLabel: 'R15 Italian GP',
+      grandPrixName: 'Italian Grand Prix',
+      countryCode: 'it',
+    ),
+    PollRaceOption(
+      roundId: 'r16',
+      roundNumber: 16,
+      shortLabel: 'R16 Madrid GP',
+      grandPrixName: 'Spanish Grand Prix (Madrid)',
+      countryCode: 'es',
+    ),
+    PollRaceOption(
+      roundId: 'r17',
+      roundNumber: 17,
+      shortLabel: 'R17 Azerbaijan GP',
+      grandPrixName: 'Azerbaijan Grand Prix',
+      countryCode: 'az',
+    ),
+    PollRaceOption(
+      roundId: 'r18',
+      roundNumber: 18,
+      shortLabel: 'R18 Singapore GP',
+      grandPrixName: 'Singapore Grand Prix',
+      countryCode: 'sg',
+    ),
+    PollRaceOption(
+      roundId: 'r19',
+      roundNumber: 19,
+      shortLabel: 'R19 United States GP',
+      grandPrixName: 'United States Grand Prix',
+      countryCode: 'us',
+    ),
+    PollRaceOption(
+      roundId: 'r20',
+      roundNumber: 20,
+      shortLabel: 'R20 Mexico City GP',
+      grandPrixName: 'Mexico City Grand Prix',
+      countryCode: 'mx',
+    ),
+    PollRaceOption(
+      roundId: 'r21',
+      roundNumber: 21,
+      shortLabel: 'R21 São Paulo GP',
+      grandPrixName: 'São Paulo Grand Prix',
+      countryCode: 'br',
+    ),
+    PollRaceOption(
+      roundId: 'r22',
+      roundNumber: 22,
+      shortLabel: 'R22 Las Vegas GP',
+      grandPrixName: 'Las Vegas Grand Prix',
+      countryCode: 'us',
+    ),
+    PollRaceOption(
+      roundId: 'r23',
+      roundNumber: 23,
+      shortLabel: 'R23 Qatar GP',
+      grandPrixName: 'Qatar Grand Prix',
+      countryCode: 'qa',
+    ),
+    PollRaceOption(
+      roundId: 'r24',
+      roundNumber: 24,
+      shortLabel: 'R24 Abu Dhabi GP',
+      grandPrixName: 'Abu Dhabi Grand Prix',
+      countryCode: 'ae',
+    ),
+  ];
+
+  /// Daftar seri balapan 2026 untuk Race Poll sesuai seri aktif.
+  List<PollRaceOption> racesForSeries(String series) {
+    final norm = series.trim().toLowerCase();
+    if (norm == 'f1') return f1Races2026;
+    return MotoGpSchedule.allRounds.map((r) {
+      final padded = r.roundNumber.toString().padLeft(2, '0');
+      final shortGp = r.grandPrixName
+          .replaceAll('Grand Prix of the Americas', 'Americas GP')
+          .replaceAll('Grand Prix', 'GP');
+      return PollRaceOption(
+        roundId: 'r$padded',
+        roundNumber: r.roundNumber,
+        shortLabel: 'R$padded $shortGp',
+        grandPrixName: r.grandPrixName,
+        countryCode: r.countryCode,
+      );
+    }).toList();
+  }
+
+  /// Menghitung `pollKey` deterministik untuk kombinasi seri, kategori, dan roundId.
+  static String buildPollKey({
+    required String series,
+    required PollCategory category,
+    String? roundId,
+  }) {
+    final normSeries = series.trim().toLowerCase();
+    switch (category) {
+      case PollCategory.seasonFavorite:
+        return normSeries; // kompatibel dengan vote lama f1_<uid> / motogp_<uid>
+      case PollCategory.racePoll:
+        final normRound = (roundId ?? 'r01').trim().toLowerCase();
+        return '${normSeries}_race_$normRound';
+      case PollCategory.bestTeam:
+        return '${normSeries}_team';
+    }
+  }
+
+  /// Normalisasi ID kandidat deterministik (contoh: `'f1_franco_colapinto'`).
   static String buildRiderId(String series, String riderName) {
     final normSeries = series.trim().toLowerCase();
     final slug = riderName
@@ -97,7 +339,7 @@ class VotingService {
     return '${normSeries}_$slug';
   }
 
-  /// Ambil seluruh kandidat rider 2026 dari `TeamCatalog` + `MotorsportProfiles` tanpa duplikasi data.
+  /// Ambil seluruh kandidat pembalap/rider 2026 dari `TeamCatalog` + `MotorsportProfiles`.
   List<VotingRiderCandidate> candidatesForSeries(String series) {
     final normSeries = series.trim().toLowerCase();
     final teams = TeamCatalog.allTeams.where((t) => t.series == normSeries);
@@ -129,18 +371,58 @@ class VotingService {
     return candidates;
   }
 
-  /// Stream real-time seluruh suara untuk [series] (`'f1'` atau `'motogp'`).
+  /// Ambil seluruh kandidat Tim / Konstruktor 2026 untuk kategori Best Team.
+  List<VotingRiderCandidate> teamCandidatesForSeries(String series) {
+    final normSeries = series.trim().toLowerCase();
+    final teams = TeamCatalog.allTeams.where((t) => t.series == normSeries);
+    return teams.map((team) {
+      return VotingRiderCandidate(
+        riderId: team.id,
+        riderName: team.name,
+        teamName: team.riders2026.join(' · '),
+        series: normSeries,
+        number: '',
+        code: team.code,
+        teamColorValue: team.colorValue,
+        isTeam: true,
+      );
+    }).toList();
+  }
+
+  /// Ambil daftar kandidat sesuai kategori poll aktif.
+  List<VotingRiderCandidate> candidatesForCategory({
+    required String series,
+    required PollCategory category,
+  }) {
+    if (category == PollCategory.bestTeam) {
+      return teamCandidatesForSeries(series);
+    }
+    return candidatesForSeries(series);
+  }
+
+  /// Stream real-time seluruh suara untuk [series] dan [pollKey].
+  /// Query tetap menggunakan single-field `where('series', isEqualTo: normSeries)`
+  /// agar tidak memerlukan composite index baru dan 100% kompatibel dengan vote lama.
   Stream<SeriesVoteSnapshot> streamVotes(
     String series, {
+    String? pollKey,
+    PollCategory category = PollCategory.seasonFavorite,
     String? currentUid,
   }) {
     final normSeries = series.trim().toLowerCase();
-    final candidates = candidatesForSeries(normSeries);
+    final normPollKey = (pollKey != null && pollKey.trim().isNotEmpty)
+        ? pollKey.trim().toLowerCase()
+        : buildPollKey(series: normSeries, category: category);
+    final candidates = candidatesForCategory(
+      series: normSeries,
+      category: category,
+    );
 
     if (!FirebaseBootstrap.isInitialized) {
       return Stream.value(
         SeriesVoteSnapshot(
           series: normSeries,
+          pollKey: normPollKey,
           totalVotes: 0,
           userVotedRiderId: null,
           userVotedRiderName: null,
@@ -167,6 +449,11 @@ class VotingService {
 
       for (final doc in snap.docs) {
         final data = doc.data();
+        final rawPollKey = ((data['pollKey'] as String?) ?? '').trim().toLowerCase();
+        // Dokumen lama tanpa `pollKey` dianggap milik Season Favorite (`f1` / `motogp`)
+        final effectivePollKey = rawPollKey.isNotEmpty ? rawPollKey : normSeries;
+        if (effectivePollKey != normPollKey) continue;
+
         final riderId = ((data['riderId'] as String?) ?? '').trim();
         if (riderId.isEmpty) continue;
         counts[riderId] = (counts[riderId] ?? 0) + 1;
@@ -174,18 +461,16 @@ class VotingService {
         final docUid = ((data['uid'] as String?) ?? '').trim();
         if (currentUid != null &&
             currentUid.isNotEmpty &&
-            (docUid == currentUid || doc.id == '${normSeries}_$currentUid')) {
+            (docUid == currentUid || doc.id == '${normPollKey}_$currentUid')) {
           userVotedRiderId = riderId;
           userVotedRiderName = ((data['riderName'] as String?) ?? '').trim();
         }
       }
 
       final totalVotes = counts.values.fold<int>(0, (acc, v) => acc + v);
-      final knownIds = <String>{};
       final rankings = <RiderVoteTally>[];
 
       for (final c in candidates) {
-        knownIds.add(c.riderId);
         final v = counts[c.riderId] ?? 0;
         final pct = totalVotes > 0 ? (v / totalVotes) * 100.0 : 0.0;
         rankings.add(
@@ -216,6 +501,7 @@ class VotingService {
 
       return SeriesVoteSnapshot(
         series: normSeries,
+        pollKey: normPollKey,
         totalVotes: totalVotes,
         userVotedRiderId: userVotedRiderId,
         userVotedRiderName: userVotedRiderName,
@@ -224,9 +510,10 @@ class VotingService {
     });
   }
 
-  /// Create atau Update pilihan vote user pada dokumen `rider_votes/${series}_${uid}`.
+  /// Create atau Update pilihan vote user pada dokumen `rider_votes/${pollKey}_${uid}`.
   Future<void> submitOrChangeVote({
     required String series,
+    String? pollKey,
     required String uid,
     required VotingRiderCandidate candidate,
     required String voterName,
@@ -235,13 +522,17 @@ class VotingService {
       throw Exception('Firebase belum aktif.');
     }
     final normSeries = series.trim().toLowerCase();
-    final docId = '${normSeries}_$uid';
+    final normPollKey = (pollKey != null && pollKey.trim().isNotEmpty)
+        ? pollKey.trim().toLowerCase()
+        : normSeries;
+    final docId = '${normPollKey}_$uid';
     final docRef = _votesRef.doc(docId);
 
     try {
       final nowTs = FieldValue.serverTimestamp();
       await docRef.set(
         {
+          'pollKey': normPollKey,
           'uid': uid,
           'series': normSeries,
           'riderId': candidate.riderId,
@@ -267,13 +558,20 @@ class VotingService {
     }
   }
 
-  /// Delete / batalkan vote user untuk [series] (`rider_votes/${series}_${uid}`).
-  Future<void> deleteVote(String series, String uid) async {
+  /// Delete / batalkan vote user untuk [pollKey] (`rider_votes/${pollKey}_${uid}`).
+  Future<void> deleteVote(
+    String series,
+    String uid, {
+    String? pollKey,
+  }) async {
     if (!FirebaseBootstrap.isInitialized) {
       throw Exception('Firebase belum aktif.');
     }
     final normSeries = series.trim().toLowerCase();
-    final docId = '${normSeries}_$uid';
+    final normPollKey = (pollKey != null && pollKey.trim().isNotEmpty)
+        ? pollKey.trim().toLowerCase()
+        : normSeries;
+    final docId = '${normPollKey}_$uid';
 
     try {
       await _votesRef.doc(docId).delete();

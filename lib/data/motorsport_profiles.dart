@@ -5,7 +5,8 @@ class DriverCharacterProfile {
   final String nationality;
   final String series; // 'f1' or 'motogp'
   final String nickname;
-  final String summary;
+  final String summary; // Bio panjang (2 paragraf)
+  final String racingPhilosophy; // Filosofi & pendekatan mental balap
   final List<String> strengths;
   final String drivingStyle;
   final List<String> styleTags;
@@ -19,6 +20,7 @@ class DriverCharacterProfile {
     required this.series,
     required this.nickname,
     required this.summary,
+    this.racingPhilosophy = '',
     required this.strengths,
     required this.drivingStyle,
     required this.styleTags,
@@ -66,7 +68,7 @@ class MotorsportProfiles {
   // ==================== FULL GRID F1 & MOTOGP ====================
 
   static const List<DriverCharacterProfile> activeDrivers = [
-    // ---------- FORMULA 1 (23 DRIVERS) ----------
+    // ---------- FORMULA 1 (22 DRIVERS) ----------
     DriverCharacterProfile(
       name: 'Max Verstappen',
       code: 'VER',
@@ -75,7 +77,9 @@ class MotorsportProfiles {
       series: 'f1',
       nickname: 'Super Max',
       summary:
-          'Juara dunia bertahan yang dikenal dengan kecepatan konstan dan mental kompetitif tanpa kompromi di segala kondisi lintasan.',
+          'Pembalap termuda yang pernah memulai sekaligus memenangkan Grand Prix Formula 1, kini menjelma menjadi salah satu juara dunia paling dominan di era modern. Tumbuh dalam lingkungan balap ekstrem sejak kecil, Max dikenal memiliki naluri kecepatan alami yang nyaris instan di lintasan kering maupun hujan.\n\nDi balik agresivitasnya saat duel roda-ke-roda, Verstappen memiliki ketenangan kalkulatif layaknya pembalap sim-racing perfeksionis—sanggup mencetak catatan waktu identik hingga seperseratus detik secara beruntun sepanjang stint balapan.',
+      racingPhilosophy:
+          '“Selalu serang batas maksimal sejak lap pertama.” Max percaya bahwa mengendalikan bagian depan mobil yang sangat tajam (oversteery) adalah cara tercepat memutar mobil di apex, meski menuntut refleks koreksi luar biasa.',
       strengths: [
         'Konsistensi race pace sangat tinggi sepanjang stint',
         'Penguasaan lintasan basah dan adaptasi grip instan',
@@ -92,9 +96,11 @@ class MotorsportProfiles {
       number: '4',
       nationality: 'Inggris',
       series: 'f1',
-      nickname: 'Lando',
+      nickname: 'Last Lap Lando',
       summary:
-          'Pembalap andalan McLaren dengan kombinasi kecepatan tikungan tinggi dan kematangan strategi di fase akhir balapan.',
+          'Bintang utama McLaren asal Inggris yang berkembang dari rookie karismatik menjadi penantang gelar juara dunia papan atas. Lando terkenal memiliki kecepatan luar biasa pada tikungan medium-cepat serta daya ledak pada putaran-putaran penutup balapan.\n\nKesetiaannya membangun kembali kejayaan McLaren dari papan tengah hingga ke puncak konstruktor membentuk mentalitas analitis yang kritis terhadap diri sendiri sekaligus sangat presisi membaca perkembangan strategi di hari Minggu.',
+      racingPhilosophy:
+          'Memadukan ketenangan menjaga umur ban di paruh awal stint dengan serangan penuh di lap-lap penentu—mengalir sehalus mungkin di apex agar kecepatan keluar tikungan selalu maksimal.',
       strengths: [
         'Kecepatan minimum tinggi di tikungan medium-cepat',
         'Manajemen suhu ban depan yang sangat rapi',
@@ -113,7 +119,9 @@ class MotorsportProfiles {
       series: 'f1',
       nickname: 'Il Predestinato',
       summary:
-          'Ujung tombak Scuderia Ferrari yang terkenal eksplosif dalam satu putaran kualifikasi dan berani di sirkuit jalan raya.',
+          'Putra asli Monte Carlo yang dijuluki "Il Predestinato" (Sang Terpilih) oleh para Tifosi sejak promosi cepatnya ke Scuderia Ferrari. Charles memiliki salah satu bakat satu-putaran tercepat di sejarah modern F1, dengan koleksi pole position impresif bahkan saat mobilnya bukan yang tercepat di grid.\n\nKemenangan emosional di kandangnya sendiri di Monako serta di hadapan Tifosi di Monza menegaskan statusnya sebagai ikon Ferrari masa kini yang berani menantang batas dinding sirkuit jalan raya.',
+      racingPhilosophy:
+          'Mendorong mobil tepat di tepi jurang saat kualifikasi dan mencari celah pengereman terakhir di hari Minggu—menggabungkan keberanian jalan raya dengan kecintaan total pada kesempurnaan satu lap.',
       strengths: [
         'Spesialis pole position dan one-lap pace ekstrem',
         'Presisi luar biasa di sirkuit jalan raya sempit',
@@ -130,9 +138,11 @@ class MotorsportProfiles {
       number: '81',
       nationality: 'Australia',
       series: 'f1',
-      nickname: 'Ice Cold Oscar',
+      nickname: 'The Iceman 2.0',
       summary:
-          'Pembalap muda Australia dengan ketenangan luar biasa di bawah tekanan dan eksekusi balapan yang bersih serta klinis.',
+          'Pembalap muda Australia yang menyapu bersih gelar Formula Renault, Formula 3, dan Formula 2 secara beruntun sebelum mencuri perhatian di Formula 1. Oscar dikenal di seluruh paddock karena ketenangan dinginnya di radio tim, bahkan ketika bertarung memperebutkan kemenangan Grand Prix.\n\nMeski baru beberapa musim di kelas premier, kematangan racecraft dan keberaniannya melakukan manuver overtake tegas dari sisi luar membuatnya disegani sebagai calon juara dunia masa depan.',
+      racingPhilosophy:
+          'Emosi tidak menambah kecepatan. Oscar mengandalkan ketenangan absolut, eksekusi klinis tanpa gerakan sia-sia, dan keberanian mengambil celah pertama yang terbuka.',
       strengths: [
         'Ketenangan tinggi saat duel perebutan podium',
         'Overtake tegas dan minim kesalahan sendiri',
@@ -149,9 +159,11 @@ class MotorsportProfiles {
       number: '44',
       nationality: 'Inggris',
       series: 'f1',
-      nickname: 'Sir Lewis',
+      nickname: 'Sir Lewis / The Hammer',
       summary:
-          'Juara dunia tujuh kali dengan pengalaman dan naluri balapan kelas atas yang kerap membalikkan keadaan di hari Minggu.',
+          'Pemegang rekor kemenangan Grand Prix, pole position, dan podium terbanyak sepanjang sejarah Formula 1 dengan tujuh gelar juara dunia. Karier ikoniknya membentang dari debut sensasional bersama McLaren, era dominasi historis bersama Mercedes, hingga babak baru legendaris berseragam merah Scuderia Ferrari.\n\nDi luar kecepatan murni, Lewis dikenal sebagai master manajemen balapan jarak jauh yang mampu menjaga ban tetap hidup jauh melampaui simulasi tim—serta tak tertandingi saat hujan deras mengguyur lintasan.',
+      racingPhilosophy:
+          '“Hammer Time.” Menjaga ketenangan dan efisiensi ban sepanjang lomba, lalu melepaskan ledakan kecepatan penuh pada momen krusial pit-window untuk mematahkan strategi lawan.',
       strengths: [
         'Manajemen ban jangka panjang terbaik di grid',
         'Insting luar biasa membaca lintasan basah',
@@ -170,7 +182,9 @@ class MotorsportProfiles {
       series: 'f1',
       nickname: 'Mr. Saturday',
       summary:
-          'Pembalap analitis yang tajam di sesi kualifikasi dan aktif membantu membaca peluang strategi langsung dari kokpit.',
+          'Dijuluki "Mr. Saturday" sejak era awalnya bersama Williams berkat kemampuannya membawa mobil ke Q2 dan Q3 melampaui batas performa teoretis. Kini memimpin proyek Mercedes-AMG PETRONAS, George telah membuktikan diri sebagai pemenang Grand Prix yang cerdas dan konsisten.\n\nDi dalam kokpit, Russell memiliki kapasitas mental luar biasa untuk membaca tabel waktu, memprediksi jendela cuaca, dan berdiskusi strategi secara aktif bersama pit wall di tengah kecepatan 300 km/jam.',
+      racingPhilosophy:
+          'Setiap detail data adalah keunggulan kompetitif. George menggabungkan disiplin persiapan teknis yang metodis dengan ketegasan penuh saat mempertahankan posisi di lintasan.',
       strengths: [
         'Ekstraksi grip maksimal pada sesi kualifikasi',
         'Pembacaan strategi ban dan cuaca yang cermat',
@@ -189,7 +203,9 @@ class MotorsportProfiles {
       series: 'f1',
       nickname: 'Smooth Operator',
       summary:
-          'Pembalap cerdas yang dikenal sebagai ahli taktik balapan dan mampu mengoptimalkan paket mobil dalam kondisi sulit.',
+          'Putra legenda reli dunia Carlos Sainz Sr. yang membangun reputasi sebagai salah satu pemikir taktis terbaik di grid Formula 1. Berbekal pengalaman panjang di Toro Rosso, Renault, McLaren, hingga kemenangan gemilang bersama Ferrari, Carlos kini membawa kecerdasan teknisnya memimpin kebangkitan Williams Racing.\n\nIa kerap memukau penggemar lewat kecerdikan strategi mandiri—seperti sengaja memberikan DRS kepada rival di belakangnya di Singapura demi melindungi kemenangan.',
+      racingPhilosophy:
+          'Balapan adalah permainan catur 300 km/jam. Carlos selalu memikirkan tiga langkah ke depan tentang degradasi ban, jendela pit, dan dinamika DRS dibanding hanya menatap mobil di depannya.',
       strengths: [
         'Kecerdasan taktis (termasuk manajemen DRS)',
         'Umpan balik teknis akurat untuk pengembangan mobil',
@@ -206,9 +222,11 @@ class MotorsportProfiles {
       number: '12',
       nationality: 'Italia',
       series: 'f1',
-      nickname: 'Kimi',
+      nickname: 'Il Talento di Bologna',
       summary:
-          'Talenta muda fenomenal asal Italia yang naik cepat ke F1 berkat dominasi gemilang di kategori junior.',
+          'Prodigy muda asal Bologna yang diproyeksikan Mercedes sejak usia 12 tahun setelah mendominasi kejuaraan karting, Formula 4, dan Formula Regional Eropa. Kimi melompat langsung dari F2 ke kursi pabrikan Mercedes-AMG PETRONAS dengan membawa ekspektasi terbesar bagi pembalap Italia dalam dua dekade terakhir.\n\nKecepatan alaminya saat membawa entry speed tinggi ke tikungan cepat langsung memikat para insinyur, dipadukan dengan keberanian khas generasi baru yang tidak gentar menghadapi para juara dunia.',
+      racingPhilosophy:
+          'Mempercayai insting murni dan rasa mekanis terhadap grip. Kimi selalu mencari kecepatan tertinggi sejak tikungan masuk dan tak ragu belajar cepat dari setiap batas yang disentuhnya.',
       strengths: [
         'Kecepatan alami tinggi saat masuk tikungan cepat',
         'Refleks koreksi mobil yang sangat responsif',
@@ -225,9 +243,11 @@ class MotorsportProfiles {
       number: '14',
       nationality: 'Spanyol',
       series: 'f1',
-      nickname: 'El Nano',
+      nickname: 'El Padre / El Nano',
       summary:
-          'Juara dunia dua kali dengan kecerdasan balap komplet dan kemampuan mengeluarkan potensi maksimal dari mobil apa pun.',
+          'Juara dunia dua kali (2005–2006) yang mengakhiri dominasi Michael Schumacher dan tetap tampil di level elit dunia lebih dari dua dekade setelah debutnya. Dijuluki "El Padre" oleh generasi fans modern, Fernando memiliki rekor start Grand Prix terbanyak dalam sejarah Formula 1.\n\nKelengkapan keterampilannya—mulai dari start lap pertama yang mematikan, pertahanan posisi kelas master, hingga kemampuan mengekstrak hasil mustahil dari mobil yang kalah kencang—menjadikannya legenda hidup motorsport.',
+      racingPhilosophy:
+          '“Beradaptasi atau tertinggal.” Fernando percaya seorang pembalap sejati tidak mengeluhkan karakter mobil, melainkan mengubah teknik kemudinya di setiap tikungan untuk memeras 100% potensi paket yang ada.',
       strengths: [
         'Start balapan eksplosif di lap pertama',
         'Kesadaran spasial dan pertahanan posisi kelas dunia',
@@ -244,9 +264,11 @@ class MotorsportProfiles {
       number: '18',
       nationality: 'Kanada',
       series: 'f1',
-      nickname: 'Lance',
+      nickname: 'The Rain Whisperer',
       summary:
-          'Pembalap berpengalaman yang kerap tampil menonjol saat start balapan maupun di kondisi lintasan licin.',
+          'Pembalap Kanada yang pernah merebut podium di Baku pada musim debutnya dan pole position sensasional di lintasan basah Turki 2020. Meski kerap menghadapi sorotan tajam, Lance secara konsisten menunjukkan naluri balapan kuat pada kondisi cuaca kacau dan tikungan pertama selepas start.\n\nPengalamannya yang luas bersama proyek Aston Martin menjadikannya aset penting dalam memahami evolusi mobil di era regulasi baru.',
+      racingPhilosophy:
+          'Memanfaatkan kekacauan menjadi peluang—mengambil garis luar yang berani di lap pertama serta mencari grip tersembunyi ketika hujan turun mengacaukan grid.',
       strengths: [
         'Naluri kuat pada kondisi lintasan basah',
         'Akselerasi agresif di tikungan pertama selepas start',
@@ -263,9 +285,11 @@ class MotorsportProfiles {
       number: '10',
       nationality: 'Prancis',
       series: 'f1',
-      nickname: 'PG10',
+      nickname: 'PG10 / The Monza Hero',
       summary:
-          'Pemenang GP Monza yang tajam di kualifikasi dan piawai memanfaatkan peluang strategi pada persaingan papan tengah.',
+          'Pemenang Grand Prix Italia 2020 di Monza yang melahirkan salah satu kisah kebangkitan paling emosional di era modern Formula 1. Pierre kini menjadi pemimpin berpengalaman BWT Alpine Formula One Team dengan catatan kualifikasi tajam dan konsistensi poin tinggi di papan tengah.\n\nMentalitas pantang menyerah yang ditempa melalui berbagai tantangan karier menjadikannya salah satu pembalap paling tenang saat balapan berubah menjadi drama penuh insiden.',
+      racingPhilosophy:
+          'Ketangguhan mental adalah pembeda utama di papan tengah yang ketat. Pierre fokus menjaga eksekusi tanpa kesalahan agar selalu berada di posisi tepat saat peluang podium terbuka.',
       strengths: [
         'Kualifikasi solid untuk menembus Q3',
         'Tenang mengeksekusi balapan penuh insiden',
@@ -277,36 +301,19 @@ class MotorsportProfiles {
       wikiTitle: 'Pierre_Gasly',
     ),
     DriverCharacterProfile(
-      name: 'Jack Doohan',
-      code: 'DOO',
-      number: '7',
-      nationality: 'Australia',
-      series: 'f1',
-      nickname: 'Jack',
-      summary:
-          'Pembalap muda Australia berlatar keluarga balap yang membawa kecepatan satu putaran kuat dan etos kerja teknis tinggi.',
-      strengths: [
-        'Ritme cepat di sektor tikungan berkecepatan tinggi',
-        'Persiapan teknis matang bersama tim simulator',
-        'Determinasi tinggi saat bertarung di papan tengah',
-      ],
-      drivingStyle:
-          'Menekankan stabilitas pengereman lurus sebelum memutar mobil secara tegas menuju apex.',
-      styleTags: ['High-Speed Flow', 'Technical', 'Committed'],
-      wikiTitle: 'Jack_Doohan',
-    ),
-    DriverCharacterProfile(
       name: 'Franco Colapinto',
       code: 'COL',
       number: '43',
       nationality: 'Argentina',
       series: 'f1',
-      nickname: 'Franco',
+      nickname: 'El Pibe',
       summary:
-          'Pembalap agresif asal Argentina yang langsung mencuri perhatian berkat keberanian menyalip dan adaptasi cepat di F1.',
+          'Pembalap muda sensasional asal Pilar, Argentina yang mengakhiri penantian lebih dari dua dekade publik Argentina akan wakil di Formula 1. Franco langsung mencuri hati dunia motorsport sejak debutnya berkat keberanian menyalip, kecepatan instan di sirkuit jalan raya Baku dan Singapura, serta kepribadian hangat penuh semangat.\n\nKini membela BWT Alpine Formula One Team dengan nomor balap #43, Colapinto membawa energi baru Amerika Selatan dan ambisi besar untuk membawa bendera Argentina kembali bersaing di papan atas.',
+      racingPhilosophy:
+          '“Tanpa rasa takut, selalu serang celah yang ada.” Franco percaya pada keberanian duel jarak dekat, adaptasi secepat kilat di trek asing, dan menikmati setiap detik pertarungan di lintasan.',
       strengths: [
-        'Adaptasi cepat di sirkuit jalan raya yang menantang',
-        'Keberanian tinggi pada duel jarak dekat',
+        'Adaptasi sangat cepat di sirkuit jalan raya menantang',
+        'Keberanian tinggi pada duel overtake jarak dekat',
         'Kecepatan kompetitif sejak sesi latihan awal',
       ],
       drivingStyle:
@@ -322,7 +329,9 @@ class MotorsportProfiles {
       series: 'f1',
       nickname: 'Yuki',
       summary:
-          'Pembalap cepat asal Jepang yang dikenal berani di zona pengereman dan konsisten melampaui ekspektasi mobil papan tengah.',
+          'Pembalap cepat asal Sagamihara, Jepang yang berkembang pesat dari talenta eksplosif menjadi pembalap matang, konsisten, dan sangat tajam di kualifikasi. Yuki sering kali membawa mobilnya menembus Q3 dan bertarung ketat melawan tim-tim papan atas.\n\nKombinasi keberanian di zona pengereman dan umpan balik teknis yang makin terstruktur menjadikannya salah satu pembalap Asia terbaik di Formula 1 modern.',
+      racingPhilosophy:
+          'Serang zona pengereman paling dalam dan jangan pernah menyerahkan posisi dengan mudah. Yuki menyalurkan intensitas emosinya menjadi fokus murni di balik kemudi.',
       strengths: [
         'Pengereman dalam di tikungan lambat-teknis',
         'Kecepatan kualifikasi konsisten di papan tengah',
@@ -339,9 +348,11 @@ class MotorsportProfiles {
       number: '30',
       nationality: 'Selandia Baru',
       series: 'f1',
-      nickname: 'Liam',
+      nickname: 'The Kiwi Enforcer',
       summary:
-          'Pembalap tangguh asal Selandia Baru dengan mental baja dan gaya bertarung tanpa gentar menghadapi nama besar.',
+          'Petarung tangguh asal Hastings, Selandia Baru yang terkenal lewat adaptasi kilat setiap kali dipanggil ke grid F1—termasuk langsung mencetak poin di balapan malam Singapura yang brutal. Liam mewarisi tradisi balap keras khas Selandia Baru.\n\nIa tidak pernah gentar berduel roda-ke-roda melawan juara dunia sekalipun, menjadikannya salah satu pesaing paling sulit ditaklukkan di papan tengah.',
+      racingPhilosophy:
+          'Respek diraih lewat ketegasan di lintasan. Liam selalu membalap dengan mentalitas keras, mempertahankan garis balap dengan disiplin tinggi, dan siap memanfaatkan setiap kesempatan.',
       strengths: [
         'Duel wheel-to-wheel tegas dan sulit ditembus',
         'Cepat menemukan ritme dalam waktu persiapan singkat',
@@ -358,9 +369,11 @@ class MotorsportProfiles {
       number: '6',
       nationality: 'Prancis',
       series: 'f1',
-      nickname: 'Isack',
+      nickname: 'Le Petit Prost',
       summary:
-          'Lulusan papan atas Formula 2 yang terkenal eksplosif dalam duel balapan dan sangat kompetitif pada sektor teknis.',
+          'Lulusan papan atas Formula 2 asal Paris yang dikenal dengan kecepatan murni eksplosif dan keberanian tinggi di lintasan. Julukan "Le Petit Prost" merujuk pada kombinasi kecerdasan membaca balapan serta rasa lapar kompetitifnya yang menyala-nyala.\n\nBersama Racing Bulls, Isack membawa gaya balap agresif yang aktif menyerang kerb dan cepat beradaptasi pada sektor-sektor teknis.',
+      racingPhilosophy:
+          'Setiap putaran adalah kesempatan membuktikan diri. Isack membalap dengan komitmen tinggi pada setiap kerb dan intensitas maksimal dari sesi latihan pertama hingga bendera finis.',
       strengths: [
         'Kecepatan kualifikasi tajam di trek teknis',
         'Agresivitas terukur saat menyalip lawan',
@@ -379,7 +392,9 @@ class MotorsportProfiles {
       series: 'f1',
       nickname: 'Albono',
       summary:
-          'Pemimpin teknis Williams yang piawai memperpanjang umur ban dan menahan mobil lebih cepat dengan pertahanan disiplin.',
+          'Pembalap berdarah Thailand-Inggris yang menjadi tulang punggung kebangkitan Williams Racing. Alex dikenal luas sebagai salah satu pembalap paling cerdas dalam memperpanjang umur ban dan menahan rombongan mobil lebih cepat dengan pertahanan bersih tanpa pelanggaran.\n\nKepribadiannya yang tenang di luar lintasan berbanding lurus dengan presisi umpan balik teknisnya yang sangat dihargai para insinyur tim.',
+      racingPhilosophy:
+          'Kemenangan di papan tengah ditentukan oleh efisiensi: jaga ban tetap dingin, posisikan mobil secara cerdas di apex, dan manfaatkan baterai di saat paling tepat.',
       strengths: [
         'Manajemen ban sangat efisien pada strategi 1-stop',
         'Penempatan mobil cerdas saat mempertahankan posisi',
@@ -398,7 +413,9 @@ class MotorsportProfiles {
       series: 'f1',
       nickname: 'Ollie',
       summary:
-          'Pembalap muda Inggris binaan akademi Ferrari yang menunjukkan kematangan luar biasa sejak debutnya di F1.',
+          'Bintang muda Inggris lulusan Ferrari Driver Academy yang menggemparkan dunia saat melakoni debut F1 mendadak bersama Scuderia Ferrari di sirkuit jalan raya Jeddah dan langsung finis di zona poin.\n\nKematangan luar biasa di usia belia, konsistensi ritme lap, dan ketenangannya di sirkuit berkecepatan tinggi menjadikannya andalan jangka panjang Haas F1 Team.',
+      racingPhilosophy:
+          'Ketenangan menciptakan kecepatan. Ollie mengandalkan aliran kemudi yang mulus dan kepercayaan diri tinggi pada tikungan cepat tanpa memaksa mobil secara berlebihan.',
       strengths: [
         'Ketenangan tinggi di sirkuit jalan raya berkecepatan tinggi',
         'Konsistensi ritme lap tanpa banyak kesalahan',
@@ -415,9 +432,11 @@ class MotorsportProfiles {
       number: '31',
       nationality: 'Prancis',
       series: 'f1',
-      nickname: 'Estie',
+      nickname: 'Estie Bestie',
       summary:
-          'Pemenang GP Hungaria yang ulet, tangguh dalam duel jarak dekat, dan rajin mengonversi peluang di balapan basah.',
+          'Pemenang GP Hungaria 2021 dan peraih podium dramatis di hujan deras Interlagos asal Normandia, Prancis. Tumbuh dari keluarga pekerja keras yang menjual rumah demi mendukung karier balapnya, Esteban membawa etos kerja luar biasa dan kegigihan tak kenal lelah.\n\nIa terkenal sebagai salah satu petarung defensif paling ulet di grid sekaligus sangat berbahaya saat kondisi lintasan licin.',
+      racingPhilosophy:
+          'Tidak ada satu sentimeter pun aspal yang diberikan secara gratis. Esteban membalap dengan disiplin defensif tinggi dan kesiapan fisik 100% di setiap kondisi cuaca.',
       strengths: [
         'Pertahanan posisi sangat kokoh di papan tengah',
         'Tampil kuat pada balapan hujan dan kacau',
@@ -436,7 +455,9 @@ class MotorsportProfiles {
       series: 'f1',
       nickname: 'The Hulk',
       summary:
-          'Veteran berpengalaman yang konsisten menghasilkan lap kualifikasi impresif dan membantu membangun fondasi tim.',
+          'Veteran Jerman yang juga juara 24 Hours of Le Mans, dihormati di seluruh paddock berkat konsistensi kualifikasi luar biasa dan keahliannya membangun fondasi teknis tim. Kini memimpin proyek pabrikan Audi Revolut F1 Team di era regulasi 2026.\n\nPengalamannya lintas berbagai era mesin menjadikan Nico mentor ideal sekaligus mesin pencetak poin andal di hari Minggu.',
+      racingPhilosophy:
+          'Presisi dan keandalan jangka panjang. Nico mengutamakan lap bersih tanpa kesalahan, keseimbangan mobil yang stabil, dan pembangunan performa tim secara bertahap.',
       strengths: [
         'Kecepatan kualifikasi sangat solid dan presisi',
         'Minim kesalahan pada sesi krusial',
@@ -453,9 +474,11 @@ class MotorsportProfiles {
       number: '5',
       nationality: 'Brasil',
       series: 'f1',
-      nickname: 'Gabi',
+      nickname: 'Borto',
       summary:
-          'Juara beruntun Formula 3 dan Formula 2 asal Brasil yang dikenal matang, konsisten, dan kuat pada manajemen ban.',
+          'Pembalap muda Brasil yang mencetak prestasi langka dengan menjuarai Formula 3 dan Formula 2 secara beruntun pada musim debutnya masing-masing. Di bawah bimbingan manajemen Fernando Alonso, Gabriel membawa kembali bendera Brasil ke grid penuh Formula 1.\n\nKematangan membaca strategi jarak jauh dan minimnya kesalahan di duel ketat menjadikannya pilar masa depan Audi Revolut F1 Team.',
+      racingPhilosophy:
+          'Konsistensi memenangkan kejuaraan. Gabriel lebih memilih eksekusi cerdas, pengelolaan ban disiplin, dan serangan tepat waktu daripada manuver berisiko tanpa perhitungan.',
       strengths: [
         'Konsistensi poin luar biasa sepanjang musim',
         'Kematangan membaca strategi balapan jarak jauh',
@@ -472,9 +495,11 @@ class MotorsportProfiles {
       number: '11',
       nationality: 'Meksiko',
       series: 'f1',
-      nickname: 'Checo',
+      nickname: 'Checo / Minister of Defence',
       summary:
-          'Spesialis sirkuit jalan raya dan manajemen ban dengan koleksi kemenangan di Monako, Baku, serta Singapura.',
+          'Pemenang enam Grand Prix asal Guadalajara, Meksiko yang meraih kemenangan ikonik di Sakhir, Baku, Monako, Singapura, hingga Jeddah. Dijuluki "Minister of Defence" berkat aksi pertahanan legendarisnya di Abu Dhabi, Checo kini membawa pengalaman panjangnya membangun tim baru Cadillac Formula 1 Team.\n\nKeahliannya menjaga ban belakang tetap awet di sirkuit jalan raya stop-and-go tetap menjadi salah satu yang terbaik di grid.',
+      racingPhilosophy:
+          'Sabar adalah senjata paling mematikan di balapan panjang. Checo menghemat ban belakang saat rival memaksa di awal, lalu menyerang balik ketika grip lawan mulai runtuh.',
       strengths: [
         'Pengelolaan ban belakang sangat efisien di stint panjang',
         'Kuat di sirkuit jalan raya berkarakter stop-and-go',
@@ -491,9 +516,11 @@ class MotorsportProfiles {
       number: '77',
       nationality: 'Finlandia',
       series: 'f1',
-      nickname: 'Valtteri',
+      nickname: 'VB77 / The Flying Finn',
       summary:
-          'Pemenang 10 Grand Prix asal Finlandia dengan kecepatan kualifikasi tajam dan ketenangan khas Nordik.',
+          'Pemenang 10 Grand Prix dan pemegang 20 pole position asal Nastola, Finlandia yang turut mengantarkan lima gelar konstruktor beruntun bersama Mercedes. Dengan ketenangan khas Nordik dan pengalaman teknis lebih dari satu dekade, Valtteri kini menjadi jangkar berpengalaman Cadillac Formula 1 Team.\n\nKecepatan kualifikasi bersih dan reaksi start presisinya menjadi standar emas profesionalisme di paddock.',
+      racingPhilosophy:
+          'Ketenangan murni ala Finlandia—jauhkan gangguan dari pikiran, percaya pada garis balap paling bersih, dan eksekusi setiap sektor dengan presisi tinggi.',
       strengths: [
         'Kualifikasi bersih dan konsisten di trek cepat',
         'Start balapan presisi dengan reaksi cepat',
@@ -514,7 +541,9 @@ class MotorsportProfiles {
       series: 'motogp',
       nickname: 'The Ant of Cervera',
       summary:
-          'Juara dunia delapan kali yang legendaris berkat keberanian menembus batas motor dan kemampuan penyelamatan ban depan mustahil.',
+          'Salah satu pembalap motor terhebat sepanjang masa asal Cervera, Spanyol yang merebut gelar juara dunia di seluruh kelas hingga mendominasi era modern MotoGP bersama Ducati Lenovo Team. Marc terkenal karena keberaniannya mencari batas grip pada sesi latihan agar menguasai total karakter motor saat hari Minggu.\n\nKemampuan penyelamatan ban depan mustahil dengan siku dan lutut menyentuh aspal, plus dominasi mutlak di sirkuit berlawanan arah jarum jam seperti Sachsenring dan COTA, menjadikannya ikon hidup MotoGP.',
+      racingPhilosophy:
+          '“Temukan batasnya dengan melewatinya lebih dulu.” Marc selalu mengendarai motor dengan intensitas 100%, mengubah ketidakstabilan slide menjadi senjata menyalip yang tak terbaca lawan.',
       strengths: [
         'Kecepatan ekstrem di tikungan kiri dan trek anti-clockwise',
         'Refleks penyelamatan front-end kelas dunia',
@@ -533,7 +562,9 @@ class MotorsportProfiles {
       series: 'motogp',
       nickname: 'Pecco',
       summary:
-          'Juara dunia MotoGP beruntun dengan teknik pengereman paling presisi dan pendekatan akhir pekan yang sangat sistematis.',
+          'Lulusan tersukses VR46 Riders Academy asal Turin yang mempersembahkan gelar juara dunia MotoGP beruntun bagi Ducati. Pecco adalah definisi kesempurnaan teknik pengereman modern—mampu mengerem lebih dalam dan lebih stabil dibandingkan hampir semua rivalnya.\n\nPendekatannya yang tenang dan sistematis dari Jumat hingga Minggu sering membuatnya tampak tak terkejar ketika berhasil menemukan jendela setup ideal di hari balapan.',
+      racingPhilosophy:
+          'Presisi mengalahkan kepanikan. Pecco membangun kecepatan secara metodis lewat analisis data telemetri, memaksimalkan titik pengereman terakhir lalu mengendalikan balapan dari barisan terdepan.',
       strengths: [
         'Pengereman keras dan stabil hingga titik apex',
         'Pengembangan setup sistematis menuju hari Minggu',
@@ -552,7 +583,9 @@ class MotorsportProfiles {
       series: 'motogp',
       nickname: 'Martinator',
       summary:
-          'Juara dunia MotoGP yang eksplosif di sesi kualifikasi dan Sprint Race dengan start kilat serta lean angle ekstrem.',
+          'Juara dunia MotoGP asal Madrid yang dikenal sebagai raja sesi kualifikasi dan Sprint Race berkat start eksplosif serta kecepatan satu putaran mematikan. Kini memimpin proyek pabrikan Aprilia Racing, Jorge membawa ambisi besar menorehkan sejarah baru bersama pabrikan Noale.\n\nGaya tubuhnya yang menggantung ultra-rendah di sisi motor hingga bahu nyaris menyentuh aspal menjadi ciri visual paling khas di grid MotoGP.',
+      racingPhilosophy:
+          'Hancurkan ritme lawan sejak tikungan pertama. Martinator mengandalkan ledakan kecepatan murni sejak lampu start padam untuk segera menciptakan jarak aman di depan.',
       strengths: [
         'Start kopling eksplosif di setiap balapan',
         'Spesialis pole position dan Sprint Race',
@@ -569,9 +602,11 @@ class MotorsportProfiles {
       number: '37',
       nationality: 'Spanyol',
       series: 'motogp',
-      nickname: 'The Shark of Mazarrón',
+      nickname: 'El Tiburón de Mazarrón',
       summary:
-          'Bintang generasi baru MotoGP yang langsung tampil berani dengan kendali slide natural dan aksi menyalip penuh percaya diri.',
+          'Fenomena muda asal Mazarrón yang merebut gelar Moto3 sebagai rookie dan gelar Moto2 hanya dua tahun berselang sebelum langsung mengguncang kelas premier. Julukan "El Tiburón" (Sang Hiu) menggambarkan naluri predatornya saat memburu rival di zona pengereman.\n\nSebagai ujung tombak Red Bull KTM Factory Racing, Pedro memikat fans dunia lewat gaya berkendara old-school yang berani dan kontrol slide roda belakang super natural.',
+      racingPhilosophy:
+          '“Balap motor itu untuk bertarung, bukan sekadar mengikuti garis.” Pedro tidak pernah segan menantang juara dunia dengan manuver block-pass berani dan komitmen penuh di setiap tikungan.',
       strengths: [
         'Kontrol slide roda belakang yang sangat natural',
         'Block-pass bersih dan berani di pengereman berat',
@@ -590,7 +625,9 @@ class MotorsportProfiles {
       series: 'motogp',
       nickname: 'El Pistolero',
       summary:
-          'Juara dunia Moto3 dan Moto2 dengan gaya balap rapi serta kecepatan sangat kompetitif di sirkuit cepat mengalir.',
+          'Juara dunia dua kali (Moto3 2014 & Moto2 2019) yang terus membuktikan kualitasnya di kelas utama bersama Gresini Racing. Álex memiliki ketajaman luar biasa di sirkuit mengalir cepat serta reputasi tangguh ketika lintasan berubah basah.\n\nKematangan mental dan konsistensinya di Sprint maupun balapan utama menjadikannya ancaman podium reguler sepanjang musim.',
+      racingPhilosophy:
+          'Aliran kecepatan yang bersih dan konsisten. Álex menjaga sasis tetap tenang di tengah tikungan cepat agar energi ban tetap utuh saat memasuki fase penentuan lomba.',
       strengths: [
         'Kecepatan tinggi di tikungan panjang mengalir',
         'Konsistensi kuat pada balapan Sprint dan utama',
@@ -609,7 +646,9 @@ class MotorsportProfiles {
       series: 'motogp',
       nickname: 'Franky',
       summary:
-          'Runner-up MotoGP 2020 jebolan VR46 Academy yang mengandalkan ketenangan, keluwesan garis balap, dan kontrol gas halus.',
+          'Juara dunia Moto2 2017 dan runner-up MotoGP 2020 jebolan pertama VR46 Academy yang berdarah Italia-Brasil. Franco dikenal luas dengan kepribadian tenang, filosofis, serta kehalusan kontrol gas yang elegan di atas motor.\n\nBersama Pertamina Enduro VR46, pengalamannya membaca dinamika balapan grup panjang menjadi aset berharga.',
+      racingPhilosophy:
+          'Ketenangan batin menciptakan harmoni dengan motor. Franky percaya pada ritme lembut dan kontrol bukaan gas presisi untuk menjaga kestabilan hingga bendera finis.',
       strengths: [
         'Pengendalian gas sangat halus menjaga keawetan ban',
         'Rapi mempertahankan ritme pada balapan panjang',
@@ -628,7 +667,9 @@ class MotorsportProfiles {
       series: 'motogp',
       nickname: 'Diggia',
       summary:
-          'Pemenang GP Qatar yang semakin konsisten di barisan depan berkat manajemen ban belakang yang kuat di paruh kedua balapan.',
+          'Pemenang Grand Prix Qatar asal Roma yang mencatatkan kebangkitan karier paling inspiratif di MotoGP modern. Dari nyaris kehilangan kursi, Diggia membuktikan kelasnya hingga dipercaya memacu motor spesifikasi pabrikan bersama Pertamina Enduro VR46.\n\nIa terkenal sangat kuat pada separuh kedua balapan ketika grip ban belakang para rival mulai menurun.',
+      racingPhilosophy:
+          'Jangan habiskan segalanya di lima lap pertama. Diggia menjaga garis melingkar halus agar ban tetap segar untuk melancarkan serangan di paruh akhir balapan.',
       strengths: [
         'Pace sangat kuat pada separuh akhir balapan',
         'Kestabilan tinggi di tikungan berkecepatan menengah',
@@ -645,9 +686,11 @@ class MotorsportProfiles {
       number: '72',
       nationality: 'Italia',
       series: 'motogp',
-      nickname: 'Bez',
+      nickname: 'Bez / Simply The Bez',
       summary:
-          'Pembalap ekspresif asal Italia dengan keberanian tinggi di pengereman serta performa mencolok saat hujan.',
+          'Bintang penuh warna asal Rimini yang meraih kemenangan perdana bersejarah di Argentina dan India sebelum bergabung dengan tim pabrikan Aprilia Racing. Marco memadukan karakter ceria di paddock dengan keberanian ekstrem di atas motor.\n\nKepercayaan dirinya yang sangat tinggi pada lintasan basah dan duel pengereman keras menjadikannya penantang gelar serius di 2026.',
+      racingPhilosophy:
+          'Balap dengan hati dan nyali penuh. Bez menyukai serangan langsung di zona pengereman dan tidak pernah ragu mengambil risiko saat kondisi lintasan licin.',
       strengths: [
         'Kepercayaan diri tinggi di lintasan basah',
         'Serangan pengereman tegas di sektor teknis',
@@ -666,7 +709,9 @@ class MotorsportProfiles {
       series: 'motogp',
       nickname: 'La Bestia',
       summary:
-          'Spesialis kebangkitan akhir balapan yang terkenal mampu menjaga ban belakang tetap segar saat rival mulai kehabisan grip.',
+          'Juara dunia Moto2 2020 asal Rimini yang dijuluki "La Bestia" (Sang Monster) karena kebiasaannya menerkam lawan pada lima lap terakhir balapan. Enea adalah salah satu master manajemen ban belakang terbaik yang pernah dimiliki MotoGP.\n\nKini memperkuat Red Bull KTM Tech3, kesabaran serta ledakan kecepatannya di lap penutup selalu membuat rival waspada.',
+      racingPhilosophy:
+          'Biarkan lawan membakar ban mereka di awal, lalu lepaskan sang monster di lap-lap penutup. Enea mengandalkan kesabaran dan kontrol gas ultra-efisien.',
       strengths: [
         'Manajemen ban belakang terbaik di MotoGP',
         'Serangan mematikan pada 5 lap terakhir',
@@ -685,7 +730,9 @@ class MotorsportProfiles {
       series: 'motogp',
       nickname: 'Top Gun',
       summary:
-          'Pembalap unik yang meraih kemenangan MotoGP bersama tiga pabrikan berbeda berkat kecepatan alami yang luar biasa.',
+          'Pembalap pertama di era MotoGP modern yang berhasil memenangkan Grand Prix bersama tiga pabrikan berbeda (Suzuki, Yamaha, dan Aprilia) sebelum menerima tantangan baru bersama KTM Tech3. Maverick adalah pemilik kecepatan alami luar biasa ketika mendapatkan rasa percaya pada ban depan.\n\nSaat ritmenya menyatu sempurna seperti di COTA, Top Gun sanggup melesat tak terbendung dari awal hingga akhir.',
+      racingPhilosophy:
+          'Menyatu penuh dengan aliran motor. Maverick mencari harmoni sempurna antara stabilitas ban depan dan corner speed tinggi agar setiap putaran mengalir tanpa hambatan.',
       strengths: [
         'Ritme lap sangat kencang saat mendapat grip ideal',
         'Adaptasi terbukti di berbagai karakter mesin',
@@ -704,7 +751,9 @@ class MotorsportProfiles {
       series: 'motogp',
       nickname: 'Brad Attack',
       summary:
-          'Petarung hari Minggu andalan KTM yang terkenal dengan start kilat, pengereman miring spektakuler, dan mental pantang menyerah.',
+          'Ikon balap Afrika Selatan dan juara dunia Moto3 2016 yang terkenal sebagai salah satu "Sunday Fighter" paling berani di MotoGP. Brad mempersembahkan kemenangan perdana KTM di kelas utama pada musim rookie-nya di Brno dan mencetak kemenangan legendaris dengan ban slick di tengah hujan Austria.\n\nAksinya meluncurkan roda belakang menyamping (sideways) saat mengerem keras menjadi tontonan favorit fans di seluruh dunia.',
+      racingPhilosophy:
+          '“Jangan pernah menyerah sampai bendera kotak-kotak.” Brad membalap dengan mentalitas gladiator hari Minggu—melakukan start kilat dan menembus barisan lewat duel rapat tanpa gentar.',
       strengths: [
         'Comeback impresif dari posisi start tengah',
         'Duel rapat fairing-to-fairing tanpa ragu',
@@ -723,7 +772,9 @@ class MotorsportProfiles {
       series: 'motogp',
       nickname: 'El Diablo',
       summary:
-          'Juara dunia MotoGP 2021 asal Prancis yang memukau lewat kehalusan corner speed dan pengereman ban depan presisi.',
+          'Juara dunia MotoGP pertama asal Prancis (2021) yang memukau dunia sejak musim debutnya lewat pole position spektakuler dan kehalusan corner speed ala maestro. Julukan "El Diablo" menjadi simbol karisma serta ketajamannya di atas motor Monster Energy Yamaha.\n\nFeel ban depannya saat melakukan pengereman dalam di batas grip diakui sebagai salah satu yang terbaik di grid.',
+      racingPhilosophy:
+          'Kecepatan adalah seni menjaga momentum. El Diablo memaksimalkan garis balap sehalus sutra dan ketepatan ban depan untuk membawa kecepatan maksimal di tengah tikungan.',
       strengths: [
         'Corner speed dan garis balap sangat presisi',
         'Feel ban depan luar biasa saat pengereman dalam',
@@ -740,9 +791,11 @@ class MotorsportProfiles {
       number: '42',
       nationality: 'Spanyol',
       series: 'motogp',
-      nickname: 'Rins 42',
+      nickname: 'The Bakery / Rins 42',
       summary:
-          'Pemenang Grand Prix di sirkuit-sirkuit teknikal seperti COTA dan Phillip Island dengan gaya berkendara sangat luwes.',
+          'Pemenang enam Grand Prix MotoGP yang terkenal lewat kemenangan heroik di Silverstone, Phillip Island, serta dominasinya bersama Suzuki dan Honda di COTA. Álex memiliki gaya berkendara sangat luwes dan elegan di sirkuit mengalir cepat.\n\nPengalamannya lintas tiga pabrikan menjadikannya aset teknis penting dalam proyek kebangkitan Monster Energy Yamaha.',
+      racingPhilosophy:
+          'Gerakan tubuh yang luwes menghemat tenaga sekaligus ban. Álex mengutamakan aliran garis melingkar agar motor meluncur cepat di sirkuit teknikal tanpa kehilangan traksi.',
       strengths: [
         'Sangat kuat di sirkuit mengalir cepat seperti COTA',
         'Transisi arah cepat dan hemat tenaga ban',
@@ -761,7 +814,9 @@ class MotorsportProfiles {
       series: 'motogp',
       nickname: 'Thriller Miller',
       summary:
-          'Pembalap agresif asal Australia yang terkenal sebagai salah satu starter tercepat dan spesialis kondisi lintasan berubah-ubah.',
+          'Pembalap penuh semangat asal Townsville, Australia yang melompat langsung dari Moto3 ke kelas premier MotoGP dan meraih kemenangan ikonik di Assen, Jerez, Le Mans, dan Motegi. Jack dikenal luas karena kepribadian lugas dan nyali besarnya saat cuaca berubah ekstrem.\n\nPengalamannya menunggangi Honda, Ducati, KTM, hingga Yamaha menjadikannya salah satu pengembang motor paling serba bisa di paddock.',
+      racingPhilosophy:
+          'Tancap gas sejak meter pertama dan nikmati setiap tantangan cuaca. Thriller Miller tidak pernah takut memacu motor di kondisi setengah basah yang membuat lawan ragu.',
       strengths: [
         'Start sangat cepat dan agresif di lap awal',
         'Sangat kompetitif di lintasan basah dan setengah kering',
@@ -780,7 +835,9 @@ class MotorsportProfiles {
       series: 'motogp',
       nickname: 'El Turco',
       summary:
-          'Juara dunia Superbike tiga kali asal Turki yang melakukan debut sensasional di kelas utama MotoGP 2026 bersama Prima Pramac Yamaha.',
+          'Juara dunia WorldSBK tiga kali asal Alanya, Turki yang akhirnya melakoni debut paling dinanti di kelas utama MotoGP 2026 bersama Prima Pramac Yamaha. Berbekal latar belakang stunt-riding dan bakat alami luar biasa, Toprak membawa gaya pengereman stoppie paling ekstrem di dunia balap motor.\n\nKehadirannya langsung menyuntikkan warna baru dan aksi duel jarak dekat spektakuler di papan MotoGP.',
+      racingPhilosophy:
+          '“Rem terakhir adalah raja tikungan.” El Turco memadukan kontrol keseimbangan luar biasa di atas roda depan dengan keberanian menyalip dari sudut-sudut yang tampak mustahil.',
       strengths: [
         'Teknik pengereman ekstrem dan stoppie ikonik jelang apex',
         'Keberanian duel jarak dekat roda-ke-roda di tikungan lambat',
@@ -799,7 +856,9 @@ class MotorsportProfiles {
       series: 'motogp',
       nickname: 'Mir 36',
       summary:
-          'Juara dunia MotoGP 2020 yang dikenal tangguh dalam pengereman dalam dan konsisten menjaga ritme balapan hari Minggu.',
+          'Juara dunia Moto3 2017 dan Juara Dunia MotoGP 2020 asal Palma de Mallorca yang mempersembahkan gelar bersejarah bagi Suzuki lewat konsistensi luar biasa. Kini memimpin kebangkitan Honda HRC Castrol, Joan tetap dikenal sebagai salah satu pengerem terdalam di grid.\n\nDaya juang dan mental juaranya terus menjadi fondasi pengembangan motor pabrikan Honda.',
+      racingPhilosophy:
+          'Tutup jalur di titik pengereman terakhir dan bertarung hingga lap penutup. Joan percaya konsistensi hari Minggu serta ketangguhan duel adalah kunci menjadi juara dunia.',
       strengths: [
         'Pengereman sangat dalam untuk menyalip di apex',
         'Mental juara dan daya juang tinggi',
@@ -818,7 +877,9 @@ class MotorsportProfiles {
       series: 'motogp',
       nickname: 'Maro',
       summary:
-          'Pembalap metodis asal Italia yang unggul dalam analisis data telemetri dan konsistensi pengembangan motor pabrikan.',
+          'Runner-up Moto2 2020 asal Urbino dan jebolan VR46 Academy yang terkenal sebagai pemikir paling metodis dan analitis di paddock MotoGP. Luca dikenal memiliki tingkat konsistensi finis sangat tinggi serta sangat jarang melakukan kesalahan sendiri.\n\nUmpan balik teknisnya yang rinci hingga detail terkecil menjadikannya pilar penting dalam program pengembangan Honda HRC Castrol.',
+      racingPhilosophy:
+          'Pahami setiap milimeter data dan kurangi variabel kesalahan hingga nol. Maro membangun kecepatan lewat pendekatan ilmiah, stabilitas pengereman, dan konsistensi lap.',
       strengths: [
         'Analisis teknis dan feedback pengembangan sangat detail',
         'Minim crash dan konsisten menyelesaikan balapan',
@@ -837,7 +898,9 @@ class MotorsportProfiles {
       series: 'motogp',
       nickname: 'JoJo',
       summary:
-          'Juara dunia Moto2 dua kali dan pemenang GP Australia yang ulet menjaga ritme serta tajam di paruh akhir balapan.',
+          'Juara dunia Moto2 dua kali beruntun asal Cannes yang mewujudkan impian kemenangan perdana MotoGP secara dramatis di Phillip Island 2023 dengan selebrasi backflip ikoniknya. Sebagai veteran paling berpengalaman di kubu LCR Honda, Johann menghadirkan ketenangan dan kecepatan stabil di kondisi dingin maupun basah.\n\nIa kerap melesat di paruh akhir balapan ketika ban lawan mulai kehabisan grip.',
+      racingPhilosophy:
+          'Kendalikan ritme, jaga ketenangan, dan nikmati pertarungan jangka panjang. JoJo memadukan disiplin pengereman progresif dengan insting tajam di lintasan licin.',
       strengths: [
         'Sangat kuat menjaga ban hingga lap terakhir',
         'Cepat di kondisi basah maupun suhu trek dingin',
@@ -854,9 +917,11 @@ class MotorsportProfiles {
       number: '79',
       nationality: 'Jepang',
       series: 'motogp',
-      nickname: 'Ai',
+      nickname: 'The Quiet Assassin',
       summary:
-          'Juara dunia Moto2 asal Jepang yang dikenal sangat tenang, disiplin, dan unggul dalam menjaga ritme balapan.',
+          'Juara dunia Moto2 asal Kiyose, Jepang yang langsung mencuri perhatian bersama Trackhouse MotoGP Team berkat ketenangan luar biasa dan kecerdasan balapnya. Ai jarang terbawa emosi di lintasan, selalu mengeksekusi manuver bersih dengan akurasi tinggi.\n\nKonsistensinya menembus papan atas sejak awal musim menjadikannya bintang baru motorsport Jepang di panggung dunia.',
+      racingPhilosophy:
+          'Tenang, dingin, dan mematikan di momen tepat. Ai percaya bahwa disiplin menjaga traksi keluar tikungan tanpa membuang ban adalah jalur paling pasti menuju podium.',
       strengths: [
         'Ketenangan luar biasa dalam duel penentuan',
         'Manajemen ban rapi pada balapan jarak penuh',
@@ -873,9 +938,11 @@ class MotorsportProfiles {
       number: '54',
       nationality: 'Spanyol',
       series: 'motogp',
-      nickname: 'Fermín',
+      nickname: 'El Galgo',
       summary:
-          'Talenta muda Spanyol berkecepatan eksplosif yang menonjol lewat keberanian melibas tikungan cepat.',
+          'Talenta muda eksplosif asal Murcia, Spanyol yang mencuri perhatian lewat rentetan kemenangan dominan di Moto2 sebelum dipromosikan ke MotoGP bersama Gresini Racing. Dijuluki "El Galgo" berkat kecepatan murni alaminya di tikungan cepat mengalir.\n\nKeberaniannya membawa kecepatan tinggi masuk ke apex menjadikannya salah satu bintang masa depan Ducati.',
+      racingPhilosophy:
+          'Kecepatan lahir dari keberanian mengalir. Fermín memacu motor dengan agresi terukur pada sektor cepat dan terus mendorong batas rasa percaya dirinya di kelas premier.',
       strengths: [
         'Kecepatan murni tinggi pada sektor cepat mengalir',
         'Berani melakukan overtake dari jarak jauh',
@@ -894,7 +961,9 @@ class MotorsportProfiles {
       series: 'motogp',
       nickname: 'Moreira 11',
       summary:
-          'Juara dunia Moto2 yang promosi ke MotoGP 2026 bersama LCR Honda dan langsung menyabet gelar Rookie of the Year 2026.',
+          'Juara dunia Moto2 asal São Paulo, Brasil yang membawa kembali gairah publik Amerika Selatan ke kelas utama MotoGP 2026 bersama LCR Honda dan langsung menyabet gelar Rookie of the Year 2026.\n\nBerbekal latar belakang motocross dan flat-track, Diogo memadukan kelincahan alami dengan kematangan manajemen ban yang melampaui usianya.',
+      racingPhilosophy:
+          'Adaptasi cepat dan kendali penuh atas setiap selip ban. Diogo menyalurkan insting flat-track Brasil menjadi kehalusan kontrol gas di aspal MotoGP.',
       strengths: [
         'Rookie terbaik MotoGP 2026 dengan konsistensi poin impresif',
         'Ketenangan luar biasa dalam mengelola ban sepanjang balapan',
@@ -911,9 +980,11 @@ class MotorsportProfiles {
       number: '25',
       nationality: 'Spanyol',
       series: 'motogp',
-      nickname: 'Raúl',
+      nickname: 'Raúl 25',
       summary:
-          'Pembalap Spanyol berbakat dengan kecepatan satu putaran tinggi dan gaya berkendara halus yang menonjol di sirkuit teknikal.',
+          'Pembalap Spanyol berbakat besar yang mencetak rekor delapan kemenangan pada musim rookie Moto2 sebelum berkembang menjadi andalan cepat Trackhouse MotoGP Team. Raúl memiliki kecepatan satu putaran alami tinggi serta transisi tubuh sangat lincah di tikungan berkecepatan tinggi.\n\nKematangannya bersama paket Aprilia RS-GP26 membuatnya konsisten bersaing di barisan terdepan.',
+      racingPhilosophy:
+          'Kecepatan datang dari kelincahan dan harmoni garis balap. Raúl fokus memaksimalkan kecepatan puncak di tengah tikungan dengan gaya halus yang menjaga ketahanan ban.',
       strengths: [
         'Kecepatan alami kuat di sesi kualifikasi',
         'Pengereman rapi pada chicane beruntun',

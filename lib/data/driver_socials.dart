@@ -126,10 +126,6 @@ class DriverSocialCatalog {
       instagram: 'francolapinto',
       x: 'FranColapinto',
     ),
-    'jack doohan': DriverSocialLinks(
-      instagram: 'jackdoohan',
-      x: 'jackdoohan33',
-    ),
     'sergio perez': DriverSocialLinks(
       instagram: 'schecoperez',
       x: 'SChecoPerez',

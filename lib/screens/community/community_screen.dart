@@ -6,11 +6,14 @@ import 'package:google_fonts/google_fonts.dart';
 import 'package:image_picker/image_picker.dart';
 import '../../core/theme/app_theme.dart';
 import '../../l10n/app_strings.dart';
+import '../../models/news_article.dart';
 import '../../services/auth_service.dart';
 import '../../services/community_service.dart';
+import '../../services/motorsport_news_service.dart';
 import '../../services/user_preferences_service.dart';
 import '../../widgets/user_avatar_badge.dart';
 import '../auth/login_screen.dart';
+import '../news/article_detail_screen.dart';
 import 'rider_voting_view.dart';
 
 /// Halaman feed sosial Paddock Community terhubung penuh ke Cloud Firestore
@@ -31,11 +34,243 @@ class _CommunityScreenState extends State<CommunityScreen> {
   int _activeSection = 0; // 0 = Feed, 1 = Voting Rider
   String _selectedFilter = 'All'; // 'All' | 'F1' | 'MotoGP'
   late Stream<List<CommunityPost>> _postsStream;
+  late Future<List<NewsArticle>> _newsFuture;
+
+  static const List<NewsArticle> _fallbackCommunityNews = [
+    NewsArticle(
+      id: 'comm_f1_1',
+      tag: 'F1',
+      category: 'Formula 1',
+      timeAgo: '2h ago',
+      readTime: '3 min read',
+      title: '2026 F1 Regulation Era: How 11 Constructors Shaped the Grid',
+      summary:
+          'Active aerodynamics and new power unit entries from Audi and Cadillac reshaped championship battles across all 24 rounds.',
+      body:
+          'The 2026 Formula 1 season delivered unprecedented tactical battles as 11 constructors adapted to active aerodynamics and next-generation hybrid power units.',
+      author: 'PitWall F1 Desk',
+      colorValue: 0xFFE10600,
+      iconName: 'car',
+    ),
+    NewsArticle(
+      id: 'comm_moto_1',
+      tag: 'MOTOGP',
+      category: 'MotoGP',
+      timeAgo: '3h ago',
+      readTime: '3 min read',
+      title: 'MotoGP 2026 Paddock Debrief: Ducati vs Aprilia Title Showdown',
+      summary:
+          'Marc Márquez and Aprilia Racing produced a thrilling 22-round season packed with Sprint overtakes and late-braking duels.',
+      body:
+          'Throughout 22 rounds from Buriram to Valencia, Ducati Lenovo Team and Aprilia Racing pushed the 1000cc MotoGP era to its thrilling climax.',
+      author: 'PitWall MotoGP Desk',
+      colorValue: 0xFFFF6B00,
+      iconName: 'bike',
+    ),
+    NewsArticle(
+      id: 'comm_f1_2',
+      tag: 'F1',
+      category: 'Formula 1',
+      timeAgo: '5h ago',
+      readTime: '4 min read',
+      title: 'Franco Colapinto & Alpine: Inside the Midfield Surge',
+      summary:
+          'A closer look at how BWT Alpine Formula One Team maximized qualifying pace and race-day strategy with Gasly and Colapinto.',
+      body:
+          'BWT Alpine Formula One Team found strong momentum in street and high-speed circuits with Pierre Gasly and Franco Colapinto pushing hard for points.',
+      author: 'PitWall F1 Desk',
+      colorValue: 0xFFE10600,
+      iconName: 'car',
+    ),
+    NewsArticle(
+      id: 'comm_moto_2',
+      tag: 'MOTOGP',
+      category: 'MotoGP',
+      timeAgo: '6h ago',
+      readTime: '3 min read',
+      title: 'Rookie Impact: Toprak Razgatlıoğlu & Diogo Moreira in 2026',
+      summary:
+          'How the newest MotoGP arrivals adapted their braking and corner-exit styles against established factory champions.',
+      body:
+          'From late-braking stoppies to smooth tyre management, the 2026 MotoGP rookie class brought fresh energy to every Sprint and Sunday Grand Prix.',
+      author: 'PitWall MotoGP Desk',
+      colorValue: 0xFFFF6B00,
+      iconName: 'bike',
+    ),
+  ];
 
   @override
   void initState() {
     super.initState();
     _postsStream = CommunityService.instance.streamPosts();
+    _newsFuture = MotorsportNewsService.instance.getArticles(limit: 16);
+  }
+
+  List<NewsArticle> _filterCommunityNews(List<NewsArticle> raw) {
+    final source = raw.isNotEmpty ? raw : _fallbackCommunityNews;
+    if (_selectedFilter == 'All') {
+      return source.toList();
+    }
+    final targetIsMoto = _selectedFilter == 'MotoGP';
+    final filtered = source.where((a) {
+      final tag = a.tag.toLowerCase();
+      final cat = a.category.toLowerCase();
+      final isMoto = tag == 'motogp' || cat.contains('motogp');
+      return targetIsMoto ? isMoto : !isMoto;
+    }).toList();
+    if (filtered.isNotEmpty) return filtered;
+    return _fallbackCommunityNews
+        .where((a) => targetIsMoto ? a.tag == 'MOTOGP' : a.tag == 'F1')
+        .toList();
+  }
+
+  void _openAllCommunityNewsSheet({
+    required String title,
+    required Color accentColor,
+    required List<NewsArticle> articles,
+    required AppStrings strings,
+    required PitWallPreferences prefs,
+  }) {
+    showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: Colors.transparent,
+      builder: (ctx) {
+        return Center(
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(
+              maxWidth: AppTheme.maxContentWidth,
+            ),
+            child: DraggableScrollableSheet(
+              initialChildSize: 0.78,
+              minChildSize: 0.45,
+              maxChildSize: 0.92,
+              expand: false,
+              builder: (sheetCtx, scrollController) {
+                return Container(
+                  decoration: const BoxDecoration(
+                    color: AppColors.surface,
+                    borderRadius: BorderRadius.vertical(
+                      top: Radius.circular(24),
+                    ),
+                    border: Border(
+                      top: BorderSide(color: AppColors.border),
+                      left: BorderSide(color: AppColors.border),
+                      right: BorderSide(color: AppColors.border),
+                    ),
+                  ),
+                  child: Column(
+                    children: [
+                      const SizedBox(height: 10),
+                      Container(
+                        width: 38,
+                        height: 4,
+                        decoration: BoxDecoration(
+                          color: AppColors.border,
+                          borderRadius: BorderRadius.circular(999),
+                        ),
+                      ),
+                      Padding(
+                        padding: const EdgeInsets.fromLTRB(16, 12, 8, 10),
+                        child: Row(
+                          children: [
+                            Container(
+                              width: 3,
+                              height: 16,
+                              decoration: BoxDecoration(
+                                color: accentColor,
+                                borderRadius: BorderRadius.circular(999),
+                              ),
+                            ),
+                            const SizedBox(width: 9),
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Text(
+                                    title.toUpperCase(),
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: GoogleFonts.rajdhani(
+                                      color: AppColors.textPrimary,
+                                      fontSize: 18,
+                                      fontWeight: FontWeight.w700,
+                                      letterSpacing: 0.5,
+                                    ),
+                                  ),
+                                  Text(
+                                    strings.isId
+                                        ? '${articles.length} berita terbaru'
+                                        : '${articles.length} latest articles',
+                                    style: AppTextStyles.bodySm(
+                                      color: AppColors.textMuted,
+                                    ).copyWith(fontSize: 11),
+                                  ),
+                                ],
+                              ),
+                            ),
+                            IconButton(
+                              onPressed: () => Navigator.of(ctx).pop(),
+                              icon: const Icon(
+                                Icons.close_rounded,
+                                color: AppColors.textSecondary,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                      const Divider(height: 1, color: AppColors.border),
+                      Expanded(
+                        child: ListView.separated(
+                          controller: scrollController,
+                          padding: const EdgeInsets.fromLTRB(16, 12, 16, 24),
+                          itemCount: articles.length,
+                          separatorBuilder: (_, _) =>
+                              const SizedBox(height: 10),
+                          itemBuilder: (_, index) {
+                            final article = articles[index];
+                            return _CommunityNewsCard(
+                              article: article,
+                              discussLabel: strings.communityDiscussNews,
+                              showSummary: true,
+                              onRead: () {
+                                Navigator.of(ctx).pop();
+                                Navigator.of(context).push(
+                                  MaterialPageRoute(
+                                    builder: (_) => ArticleDetailScreen(
+                                      article: article.toCardMap(),
+                                    ),
+                                  ),
+                                );
+                              },
+                              onDiscuss: () {
+                                Navigator.of(ctx).pop();
+                                final isMoto =
+                                    article.tag.toUpperCase() == 'MOTOGP' ||
+                                        article.category
+                                            .toLowerCase()
+                                            .contains('motogp');
+                                _openCreatePostSheet(
+                                  strings,
+                                  prefs,
+                                  initialCategoryOverride:
+                                      isMoto ? 'MotoGP' : 'F1',
+                                  initialText: '${article.title}\n\n',
+                                );
+                              },
+                            );
+                          },
+                        ),
+                      ),
+                    ],
+                  ),
+                );
+              },
+            ),
+          ),
+        );
+      },
+    );
   }
 
   void _retryFeed() {
@@ -152,7 +387,12 @@ class _CommunityScreenState extends State<CommunityScreen> {
     return false;
   }
 
-  void _openCreatePostSheet(AppStrings strings, PitWallPreferences prefs) {
+  void _openCreatePostSheet(
+    AppStrings strings,
+    PitWallPreferences prefs, {
+    String? initialCategoryOverride,
+    String? initialText,
+  }) {
     if (!_requireSignedIn(strings)) return;
     final user = AuthService.instance.currentUser;
 
@@ -165,7 +405,9 @@ class _CommunityScreenState extends State<CommunityScreen> {
         authorName: _currentAuthorName(prefs, user),
         authorUsername: _currentAuthorUsername(prefs, user),
         authorAvatar: _currentAuthorAvatar(prefs),
-        initialCategory: _selectedFilter == 'All' ? 'F1' : _selectedFilter,
+        initialCategory: initialCategoryOverride ??
+            (_selectedFilter == 'All' ? 'F1' : _selectedFilter),
+        initialText: initialText,
       ),
     );
   }
@@ -472,6 +714,76 @@ class _CommunityScreenState extends State<CommunityScreen> {
                                     onTap: () =>
                                         _openCreatePostSheet(strings, prefs),
                                   ),
+                                ),
+
+                                // Series-Filtered Community News Strip (F1 / MotoGP / Combined)
+                                FutureBuilder<List<NewsArticle>>(
+                                  future: _newsFuture,
+                                  builder: (context, newsSnap) {
+                                    final newsItems = _filterCommunityNews(
+                                      newsSnap.data ?? const <NewsArticle>[],
+                                    );
+                                    if (newsItems.isEmpty) {
+                                      return const SizedBox.shrink();
+                                    }
+                                    final stripTitle = _selectedFilter == 'F1'
+                                        ? strings.communityNewsF1Title
+                                        : (_selectedFilter == 'MotoGP'
+                                            ? strings.communityNewsMotoTitle
+                                            : strings.communityNewsAllTitle);
+                                    final stripAccent =
+                                        _selectedFilter == 'MotoGP'
+                                            ? AppColors.motoGpOrange
+                                            : AppColors.f1Red;
+
+                                    return Padding(
+                                      padding:
+                                          const EdgeInsets.only(bottom: 16),
+                                      child: _CommunityNewsStrip(
+                                        title: stripTitle,
+                                        accentColor: stripAccent,
+                                        articles: newsItems,
+                                        discussLabel:
+                                            strings.communityDiscussNews,
+                                        seeAllLabel:
+                                            strings.communitySeeAllNews,
+                                        onSeeAll: () =>
+                                            _openAllCommunityNewsSheet(
+                                          title: stripTitle,
+                                          accentColor: stripAccent,
+                                          articles: newsItems,
+                                          strings: strings,
+                                          prefs: prefs,
+                                        ),
+                                        onReadArticle: (article) {
+                                          Navigator.of(context).push(
+                                            MaterialPageRoute(
+                                              builder: (_) =>
+                                                  ArticleDetailScreen(
+                                                article: article.toCardMap(),
+                                              ),
+                                            ),
+                                          );
+                                        },
+                                        onDiscussArticle: (article) {
+                                          final isMoto =
+                                              article.tag.toUpperCase() ==
+                                                      'MOTOGP' ||
+                                                  article.category
+                                                      .toLowerCase()
+                                                      .contains('motogp');
+                                          _openCreatePostSheet(
+                                            strings,
+                                            prefs,
+                                            initialCategoryOverride:
+                                                isMoto ? 'MotoGP' : 'F1',
+                                            initialText:
+                                                '${article.title}\n\n',
+                                          );
+                                        },
+                                      ),
+                                    );
+                                  },
                                 ),
                                 if (isWaiting)
                                   const Padding(
@@ -1231,6 +1543,251 @@ class _LatestCommentPreviewState extends State<_LatestCommentPreview> {
   }
 }
 
+class _CommunityNewsStrip extends StatelessWidget {
+  final String title;
+  final Color accentColor;
+  final List<NewsArticle> articles;
+  final String discussLabel;
+  final String seeAllLabel;
+  final VoidCallback onSeeAll;
+  final ValueChanged<NewsArticle> onReadArticle;
+  final ValueChanged<NewsArticle> onDiscussArticle;
+
+  const _CommunityNewsStrip({
+    required this.title,
+    required this.accentColor,
+    required this.articles,
+    required this.discussLabel,
+    required this.seeAllLabel,
+    required this.onSeeAll,
+    required this.onReadArticle,
+    required this.onDiscussArticle,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final preview = articles.take(2).toList();
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Row(
+          children: [
+            Container(
+              width: 3,
+              height: 13,
+              decoration: BoxDecoration(
+                color: accentColor,
+                borderRadius: BorderRadius.circular(999),
+              ),
+            ),
+            const SizedBox(width: 7),
+            Expanded(
+              child: Text(
+                title.toUpperCase(),
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: AppTextStyles.labelSm(
+                  color: AppColors.textSecondary,
+                  fontWeight: FontWeight.w700,
+                ).copyWith(letterSpacing: 0.7, fontSize: 10.5),
+              ),
+            ),
+            const SizedBox(width: 8),
+            InkWell(
+              onTap: onSeeAll,
+              borderRadius: BorderRadius.circular(999),
+              child: Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                child: Text(
+                  seeAllLabel,
+                  style: AppTextStyles.labelSm(
+                    color: accentColor,
+                    fontWeight: FontWeight.w700,
+                  ).copyWith(fontSize: 11),
+                ),
+              ),
+            ),
+          ],
+        ),
+        const SizedBox(height: 8),
+        LayoutBuilder(
+          builder: (context, constraints) {
+            final useSideBySide =
+                constraints.maxWidth >= 420 && preview.length == 2;
+            if (useSideBySide) {
+              return IntrinsicHeight(
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Expanded(
+                      child: _CommunityNewsCard(
+                        article: preview[0],
+                        discussLabel: discussLabel,
+                        onRead: () => onReadArticle(preview[0]),
+                        onDiscuss: () => onDiscussArticle(preview[0]),
+                      ),
+                    ),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: _CommunityNewsCard(
+                        article: preview[1],
+                        discussLabel: discussLabel,
+                        onRead: () => onReadArticle(preview[1]),
+                        onDiscuss: () => onDiscussArticle(preview[1]),
+                      ),
+                    ),
+                  ],
+                ),
+              );
+            }
+            return Column(
+              children: List.generate(preview.length, (index) {
+                final article = preview[index];
+                return Padding(
+                  padding: EdgeInsets.only(
+                    bottom: index == preview.length - 1 ? 0 : 8,
+                  ),
+                  child: _CommunityNewsCard(
+                    article: article,
+                    discussLabel: discussLabel,
+                    onRead: () => onReadArticle(article),
+                    onDiscuss: () => onDiscussArticle(article),
+                  ),
+                );
+              }),
+            );
+          },
+        ),
+      ],
+    );
+  }
+}
+
+class _CommunityNewsCard extends StatelessWidget {
+  final NewsArticle article;
+  final String discussLabel;
+  final bool showSummary;
+  final VoidCallback onRead;
+  final VoidCallback onDiscuss;
+
+  const _CommunityNewsCard({
+    required this.article,
+    required this.discussLabel,
+    this.showSummary = false,
+    required this.onRead,
+    required this.onDiscuss,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final isMoto = article.tag.toUpperCase() == 'MOTOGP' ||
+        article.category.toLowerCase().contains('motogp');
+    final badgeColor = isMoto ? AppColors.motoGpOrange : AppColors.f1Red;
+
+    return Material(
+      color: showSummary ? AppColors.surfaceLow : AppColors.surface,
+      clipBehavior: Clip.antiAlias,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(16),
+        side: BorderSide(
+          color: AppColors.border.withValues(alpha: 0.65),
+        ),
+      ),
+      child: InkWell(
+        onTap: onRead,
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(12, 10, 12, 11),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Row(
+                children: [
+                  Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 7,
+                      vertical: 2,
+                    ),
+                    decoration: BoxDecoration(
+                      color: badgeColor.withValues(alpha: 0.16),
+                      borderRadius: BorderRadius.circular(999),
+                    ),
+                    child: Text(
+                      isMoto ? 'MOTOGP' : 'F1',
+                      style: AppTextStyles.telemetrySm(
+                        color: badgeColor,
+                      ).copyWith(
+                        fontSize: 9,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 6),
+                  Expanded(
+                    child: Text(
+                      article.timeAgo,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: AppTextStyles.telemetrySm(
+                        color: AppColors.textMuted,
+                      ).copyWith(fontSize: 9.5),
+                    ),
+                  ),
+                  GestureDetector(
+                    onTap: onDiscuss,
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Icon(
+                          Icons.chat_bubble_outline_rounded,
+                          size: 11,
+                          color: badgeColor,
+                        ),
+                        const SizedBox(width: 3),
+                        Text(
+                          discussLabel,
+                          style: AppTextStyles.labelSm(
+                            color: badgeColor,
+                            fontWeight: FontWeight.w600,
+                          ).copyWith(fontSize: 10),
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 7),
+              Text(
+                article.title,
+                maxLines: showSummary ? 3 : 2,
+                overflow: TextOverflow.ellipsis,
+                style: AppTextStyles.titleSm(
+                  color: AppColors.textPrimary,
+                ).copyWith(
+                  fontSize: 12.8,
+                  height: 1.3,
+                ),
+              ),
+              if (showSummary && article.summary.trim().isNotEmpty) ...[
+                const SizedBox(height: 5),
+                Text(
+                  article.summary.trim(),
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                  style: AppTextStyles.bodySm(
+                    color: AppColors.textSecondary,
+                  ).copyWith(fontSize: 11.5, height: 1.4),
+                ),
+              ],
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
 class _InlineErrorBanner extends StatelessWidget {
   final String message;
 
@@ -1278,6 +1835,7 @@ class _CreatePostSheet extends StatefulWidget {
   final String authorUsername;
   final String authorAvatar;
   final String initialCategory;
+  final String? initialText;
 
   const _CreatePostSheet({
     required this.strings,
@@ -1285,6 +1843,7 @@ class _CreatePostSheet extends StatefulWidget {
     required this.authorUsername,
     required this.authorAvatar,
     required this.initialCategory,
+    this.initialText,
   });
 
   @override
@@ -1302,7 +1861,11 @@ class _CreatePostSheetState extends State<_CreatePostSheet> {
   @override
   void initState() {
     super.initState();
-    _selectedCategory = widget.initialCategory;
+    _selectedCategory =
+        widget.initialCategory == 'MotoGP' ? 'MotoGP' : 'F1';
+    if (widget.initialText != null && widget.initialText!.isNotEmpty) {
+      _contentController.text = widget.initialText!;
+    }
   }
 
   @override
@@ -1459,12 +2022,12 @@ class _CreatePostSheetState extends State<_CreatePostSheet> {
                   ],
                   const SizedBox(height: 8),
 
-                  // Category Tag Selector
+                  // Series Tag Selector (Formula 1 / MotoGP)
                   Wrap(
                     spacing: 8,
                     children: [
                       _FilterChipPill(
-                        label: 'F1',
+                        label: 'Formula 1',
                         isSelected: _selectedCategory == 'F1',
                         accentColor: AppColors.f1Red,
                         onTap: () => setState(() => _selectedCategory = 'F1'),
@@ -1475,13 +2038,6 @@ class _CreatePostSheetState extends State<_CreatePostSheet> {
                         accentColor: AppColors.motoGpOrange,
                         onTap: () =>
                             setState(() => _selectedCategory = 'MotoGP'),
-                      ),
-                      _FilterChipPill(
-                        label: widget.strings.communityFilterGeneral,
-                        isSelected: _selectedCategory == 'General',
-                        accentColor: AppColors.textPrimary,
-                        onTap: () =>
-                            setState(() => _selectedCategory = 'General'),
                       ),
                     ],
                   ),
@@ -1654,7 +2210,8 @@ class _EditPostSheetState extends State<_EditPostSheet> {
   void initState() {
     super.initState();
     _contentController = TextEditingController(text: widget.post.content);
-    _selectedCategory = widget.post.category;
+    final normCat = widget.post.category.trim().toLowerCase();
+    _selectedCategory = normCat == 'motogp' ? 'MotoGP' : 'F1';
   }
 
   @override
@@ -1767,12 +2324,12 @@ class _EditPostSheetState extends State<_EditPostSheet> {
                   ],
                   const SizedBox(height: 8),
 
-                  // Category Tag Selector
+                  // Series Tag Selector (Formula 1 / MotoGP)
                   Wrap(
                     spacing: 8,
                     children: [
                       _FilterChipPill(
-                        label: 'F1',
+                        label: 'Formula 1',
                         isSelected: _selectedCategory == 'F1',
                         accentColor: AppColors.f1Red,
                         onTap: () => setState(() => _selectedCategory = 'F1'),
@@ -1783,13 +2340,6 @@ class _EditPostSheetState extends State<_EditPostSheet> {
                         accentColor: AppColors.motoGpOrange,
                         onTap: () =>
                             setState(() => _selectedCategory = 'MotoGP'),
-                      ),
-                      _FilterChipPill(
-                        label: widget.strings.communityFilterGeneral,
-                        isSelected: _selectedCategory == 'General',
-                        accentColor: AppColors.textPrimary,
-                        onTap: () =>
-                            setState(() => _selectedCategory = 'General'),
                       ),
                     ],
                   ),

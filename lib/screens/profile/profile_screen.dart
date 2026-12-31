@@ -1,7 +1,6 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import 'package:google_fonts/google_fonts.dart';
 import '../../core/theme/app_theme.dart';
 import '../../data/motorsport_profiles.dart';
@@ -21,6 +20,7 @@ import 'change_password_screen.dart';
 import 'edit_profile_screen.dart';
 import 'help_faq_screen.dart';
 import 'privacy_terms_screen.dart';
+import 'report_bug_screen.dart';
 
 class ProfileScreen extends StatefulWidget {
   const ProfileScreen({super.key});
@@ -529,195 +529,6 @@ class _ProfileScreenState extends State<ProfileScreen> {
         appearance: picked,
       );
     }
-  }
-
-  Future<void> _showFeedbackSheet({
-    required String? uid,
-    required String email,
-    required AppStrings strings,
-  }) async {
-    final palette = PitWallPalette.of(context);
-    final isId = strings.isId;
-    final categories = isId
-        ? const ['Bug', 'Data Salah', 'Saran Fitur']
-        : const ['Bug', 'Wrong Data', 'Feature Idea'];
-    String selectedCategory = categories.first;
-    final messageController = TextEditingController();
-    bool isSubmitting = false;
-
-    await showModalBottomSheet<void>(
-      context: context,
-      isScrollControlled: true,
-      backgroundColor: palette.surface,
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
-      ),
-      builder: (ctx) {
-        return StatefulBuilder(
-          builder: (ctx, setModalState) {
-            final p = PitWallPalette.of(ctx);
-            return Padding(
-              padding: EdgeInsets.fromLTRB(
-                18,
-                14,
-                18,
-                MediaQuery.of(ctx).viewInsets.bottom + 20,
-              ),
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Center(
-                    child: Container(
-                      width: 40,
-                      height: 4,
-                      decoration: BoxDecoration(
-                        color: p.border,
-                        borderRadius: BorderRadius.circular(999),
-                      ),
-                    ),
-                  ),
-                  const SizedBox(height: 14),
-                  Text(
-                    strings.reportBugFeedback,
-                    style: AppTextStyles.headlineSm(color: p.textPrimary),
-                  ),
-                  const SizedBox(height: 12),
-                  Wrap(
-                    spacing: 8,
-                    runSpacing: 8,
-                    children: categories.map((cat) {
-                      final active = cat == selectedCategory;
-                      return ChoiceChip(
-                        label: Text(cat),
-                        selected: active,
-                        selectedColor: AppColors.primary.withValues(alpha: 0.2),
-                        backgroundColor: p.surfaceLow,
-                        side: BorderSide(
-                          color: active ? AppColors.primary : p.border,
-                        ),
-                        labelStyle: AppTextStyles.labelSm(
-                          color: active ? p.textPrimary : p.textSecondary,
-                          fontWeight: FontWeight.w600,
-                        ),
-                        onSelected: (_) =>
-                            setModalState(() => selectedCategory = cat),
-                      );
-                    }).toList(),
-                  ),
-                  const SizedBox(height: 12),
-                  TextField(
-                    controller: messageController,
-                    maxLines: 4,
-                    style: AppTextStyles.bodyMd(color: p.textPrimary),
-                    decoration: InputDecoration(
-                      hintText: isId
-                          ? 'Ceritakan bug, kesalahan data, atau ide fitur...'
-                          : 'Describe the bug, data issue, or feature suggestion...',
-                      hintStyle: AppTextStyles.bodySm(color: p.textMuted),
-                      filled: true,
-                      fillColor: p.surfaceLow,
-                      border: OutlineInputBorder(
-                        borderRadius: BorderRadius.circular(14),
-                        borderSide: BorderSide(color: p.border),
-                      ),
-                      enabledBorder: OutlineInputBorder(
-                        borderRadius: BorderRadius.circular(14),
-                        borderSide: BorderSide(color: p.border),
-                      ),
-                    ),
-                  ),
-                  const SizedBox(height: 14),
-                  SizedBox(
-                    width: double.infinity,
-                    height: 46,
-                    child: ElevatedButton(
-                      onPressed: isSubmitting
-                          ? null
-                          : () async {
-                              final msg = messageController.text.trim();
-                              if (msg.isEmpty) return;
-                              setModalState(() => isSubmitting = true);
-
-                              bool savedRemote = false;
-                              if (FirebaseBootstrap.isInitialized) {
-                                try {
-                                  await FirebaseFirestore.instance
-                                      .collection('feedback')
-                                      .add({
-                                    'uid': uid ?? 'guest',
-                                    'email': email,
-                                    'category': selectedCategory,
-                                    'message': msg,
-                                    'appVersion': '1.2.5',
-                                    'createdAt': FieldValue.serverTimestamp(),
-                                  });
-                                  savedRemote = true;
-                                } catch (_) {
-                                  savedRemote = false;
-                                }
-                              }
-
-                              if (!savedRemote) {
-                                await Clipboard.setData(
-                                  ClipboardData(
-                                    text: '[$selectedCategory] $msg',
-                                  ),
-                                );
-                              }
-
-                              if (!ctx.mounted) return;
-                              Navigator.of(ctx).pop();
-                              if (!mounted) return;
-                              ScaffoldMessenger.of(context).showSnackBar(
-                                SnackBar(
-                                  content: Text(
-                                    savedRemote
-                                        ? (isId
-                                            ? 'Terima kasih! Masukan berhasil dikirim.'
-                                            : 'Thank you! Your feedback has been submitted.')
-                                        : (isId
-                                            ? 'Offline: pesan disalin ke clipboard (support@pitwall.app).'
-                                            : 'Offline: feedback copied to clipboard (support@pitwall.app).'),
-                                  ),
-                                  behavior: SnackBarBehavior.floating,
-                                ),
-                              );
-                            },
-                      style: ElevatedButton.styleFrom(
-                        backgroundColor: AppColors.primary,
-                        foregroundColor: Colors.white,
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(999),
-                        ),
-                      ),
-                      child: isSubmitting
-                          ? const SizedBox(
-                              width: 18,
-                              height: 18,
-                              child: CircularProgressIndicator(
-                                strokeWidth: 2,
-                                color: Colors.white,
-                              ),
-                            )
-                          : Text(
-                              strings.submit,
-                              style: AppTextStyles.labelMd(
-                                color: Colors.white,
-                                fontWeight: FontWeight.w700,
-                              ),
-                            ),
-                    ),
-                  ),
-                ],
-              ),
-            );
-          },
-        );
-      },
-    );
-
-    messageController.dispose();
   }
 
   Future<void> _confirmAndDeleteAccount(AppStrings strings) async {
@@ -1546,11 +1357,14 @@ class _ProfileScreenState extends State<ProfileScreen> {
                                 _SettingsTile(
                                   icon: Icons.bug_report_outlined,
                                   title: strings.reportBugFeedback,
-                                  onTap: () => _showFeedbackSheet(
-                                    uid: uid,
-                                    email: email,
-                                    strings: strings,
-                                  ),
+                                  onTap: () {
+                                    Navigator.of(context).push(
+                                      MaterialPageRoute(
+                                        builder: (_) =>
+                                            const ReportBugScreen(),
+                                      ),
+                                    );
+                                  },
                                 ),
                                 Divider(height: 1, color: palette.border),
                                 _SettingsTile(

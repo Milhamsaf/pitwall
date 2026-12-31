@@ -58,7 +58,21 @@ class CommunityService {
     return cleaned.isNotEmpty ? cleaned : 'paddock_fan';
   }
 
+  /// Normalisasi nilai field `series` ke huruf kecil (`'f1'` | `'motogp'` | `'general'`).
+  static String _normalizeSeriesField(String raw) {
+    final lower = raw.trim().toLowerCase();
+    if (lower == 'f1' || lower == 'formula 1' || lower == 'formula1') {
+      return 'f1';
+    }
+    if (lower == 'motogp' || lower == 'moto gp') {
+      return 'motogp';
+    }
+    return 'general';
+  }
+
   /// Filter daftar postingan berdasarkan kategori/seri (`All`, `F1`, `MotoGP`, `General`).
+  /// Menangani postingan lama yang belum memiliki field `series` secara aman
+  /// (fallback deteksi `category` atau tag `#f1` / `#motogp` di konten).
   static List<CommunityPost> filterPosts(
     List<CommunityPost> posts,
     String? seriesFilter,
@@ -68,12 +82,23 @@ class CommunityService {
         seriesFilter.toLowerCase() == 'all') {
       return posts;
     }
-    final norm = seriesFilter.toLowerCase();
+    final norm = _normalizeSeriesField(seriesFilter);
     return posts.where((p) {
-      final cat = p.category.toLowerCase();
-      if (norm == 'formula 1' || norm == 'f1') return cat == 'f1';
-      if (norm == 'motogp') return cat == 'motogp';
-      return cat == norm;
+      final postSeries = _normalizeSeriesField(p.category);
+      if (postSeries == norm) return true;
+      // Fallback deteksi tag pada postingan lama bertipe General
+      if (postSeries == 'general') {
+        final lowerContent = p.content.toLowerCase();
+        if (norm == 'f1') {
+          return lowerContent.contains('#f1') ||
+              lowerContent.contains('formula 1');
+        }
+        if (norm == 'motogp') {
+          return lowerContent.contains('#motogp') ||
+              lowerContent.contains('motogp');
+        }
+      }
+      return false;
     }).toList();
   }
 
@@ -154,7 +179,8 @@ class CommunityService {
       throw Exception('Konten postingan tidak boleh kosong.');
     }
     final resolvedCategory =
-        category.trim().isNotEmpty ? category.trim() : 'General';
+        category.trim().isNotEmpty ? category.trim() : 'F1';
+    final normalizedSeries = _normalizeSeriesField(resolvedCategory);
 
     try {
       await _postsRef.add({
@@ -165,7 +191,7 @@ class CommunityService {
         'authorAvatar': authorAvatar,
         'content': trimmed,
         'category': resolvedCategory,
-        'series': resolvedCategory,
+        'series': normalizedSeries,
         if (imageBase64 != null && imageBase64.isNotEmpty)
           'imageBase64': imageBase64,
         'likedBy': <String>[],
@@ -194,13 +220,14 @@ class CommunityService {
       throw Exception('Konten postingan tidak boleh kosong.');
     }
     final resolvedCategory =
-        category.trim().isNotEmpty ? category.trim() : 'General';
+        category.trim().isNotEmpty ? category.trim() : 'F1';
+    final normalizedSeries = _normalizeSeriesField(resolvedCategory);
 
     try {
       await _postsRef.doc(postId).update({
         'content': trimmed,
         'category': resolvedCategory,
-        'series': resolvedCategory,
+        'series': normalizedSeries,
         'isEdited': true,
         'updatedAt': FieldValue.serverTimestamp(),
       });
