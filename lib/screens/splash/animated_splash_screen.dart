@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import '../../core/theme/app_theme.dart';
@@ -14,7 +15,7 @@ import '../onboarding/onboarding_screen.dart';
 ///   jeda singkat, lalu padam serentak (LIGHTS OUT!) memicu kilatan garis kecepatan merah->oranye
 /// - Reveal logo PitWall + wordmark PITWALL dengan animasi scale + tracking halus
 /// - Tagline "LIVE PADDOCK • F1 & MOTOGP", status dinamis ("Connecting to Paddock..." -> "Lights Out"),
-///   loading bar tipis 2px, dan label versi v1.6.0
+///   loading bar tipis 2px, dan label versi v1.6.1
 /// - Tap di mana saja untuk skip; transisi keluar fade + slight zoom tanpa kedip putih
 class AnimatedSplashScreen extends StatefulWidget {
   final bool replayMode;
@@ -30,7 +31,7 @@ class AnimatedSplashScreen extends StatefulWidget {
 
 class _AnimatedSplashScreenState extends State<AnimatedSplashScreen>
     with SingleTickerProviderStateMixin {
-  static const _bgCarbon = Color(0xFF05070C);
+  static const _bgSplash = Color(0xFF0E1422);
 
   late final AnimationController _controller;
   late final Animation<double> _logoScale;
@@ -126,7 +127,7 @@ class _AnimatedSplashScreenState extends State<AnimatedSplashScreen>
     Navigator.of(context).pushReplacement(
       PageRouteBuilder(
         opaque: true,
-        barrierColor: _bgCarbon,
+        barrierColor: _bgSplash,
         transitionDuration: const Duration(milliseconds: 380),
         pageBuilder: (_, _, _) => target,
         transitionsBuilder: (_, animation, _, child) {
@@ -164,9 +165,11 @@ class _AnimatedSplashScreenState extends State<AnimatedSplashScreen>
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      backgroundColor: _bgCarbon,
-      body: GestureDetector(
+    return AnnotatedRegion<SystemUiOverlayStyle>(
+      value: SystemUiOverlayStyle.light,
+      child: Scaffold(
+        backgroundColor: _bgSplash,
+        body: GestureDetector(
         behavior: HitTestBehavior.opaque,
         onTap: _navigateNext,
         child: AnimatedBuilder(
@@ -283,34 +286,50 @@ class _AnimatedSplashScreenState extends State<AnimatedSplashScreen>
 
                         const SizedBox(height: 26),
 
-                        // PitWall Logo with Smooth Scale + Fade + Soft Radial Edge
+                        // PitWall Logo in Premium Squircle Container (Seamless with #0E1422)
                         FadeTransition(
                           opacity: _logoOpacity,
                           child: ScaleTransition(
                             scale: _logoScale,
-                            child: SizedBox(
-                              width: 138,
-                              height: 138,
-                              child: Padding(
-                                padding: const EdgeInsets.all(6),
-                                child: ShaderMask(
-                                  blendMode: BlendMode.dstIn,
-                                  shaderCallback: (bounds) {
-                                    return const RadialGradient(
-                                      center: Alignment.center,
-                                      radius: 0.52,
-                                      stops: [0.0, 0.72, 1.0],
-                                      colors: [
-                                        Colors.white,
-                                        Colors.white,
-                                        Colors.transparent,
-                                      ],
-                                    ).createShader(bounds);
-                                  },
-                                  child: Image.asset(
-                                    'assets/branding/pitwall_icon.png',
-                                    fit: BoxFit.contain,
+                            child: Container(
+                              width: 152,
+                              height: 152,
+                              decoration: BoxDecoration(
+                                color: _bgSplash,
+                                borderRadius: BorderRadius.circular(28),
+                                border: Border.all(
+                                  color: Colors.white.withValues(alpha: 0.08),
+                                  width: 1.0,
+                                ),
+                                boxShadow: [
+                                  BoxShadow(
+                                    color: AppColors.f1Red.withValues(
+                                      alpha: 0.18 + lightsOutFlash * 0.14,
+                                    ),
+                                    blurRadius: 34,
+                                    spreadRadius: 2,
+                                    offset: const Offset(-6, 6),
                                   ),
+                                  BoxShadow(
+                                    color: AppColors.motoGpOrange.withValues(
+                                      alpha: 0.14 + lightsOutFlash * 0.10,
+                                    ),
+                                    blurRadius: 34,
+                                    spreadRadius: 1,
+                                    offset: const Offset(6, -4),
+                                  ),
+                                  BoxShadow(
+                                    color: Colors.black.withValues(alpha: 0.45),
+                                    blurRadius: 22,
+                                    offset: const Offset(0, 10),
+                                  ),
+                                ],
+                              ),
+                              child: ClipRRect(
+                                borderRadius: BorderRadius.circular(27),
+                                child: Image.asset(
+                                  'assets/branding/pitwall_icon.png',
+                                  fit: BoxFit.cover,
                                 ),
                               ),
                             ),
@@ -372,7 +391,7 @@ class _AnimatedSplashScreenState extends State<AnimatedSplashScreen>
                   ),
                 ),
 
-                // 4. Bottom Dynamic Status + Thin 2px Progress Bar + Version v1.6.0
+                // 4. Bottom Dynamic Status + Thin 2px Progress Bar + Version v1.6.1
                 Positioned(
                   left: 0,
                   right: 0,
@@ -425,7 +444,7 @@ class _AnimatedSplashScreenState extends State<AnimatedSplashScreen>
                           ),
                           const SizedBox(height: 10),
                           Text(
-                            'v1.6.0',
+                            'v1.6.1',
                             style: AppTextStyles.telemetrySm(
                               color: AppColors.textMuted,
                             ).copyWith(
@@ -442,6 +461,7 @@ class _AnimatedSplashScreenState extends State<AnimatedSplashScreen>
             );
           },
         ),
+      ),
       ),
     );
   }

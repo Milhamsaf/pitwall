@@ -1,4 +1,4 @@
-# PitWall — F1 & MotoGP Motorsport Companion (`v1.6.0`)
+# PitWall — F1 & MotoGP Motorsport Companion (`v1.6.1`)
 
 **PitWall** adalah aplikasi lintas platform (Android & Web) berbasis **Flutter** dan **Firebase** untuk penggemar **Formula 1** dan **MotoGP** musim 2026. Aplikasi ini menggabungkan telemetri balapan, ensiklopedia 46 sirkuit & 44 pembalap/rider beserta Hall of Legends, klasemen real-time, berita paddock, komunitas sosial, sistem Fan Polls interaktif, hingga manajemen laporan bug & masukan.
 

@@ -1584,7 +1584,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                                         ),
                                       ),
                                       child: Text(
-                                        'v1.6.0',
+                                        'v1.6.1',
                                         style: AppTextStyles.telemetrySm(
                                           color: AppColors.primary,
                                         ).copyWith(fontSize: 10),
