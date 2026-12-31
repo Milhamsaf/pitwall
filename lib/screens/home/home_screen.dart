@@ -162,13 +162,14 @@ class _HomeScreenState extends State<HomeScreen> {
   }
 
   Widget _buildStandingsCard(List<Map<String, dynamic>> standings) {
+    final palette = PitWallPalette.of(context);
     final isMoto = !_isF1Selected;
     return Material(
-      color: AppColors.surface,
+      color: palette.surface,
       clipBehavior: Clip.antiAlias,
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(18),
-        side: BorderSide(color: AppColors.border.withValues(alpha: 0.6)),
+        side: BorderSide(color: palette.border),
       ),
       child: Column(
         children: List.generate(standings.length, (index) {
@@ -198,7 +199,7 @@ class _HomeScreenState extends State<HomeScreen> {
                     ? null
                     : Border(
                         bottom: BorderSide(
-                          color: AppColors.border.withValues(alpha: 0.45),
+                          color: palette.border.withValues(alpha: 0.7),
                           width: 0.8,
                         ),
                       ),
@@ -221,7 +222,7 @@ class _HomeScreenState extends State<HomeScreen> {
                       style: GoogleFonts.rajdhani(
                         color: isLeader
                             ? AppColors.metallicGold
-                            : AppColors.textSecondary,
+                            : palette.textSecondary,
                         fontSize: 18,
                         fontWeight: FontWeight.w700,
                         fontFeatures: const [FontFeature.tabularFigures()],
@@ -246,7 +247,7 @@ class _HomeScreenState extends State<HomeScreen> {
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
                           style: AppTextStyles.titleMd(
-                            color: AppColors.textPrimary,
+                            color: palette.textPrimary,
                           ).copyWith(fontSize: 14.5),
                         ),
                         const SizedBox(height: 2),
@@ -255,7 +256,7 @@ class _HomeScreenState extends State<HomeScreen> {
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
                           style: AppTextStyles.bodySm(
-                            color: AppColors.textSecondary,
+                            color: palette.textSecondary,
                           ).copyWith(fontSize: 11.5),
                         ),
                       ],
@@ -268,7 +269,7 @@ class _HomeScreenState extends State<HomeScreen> {
                       Text(
                         '$pts PTS',
                         style: AppTextStyles.telemetryMd(
-                          color: AppColors.textPrimary,
+                          color: palette.textPrimary,
                         ).copyWith(
                           fontWeight: FontWeight.w700,
                           fontSize: 13.5,
@@ -280,7 +281,7 @@ class _HomeScreenState extends State<HomeScreen> {
                         style: AppTextStyles.telemetrySm(
                           color: isLeader
                               ? AppColors.success
-                              : AppColors.textMuted,
+                              : palette.textMuted,
                         ).copyWith(fontSize: 10),
                       ),
                     ],
@@ -408,121 +409,196 @@ class _HomeScreenState extends State<HomeScreen> {
   }
 
   Widget _buildMyGarageQuickStrip() {
-    return ValueListenableBuilder<PitWallPreferences>(
-      valueListenable: UserPreferencesService.instance.notifier,
-      builder: (context, prefs, _) {
-        final f1Profile =
-            MotorsportProfiles.findDriver(prefs.favoriteF1Driver);
-        final motoProfile =
-            MotorsportProfiles.findDriver(prefs.favoriteMotoRider);
+    final palette = PitWallPalette.of(context);
+    return StreamBuilder<Object?>(
+      stream: FirebaseBootstrap.isInitialized
+          ? AuthService.instance.authStateChanges
+          : const Stream<Object?>.empty(),
+      initialData: FirebaseBootstrap.isInitialized
+          ? AuthService.instance.currentUser
+          : null,
+      builder: (context, authSnap) {
+        final isLoggedIn = FirebaseBootstrap.isInitialized &&
+            (authSnap.data ?? AuthService.instance.currentUser) != null;
 
-        return Material(
-          color: AppColors.surface,
-          clipBehavior: Clip.antiAlias,
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(18),
-            side: BorderSide(color: AppColors.border.withValues(alpha: 0.6)),
-          ),
-          child: InkWell(
-            onTap: widget.onOpenProfile,
-            child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-              child: Row(
-                children: [
-                  Expanded(
-                    child: Row(
-                      children: [
-                        DriverPortrait(
-                          name: prefs.favoriteF1Driver,
-                          code: f1Profile?.code,
-                          number: f1Profile?.number,
-                          wikiTitle: f1Profile?.wikiTitle,
-                          isF1: true,
-                          accentColor: AppColors.f1Red,
-                          size: 32,
-                        ),
-                        const SizedBox(width: 10),
-                        Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text(
-                                'MY F1',
-                                style: AppTextStyles.labelSm(
-                                  color: AppColors.textMuted,
-                                  fontWeight: FontWeight.w600,
-                                ).copyWith(fontSize: 9.5, letterSpacing: 0.6),
-                              ),
-                              const SizedBox(height: 1),
-                              Text(
-                                prefs.favoriteF1Driver,
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                                style: AppTextStyles.titleSm(
-                                  color: AppColors.textPrimary,
-                                ).copyWith(fontSize: 13),
-                              ),
-                            ],
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                  Container(
-                    width: 0.8,
-                    height: 28,
-                    margin: const EdgeInsets.symmetric(horizontal: 12),
-                    color: AppColors.border.withValues(alpha: 0.55),
-                  ),
-                  Expanded(
-                    child: Row(
-                      children: [
-                        DriverPortrait(
-                          name: prefs.favoriteMotoRider,
-                          code: motoProfile?.code,
-                          number: motoProfile?.number,
-                          wikiTitle: motoProfile?.wikiTitle,
-                          isF1: false,
-                          accentColor: AppColors.motoGpOrange,
-                          size: 32,
-                        ),
-                        const SizedBox(width: 10),
-                        Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text(
-                                'MY MOTOGP',
-                                style: AppTextStyles.labelSm(
-                                  color: AppColors.textMuted,
-                                  fontWeight: FontWeight.w600,
-                                ).copyWith(fontSize: 9.5, letterSpacing: 0.6),
-                              ),
-                              const SizedBox(height: 1),
-                              Text(
-                                prefs.favoriteMotoRider,
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                                style: AppTextStyles.titleSm(
-                                  color: AppColors.textPrimary,
-                                ).copyWith(fontSize: 13),
-                              ),
-                            ],
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                  const SizedBox(width: 6),
-                  const Icon(
-                    Icons.chevron_right_rounded,
-                    color: AppColors.textMuted,
-                    size: 18,
-                  ),
-                ],
+        return ValueListenableBuilder<PitWallPreferences>(
+          valueListenable: UserPreferencesService.instance.notifier,
+          builder: (context, prefs, _) {
+            final f1Profile = isLoggedIn
+                ? MotorsportProfiles.findDriver(prefs.favoriteF1Driver)
+                : null;
+            final motoProfile = isLoggedIn
+                ? MotorsportProfiles.findDriver(prefs.favoriteMotoRider)
+                : null;
+
+            return Material(
+              color: palette.surface,
+              clipBehavior: Clip.antiAlias,
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(18),
+                side: BorderSide(color: palette.border),
               ),
-            ),
-          ),
+              child: InkWell(
+                onTap: () {
+                  if (!isLoggedIn) {
+                    Navigator.of(context).push(
+                      MaterialPageRoute(builder: (_) => const LoginScreen()),
+                    );
+                    return;
+                  }
+                  widget.onOpenProfile?.call();
+                },
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 14,
+                    vertical: 12,
+                  ),
+                  child: Row(
+                    children: [
+                      Expanded(
+                        child: Row(
+                          children: [
+                            if (isLoggedIn)
+                              DriverPortrait(
+                                name: prefs.favoriteF1Driver,
+                                code: f1Profile?.code,
+                                number: f1Profile?.number,
+                                wikiTitle: f1Profile?.wikiTitle,
+                                isF1: true,
+                                accentColor: AppColors.f1Red,
+                                size: 32,
+                              )
+                            else
+                              Container(
+                                width: 32,
+                                height: 32,
+                                decoration: BoxDecoration(
+                                  color: palette.surfaceLow,
+                                  shape: BoxShape.circle,
+                                  border: Border.all(color: palette.border),
+                                ),
+                                child: Icon(
+                                  Icons.lock_outline_rounded,
+                                  size: 15,
+                                  color: palette.textMuted,
+                                ),
+                              ),
+                            const SizedBox(width: 10),
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Text(
+                                    'MY F1',
+                                    style: AppTextStyles.labelSm(
+                                      color: palette.textMuted,
+                                      fontWeight: FontWeight.w600,
+                                    ).copyWith(
+                                      fontSize: 9.5,
+                                      letterSpacing: 0.6,
+                                    ),
+                                  ),
+                                  const SizedBox(height: 1),
+                                  Text(
+                                    isLoggedIn
+                                        ? prefs.favoriteF1Driver
+                                        : 'Unknown',
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: AppTextStyles.titleSm(
+                                      color: isLoggedIn
+                                          ? palette.textPrimary
+                                          : palette.textSecondary,
+                                    ).copyWith(fontSize: 13),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                      Container(
+                        width: 0.8,
+                        height: 28,
+                        margin: const EdgeInsets.symmetric(horizontal: 12),
+                        color: palette.border,
+                      ),
+                      Expanded(
+                        child: Row(
+                          children: [
+                            if (isLoggedIn)
+                              DriverPortrait(
+                                name: prefs.favoriteMotoRider,
+                                code: motoProfile?.code,
+                                number: motoProfile?.number,
+                                wikiTitle: motoProfile?.wikiTitle,
+                                isF1: false,
+                                accentColor: AppColors.motoGpOrange,
+                                size: 32,
+                              )
+                            else
+                              Container(
+                                width: 32,
+                                height: 32,
+                                decoration: BoxDecoration(
+                                  color: palette.surfaceLow,
+                                  shape: BoxShape.circle,
+                                  border: Border.all(color: palette.border),
+                                ),
+                                child: Icon(
+                                  Icons.lock_outline_rounded,
+                                  size: 15,
+                                  color: palette.textMuted,
+                                ),
+                              ),
+                            const SizedBox(width: 10),
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Text(
+                                    'MY MOTOGP',
+                                    style: AppTextStyles.labelSm(
+                                      color: palette.textMuted,
+                                      fontWeight: FontWeight.w600,
+                                    ).copyWith(
+                                      fontSize: 9.5,
+                                      letterSpacing: 0.6,
+                                    ),
+                                  ),
+                                  const SizedBox(height: 1),
+                                  Text(
+                                    isLoggedIn
+                                        ? prefs.favoriteMotoRider
+                                        : 'Unknown',
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: AppTextStyles.titleSm(
+                                      color: isLoggedIn
+                                          ? palette.textPrimary
+                                          : palette.textSecondary,
+                                    ).copyWith(fontSize: 13),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                      const SizedBox(width: 6),
+                      Icon(
+                        isLoggedIn
+                            ? Icons.chevron_right_rounded
+                            : Icons.lock_outline_rounded,
+                        color: palette.textMuted,
+                        size: isLoggedIn ? 18 : 15,
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            );
+          },
         );
       },
     );
@@ -530,6 +606,7 @@ class _HomeScreenState extends State<HomeScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final palette = PitWallPalette.of(context);
     final fallbackStandings = _isF1Selected ? _f1Standings : _motoStandings;
     final seriesKey = _isF1Selected ? 'f1' : 'motogp';
 
@@ -539,10 +616,10 @@ class _HomeScreenState extends State<HomeScreen> {
           // 1. Clean Minimal Sticky Header
           Container(
             decoration: BoxDecoration(
-              color: AppColors.background.withValues(alpha: 0.98),
+              color: palette.appBarBackground,
               border: Border(
                 bottom: BorderSide(
-                  color: AppColors.border.withValues(alpha: 0.35),
+                  color: palette.border,
                   width: 0.8,
                 ),
               ),
@@ -564,7 +641,7 @@ class _HomeScreenState extends State<HomeScreen> {
                       UserAvatarBadge(
                         size: 36,
                         borderWidth: 1.2,
-                        borderColor: AppColors.border,
+                        borderColor: palette.border,
                         onTap: widget.onOpenProfile,
                       ),
                     ],
@@ -609,7 +686,7 @@ class _HomeScreenState extends State<HomeScreen> {
                               child: Text(
                                 'See All',
                                 style: AppTextStyles.labelSm(
-                                  color: AppColors.textSecondary,
+                                  color: palette.textSecondary,
                                   fontWeight: FontWeight.w600,
                                 ),
                               ),
@@ -673,7 +750,7 @@ class _HomeScreenState extends State<HomeScreen> {
                               child: Text(
                                 'See All',
                                 style: AppTextStyles.labelSm(
-                                  color: AppColors.textSecondary,
+                                  color: palette.textSecondary,
                                   fontWeight: FontWeight.w600,
                                 ),
                               ),
@@ -920,6 +997,7 @@ class _FollowFavoritesCarouselState extends State<_FollowFavoritesCarousel> {
 
   @override
   Widget build(BuildContext context) {
+    final palette = PitWallPalette.of(context);
     return ValueListenableBuilder<PitWallPreferences>(
       valueListenable: UserPreferencesService.instance.notifier,
       builder: (context, prefs, _) {
@@ -930,9 +1008,10 @@ class _FollowFavoritesCarouselState extends State<_FollowFavoritesCarousel> {
         return Container(
           padding: const EdgeInsets.fromLTRB(16, 16, 16, 14),
           decoration: BoxDecoration(
-            color: AppColors.surface,
+            color: palette.surface,
             borderRadius: BorderRadius.circular(18),
-            border: Border.all(color: AppColors.border.withValues(alpha: 0.6)),
+            border: Border.all(color: palette.border),
+            boxShadow: palette.cardShadow,
           ),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -946,7 +1025,7 @@ class _FollowFavoritesCarouselState extends State<_FollowFavoritesCarousel> {
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: AppTextStyles.titleMd(
-                        color: AppColors.textPrimary,
+                        color: palette.textPrimary,
                       ).copyWith(fontSize: 15.5),
                     ),
                   ),
@@ -1034,7 +1113,7 @@ class _FollowFavoritesCarouselState extends State<_FollowFavoritesCarousel> {
                                 ? (i < 2
                                     ? AppColors.f1Red
                                     : AppColors.motoGpOrange)
-                                : AppColors.border.withValues(alpha: 0.7),
+                                : palette.border,
                             borderRadius: BorderRadius.circular(999),
                           ),
                         ),
@@ -1055,7 +1134,7 @@ class _FollowFavoritesCarouselState extends State<_FollowFavoritesCarousel> {
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                         style: AppTextStyles.labelSm(
-                          color: AppColors.textSecondary,
+                          color: palette.textSecondary,
                           fontWeight: FontWeight.w600,
                         ).copyWith(fontSize: 11),
                       ),
@@ -1147,6 +1226,7 @@ class _MiniArrowBtn extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final palette = PitWallPalette.of(context);
     return InkWell(
       onTap: enabled ? onTap : null,
       borderRadius: BorderRadius.circular(999),
@@ -1155,7 +1235,7 @@ class _MiniArrowBtn extends StatelessWidget {
         child: Icon(
           icon,
           size: 18,
-          color: enabled ? AppColors.textPrimary : AppColors.border,
+          color: enabled ? palette.textPrimary : palette.border,
         ),
       ),
     );
@@ -1179,17 +1259,18 @@ class _FavoritePillRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final palette = PitWallPalette.of(context);
     return Material(
       color: isSelected
-          ? AppColors.success.withValues(alpha: 0.10)
-          : AppColors.surfaceLow.withValues(alpha: 0.72),
+          ? AppColors.success.withValues(alpha: 0.12)
+          : palette.surfaceLow,
       clipBehavior: Clip.antiAlias,
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(14),
         side: BorderSide(
           color: isSelected
               ? AppColors.success.withValues(alpha: 0.45)
-              : AppColors.border.withValues(alpha: 0.35),
+              : palette.border,
           width: 0.8,
         ),
       ),
@@ -1207,7 +1288,7 @@ class _FavoritePillRow extends StatelessWidget {
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: AppTextStyles.bodyMd(
-                    color: AppColors.textPrimary,
+                    color: palette.textPrimary,
                   ).copyWith(fontWeight: FontWeight.w500, fontSize: 13),
                 ),
               ),
@@ -1222,12 +1303,12 @@ class _FavoritePillRow extends StatelessWidget {
                     shape: BoxShape.circle,
                     color: isSelected
                         ? AppColors.success
-                        : AppColors.surfaceElevated,
+                        : palette.surfaceHighest,
                   ),
                   child: Icon(
                     isSelected ? Icons.check_rounded : Icons.add_rounded,
                     size: 16,
-                    color: isSelected ? Colors.white : AppColors.textSecondary,
+                    color: isSelected ? Colors.white : palette.textSecondary,
                   ),
                 ),
               ),
@@ -2249,9 +2330,10 @@ class _SectionLabel extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final palette = PitWallPalette.of(context);
     return Text(
       title,
-      style: AppTextStyles.headlineSm(color: AppColors.textPrimary),
+      style: AppTextStyles.headlineSm(color: palette.textPrimary),
     );
   }
 }
@@ -2275,12 +2357,12 @@ class _NewsCard extends StatelessWidget {
     this.onTap,
   });
 
-  Widget _buildFallbackThumb() {
+  Widget _buildFallbackThumb(PitWallPalette palette) {
     return Container(
       width: 66,
       height: 66,
       decoration: BoxDecoration(
-        color: AppColors.surfaceLow,
+        color: palette.surfaceLow,
         borderRadius: BorderRadius.circular(12),
       ),
       child: Icon(icon, color: tagColor.withValues(alpha: 0.85), size: 24),
@@ -2289,6 +2371,7 @@ class _NewsCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final palette = PitWallPalette.of(context);
     final upperTag = tag.toUpperCase();
     final isF1 = upperTag == 'F1';
     final isMotoGp = upperTag == 'MOTOGP';
@@ -2300,15 +2383,15 @@ class _NewsCard extends StatelessWidget {
     } else if (isMotoGp) {
       accentText = AppColors.motoGpOrange;
     } else {
-      accentText = AppColors.textSecondary;
+      accentText = palette.textSecondary;
     }
 
     return Material(
-      color: AppColors.surface,
+      color: palette.surface,
       clipBehavior: Clip.antiAlias,
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(18),
-        side: BorderSide(color: AppColors.border.withValues(alpha: 0.6)),
+        side: BorderSide(color: palette.border),
       ),
       child: InkWell(
         onTap: onTap,
@@ -2325,12 +2408,12 @@ class _NewsCard extends StatelessWidget {
                     child: Image.network(
                       imageUrl!.trim(),
                       fit: BoxFit.cover,
-                      errorBuilder: (_, _, _) => _buildFallbackThumb(),
+                      errorBuilder: (_, _, _) => _buildFallbackThumb(palette),
                     ),
                   ),
                 )
               else
-                _buildFallbackThumb(),
+                _buildFallbackThumb(palette),
               const SizedBox(width: 14),
               Expanded(
                 child: Column(
@@ -2359,7 +2442,7 @@ class _NewsCard extends StatelessWidget {
                         Text(
                           timeAgo,
                           style: AppTextStyles.telemetrySm(
-                            color: AppColors.textMuted,
+                            color: palette.textMuted,
                           ).copyWith(fontSize: 10),
                         ),
                       ],
@@ -2370,16 +2453,16 @@ class _NewsCard extends StatelessWidget {
                       maxLines: 2,
                       overflow: TextOverflow.ellipsis,
                       style: AppTextStyles.titleSm(
-                        color: AppColors.textPrimary,
+                        color: palette.textPrimary,
                       ).copyWith(height: 1.3, fontSize: 13.8),
                     ),
                   ],
                 ),
               ),
               const SizedBox(width: 6),
-              const Icon(
+              Icon(
                 Icons.chevron_right_rounded,
-                color: AppColors.textMuted,
+                color: palette.textMuted,
                 size: 18,
               ),
             ],

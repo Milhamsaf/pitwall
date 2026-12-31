@@ -64,7 +64,7 @@ class PitWallPreferences {
   final String timezone; // 'WIB' | 'WITA' | 'WIT'
   final String speedUnit; // 'km/h' | 'mph'
   final String language; // 'en' | 'id'
-  final String appearance; // 'midnight_navy' | 'amoled_black' | 'light_paddock'
+  final String appearance; // 'system' | 'light' | 'dark'
   final String fontFamily; // 'inter' | 'plus_jakarta_sans' | 'barlow' | 'dm_sans' | 'space_grotesk'
   final bool raceRemindersEnabled;
 
@@ -84,7 +84,7 @@ class PitWallPreferences {
     this.timezone = 'WIB',
     this.speedUnit = 'km/h',
     this.language = 'en',
-    this.appearance = 'midnight_navy',
+    this.appearance = 'system',
     this.fontFamily = 'inter',
     this.raceRemindersEnabled = true,
   });

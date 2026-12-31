@@ -180,14 +180,16 @@ class _RiderVotingViewState extends State<RiderVotingView> {
     required Color accentColor,
     required bool isId,
   }) async {
+    final palette = PitWallPalette.of(context);
     final selected = await showModalBottomSheet<String>(
       context: context,
       isScrollControlled: true,
-      backgroundColor: AppColors.surface,
+      backgroundColor: palette.surface,
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
       ),
       builder: (ctx) {
+        final p = PitWallPalette.of(ctx);
         return SafeArea(
           child: ConstrainedBox(
             constraints: BoxConstraints(
@@ -201,7 +203,7 @@ class _RiderVotingViewState extends State<RiderVotingView> {
                   width: 38,
                   height: 4,
                   decoration: BoxDecoration(
-                    color: AppColors.border,
+                    color: p.border,
                     borderRadius: BorderRadius.circular(999),
                   ),
                 ),
@@ -219,19 +221,19 @@ class _RiderVotingViewState extends State<RiderVotingView> {
                                 ? 'Select 2026 F1 Race (DOTD)'
                                 : 'Select 2026 MotoGP Race (ROTD)'),
                         style: AppTextStyles.titleMd(
-                          color: AppColors.textPrimary,
+                          color: p.textPrimary,
                         ),
                       ),
                       Text(
                         '${races.length} Rounds',
                         style: AppTextStyles.labelSm(
-                          color: AppColors.textMuted,
+                          color: p.textMuted,
                         ),
                       ),
                     ],
                   ),
                 ),
-                const Divider(height: 1, color: AppColors.border),
+                Divider(height: 1, color: p.border),
                 Flexible(
                   child: ListView.separated(
                     shrinkWrap: true,
@@ -244,14 +246,14 @@ class _RiderVotingViewState extends State<RiderVotingView> {
                       return Material(
                         color: isSelected
                             ? accentColor.withValues(alpha: 0.12)
-                            : AppColors.surfaceLow,
+                            : p.surfaceLow,
                         clipBehavior: Clip.antiAlias,
                         shape: RoundedRectangleBorder(
                           borderRadius: BorderRadius.circular(14),
                           side: BorderSide(
                             color: isSelected
                                 ? accentColor.withValues(alpha: 0.7)
-                                : AppColors.border.withValues(alpha: 0.55),
+                                : p.border,
                           ),
                         ),
                         child: InkWell(
@@ -280,7 +282,7 @@ class _RiderVotingViewState extends State<RiderVotingView> {
                                         style: AppTextStyles.telemetrySm(
                                           color: isSelected
                                               ? accentColor
-                                              : AppColors.textMuted,
+                                              : p.textMuted,
                                         ).copyWith(
                                           fontSize: 9.5,
                                           fontWeight: FontWeight.w700,
@@ -291,7 +293,7 @@ class _RiderVotingViewState extends State<RiderVotingView> {
                                         maxLines: 1,
                                         overflow: TextOverflow.ellipsis,
                                         style: AppTextStyles.titleSm(
-                                          color: AppColors.textPrimary,
+                                          color: p.textPrimary,
                                         ),
                                       ),
                                     ],
@@ -585,12 +587,13 @@ class _PollCategoryBar extends StatelessWidget {
       ),
     ];
 
+    final palette = PitWallPalette.of(context);
     return Container(
       padding: const EdgeInsets.all(3),
       decoration: BoxDecoration(
-        color: AppColors.surfaceLow,
+        color: palette.surfaceLow,
         borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: AppColors.border.withValues(alpha: 0.55)),
+        border: Border.all(color: palette.border),
       ),
       child: Row(
         children: items.map((item) {
@@ -620,7 +623,7 @@ class _PollCategoryBar extends StatelessWidget {
                   overflow: TextOverflow.ellipsis,
                   textAlign: TextAlign.center,
                   style: AppTextStyles.labelSm(
-                    color: isActive ? accentColor : AppColors.textSecondary,
+                    color: isActive ? accentColor : palette.textSecondary,
                     fontWeight: isActive ? FontWeight.w700 : FontWeight.w500,
                   ).copyWith(fontSize: 11),
                 ),
@@ -652,6 +655,7 @@ class _RaceSelectorStrip extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final palette = PitWallPalette.of(context);
     return Row(
       children: [
         Expanded(
@@ -667,14 +671,14 @@ class _RaceSelectorStrip extends StatelessWidget {
                 return Material(
                   color: isSelected
                       ? accentColor.withValues(alpha: 0.16)
-                      : AppColors.surface,
+                      : palette.surface,
                   clipBehavior: Clip.antiAlias,
                   shape: RoundedRectangleBorder(
                     borderRadius: BorderRadius.circular(999),
                     side: BorderSide(
                       color: isSelected
                           ? accentColor.withValues(alpha: 0.75)
-                          : AppColors.border.withValues(alpha: 0.6),
+                          : palette.border,
                     ),
                   ),
                   child: InkWell(
@@ -698,8 +702,8 @@ class _RaceSelectorStrip extends StatelessWidget {
                             race.shortLabel,
                             style: AppTextStyles.labelSm(
                               color: isSelected
-                                  ? AppColors.textPrimary
-                                  : AppColors.textSecondary,
+                                  ? palette.textPrimary
+                                  : palette.textSecondary,
                               fontWeight: isSelected
                                   ? FontWeight.w700
                                   : FontWeight.w500,
@@ -716,11 +720,11 @@ class _RaceSelectorStrip extends StatelessWidget {
         ),
         const SizedBox(width: 8),
         Material(
-          color: AppColors.surface,
+          color: palette.surface,
           clipBehavior: Clip.antiAlias,
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(999),
-            side: BorderSide(color: AppColors.border.withValues(alpha: 0.7)),
+            side: BorderSide(color: palette.border),
           ),
           child: InkWell(
             onTap: onOpenPicker,
@@ -738,7 +742,7 @@ class _RaceSelectorStrip extends StatelessWidget {
                   Text(
                     isId ? 'Seri' : 'All',
                     style: AppTextStyles.labelSm(
-                      color: AppColors.textPrimary,
+                      color: palette.textPrimary,
                       fontWeight: FontWeight.w600,
                     ).copyWith(fontSize: 11),
                   ),
@@ -773,14 +777,16 @@ class _VotingSummaryCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final palette = PitWallPalette.of(context);
     final hasVoted = votedRiderName != null && votedRiderName!.isNotEmpty;
 
     return Container(
       padding: const EdgeInsets.fromLTRB(15, 11, 15, 13),
       decoration: BoxDecoration(
-        color: AppColors.surface,
+        color: palette.surface,
         borderRadius: BorderRadius.circular(18),
-        border: Border.all(color: AppColors.border.withValues(alpha: 0.65)),
+        border: Border.all(color: palette.border),
+        boxShadow: palette.cardShadow,
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -823,7 +829,7 @@ class _VotingSummaryCard extends StatelessWidget {
                   Text(
                     isId ? 'TOTAL SUARA' : 'TOTAL VOTES',
                     style: AppTextStyles.labelSm(
-                      color: AppColors.textMuted,
+                      color: palette.textMuted,
                       fontWeight: FontWeight.w600,
                     ).copyWith(fontSize: 9.5, letterSpacing: 0.7),
                   ),
@@ -831,7 +837,7 @@ class _VotingSummaryCard extends StatelessWidget {
                   Text(
                     '$totalVotes',
                     style: AppTextStyles.headlineSm(
-                      color: AppColors.textPrimary,
+                      color: palette.textPrimary,
                     ).copyWith(
                       fontSize: 22,
                       fontWeight: FontWeight.w700,
@@ -845,7 +851,7 @@ class _VotingSummaryCard extends StatelessWidget {
                 width: 0.8,
                 height: 32,
                 margin: const EdgeInsets.symmetric(horizontal: 14),
-                color: AppColors.border.withValues(alpha: 0.6),
+                color: palette.border,
               ),
 
               // Active User Choice Status
@@ -856,7 +862,7 @@ class _VotingSummaryCard extends StatelessWidget {
                     Text(
                       isId ? 'PILIHAN ANDA' : 'YOUR PICK',
                       style: AppTextStyles.labelSm(
-                        color: AppColors.textMuted,
+                        color: palette.textMuted,
                         fontWeight: FontWeight.w600,
                       ).copyWith(fontSize: 9.5, letterSpacing: 0.7),
                     ),
@@ -868,7 +874,7 @@ class _VotingSummaryCard extends StatelessWidget {
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: AppTextStyles.titleSm(
-                        color: hasVoted ? accentColor : AppColors.textSecondary,
+                        color: hasVoted ? accentColor : palette.textSecondary,
                       ).copyWith(fontSize: 13.5),
                     ),
                   ],
@@ -880,8 +886,8 @@ class _VotingSummaryCard extends StatelessWidget {
                 TextButton(
                   onPressed: isMutating ? null : onCancelVote,
                   style: TextButton.styleFrom(
-                    foregroundColor: AppColors.textSecondary,
-                    backgroundColor: AppColors.surfaceLow,
+                    foregroundColor: palette.textSecondary,
+                    backgroundColor: palette.surfaceLow,
                     padding: const EdgeInsets.symmetric(
                       horizontal: 10,
                       vertical: 6,
@@ -890,15 +896,13 @@ class _VotingSummaryCard extends StatelessWidget {
                     tapTargetSize: MaterialTapTargetSize.shrinkWrap,
                     shape: RoundedRectangleBorder(
                       borderRadius: BorderRadius.circular(999),
-                      side: BorderSide(
-                        color: AppColors.border.withValues(alpha: 0.8),
-                      ),
+                      side: BorderSide(color: palette.border),
                     ),
                   ),
                   child: Text(
                     isId ? 'Batalkan' : 'Cancel',
                     style: AppTextStyles.labelSm(
-                      color: AppColors.textSecondary,
+                      color: palette.textSecondary,
                       fontWeight: FontWeight.w600,
                     ).copyWith(fontSize: 10.5),
                   ),
@@ -931,6 +935,7 @@ class _RiderVoteCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final palette = PitWallPalette.of(context);
     final candidate = tally.candidate;
     final teamColor = Color(candidate.teamColorValue);
     final pctFactor = (tally.percentage / 100.0).clamp(0.0, 1.0);
@@ -940,14 +945,14 @@ class _RiderVoteCard extends StatelessWidget {
     return Material(
       color: isSelected
           ? accentColor.withValues(alpha: 0.08)
-          : AppColors.surface,
+          : palette.surface,
       clipBehavior: Clip.antiAlias,
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(18),
         side: BorderSide(
           color: isSelected
               ? accentColor.withValues(alpha: 0.7)
-              : AppColors.border.withValues(alpha: 0.6),
+              : palette.border,
           width: isSelected ? 1.2 : 1,
         ),
       ),
@@ -968,7 +973,7 @@ class _RiderVoteCard extends StatelessWidget {
                       style: AppTextStyles.titleSm(
                         color: isLeader
                             ? AppColors.metallicGold
-                            : AppColors.textSecondary,
+                            : palette.textSecondary,
                       ).copyWith(
                         fontSize: 15,
                         fontWeight: FontWeight.w700,
@@ -1013,7 +1018,7 @@ class _RiderVoteCard extends StatelessWidget {
                                 maxLines: 1,
                                 overflow: TextOverflow.ellipsis,
                                 style: AppTextStyles.titleMd(
-                                  color: AppColors.textPrimary,
+                                  color: palette.textPrimary,
                                 ).copyWith(fontSize: 14.5),
                               ),
                             ),
@@ -1023,7 +1028,7 @@ class _RiderVoteCard extends StatelessWidget {
                               Text(
                                 '#${candidate.number}',
                                 style: AppTextStyles.telemetrySm(
-                                  color: AppColors.textMuted,
+                                  color: palette.textMuted,
                                 ).copyWith(fontSize: 10.5),
                               ),
                             ],
@@ -1043,7 +1048,7 @@ class _RiderVoteCard extends StatelessWidget {
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
                           style: AppTextStyles.bodySm(
-                            color: AppColors.textSecondary,
+                            color: palette.textSecondary,
                           ).copyWith(fontSize: 11.5),
                         ),
                       ],
@@ -1060,7 +1065,7 @@ class _RiderVoteCard extends StatelessWidget {
                         style: AppTextStyles.telemetryMd(
                           color: isSelected
                               ? accentColor
-                              : AppColors.textPrimary,
+                              : palette.textPrimary,
                         ).copyWith(
                           fontWeight: FontWeight.w700,
                           fontSize: 13,
@@ -1072,7 +1077,7 @@ class _RiderVoteCard extends StatelessWidget {
                             ? '${tally.votes} suara'
                             : '${tally.votes} ${tally.votes == 1 ? 'vote' : 'votes'}',
                         style: AppTextStyles.telemetrySm(
-                          color: AppColors.textMuted,
+                          color: palette.textMuted,
                         ).copyWith(fontSize: 10),
                       ),
                     ],
@@ -1088,7 +1093,7 @@ class _RiderVoteCard extends StatelessWidget {
                 child: Container(
                   height: 4,
                   width: double.infinity,
-                  color: AppColors.surfaceLow,
+                  color: palette.surfaceLow,
                   child: TweenAnimationBuilder<double>(
                     tween: Tween<double>(end: pctFactor),
                     duration: const Duration(milliseconds: 320),

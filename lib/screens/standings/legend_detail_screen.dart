@@ -11,22 +11,26 @@ class LegendDetailScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final palette = PitWallPalette.of(context);
+    final goldColor = palette.isLight
+        ? const Color(0xFFB45309)
+        : AppColors.metallicGold;
     final isF1 = legend.series == 'f1';
     final accent = Color(legend.accentColorValue);
     final titleSuffix = isF1 ? 'WDC' : 'WC';
 
     return Scaffold(
-      backgroundColor: AppColors.background,
+      backgroundColor: palette.background,
       body: SafeArea(
         child: Column(
           children: [
             // Sticky Header
             Container(
               decoration: BoxDecoration(
-                color: AppColors.background.withValues(alpha: 0.96),
+                color: palette.appBarBackground,
                 border: Border(
                   bottom: BorderSide(
-                    color: AppColors.border.withValues(alpha: 0.6),
+                    color: palette.border,
                     width: 1,
                   ),
                 ),
@@ -44,19 +48,19 @@ class LegendDetailScreen extends StatelessWidget {
                     child: Row(
                       children: [
                         Material(
-                          color: AppColors.surface,
-                          shape: const CircleBorder(
-                            side: BorderSide(color: AppColors.border),
+                          color: palette.surfaceElevated,
+                          shape: CircleBorder(
+                            side: BorderSide(color: palette.border),
                           ),
                           clipBehavior: Clip.antiAlias,
                           child: InkWell(
                             onTap: () => Navigator.of(context).pop(),
-                            child: const SizedBox(
+                            child: SizedBox(
                               width: 36,
                               height: 36,
                               child: Icon(
                                 Icons.arrow_back_rounded,
-                                color: AppColors.textPrimary,
+                                color: palette.textPrimary,
                                 size: 20,
                               ),
                             ),
@@ -69,7 +73,7 @@ class LegendDetailScreen extends StatelessWidget {
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
                             style: GoogleFonts.rajdhani(
-                              color: AppColors.textPrimary,
+                              color: palette.textPrimary,
                               fontSize: 22,
                               fontWeight: FontWeight.w700,
                               letterSpacing: 0.6,
@@ -83,20 +87,16 @@ class LegendDetailScreen extends StatelessWidget {
                             vertical: 4,
                           ),
                           decoration: BoxDecoration(
-                            color: AppColors.metallicGold.withValues(
-                              alpha: 0.16,
-                            ),
+                            color: goldColor.withValues(alpha: 0.14),
                             borderRadius: BorderRadius.circular(999),
                             border: Border.all(
-                              color: AppColors.metallicGold.withValues(
-                                alpha: 0.45,
-                              ),
+                              color: goldColor.withValues(alpha: 0.45),
                             ),
                           ),
                           child: Text(
                             '${legend.titles}× $titleSuffix',
                             style: AppTextStyles.labelSm(
-                              color: AppColors.metallicGold,
+                              color: goldColor,
                               fontWeight: FontWeight.w700,
                             ),
                           ),
@@ -125,22 +125,21 @@ class LegendDetailScreen extends StatelessWidget {
                           Container(
                             padding: const EdgeInsets.all(20),
                             decoration: BoxDecoration(
-                              color: AppColors.surface,
+                              color: palette.surface,
                               borderRadius: BorderRadius.circular(20),
                               border: Border.all(
-                                color: AppColors.metallicGold.withValues(
-                                  alpha: 0.45,
-                                ),
+                                color: goldColor.withValues(alpha: 0.45),
                               ),
+                              boxShadow: palette.cardShadow,
                               gradient: LinearGradient(
                                 begin: Alignment.topLeft,
                                 end: Alignment.bottomRight,
                                 colors: [
                                   AppColors.metallicGold.withValues(
-                                    alpha: 0.14,
+                                    alpha: palette.isLight ? 0.10 : 0.14,
                                   ),
-                                  AppColors.surface,
-                                  AppColors.surface,
+                                  palette.surface,
+                                  palette.surface,
                                 ],
                               ),
                             ),
@@ -149,7 +148,7 @@ class LegendDetailScreen extends StatelessWidget {
                                 DriverPortrait(
                                   name: legend.name,
                                   wikiTitle: legend.wikiTitle,
-                                  accentColor: AppColors.metallicGold,
+                                  accentColor: goldColor,
                                   size: 92,
                                 ),
                                 const SizedBox(height: 14),
@@ -157,7 +156,7 @@ class LegendDetailScreen extends StatelessWidget {
                                   legend.name.toUpperCase(),
                                   textAlign: TextAlign.center,
                                   style: GoogleFonts.rajdhani(
-                                    color: AppColors.textPrimary,
+                                    color: palette.textPrimary,
                                     fontSize: 26,
                                     fontWeight: FontWeight.w700,
                                     letterSpacing: 0.5,
@@ -169,7 +168,7 @@ class LegendDetailScreen extends StatelessWidget {
                                   '"${legend.nickname}"',
                                   textAlign: TextAlign.center,
                                   style: AppTextStyles.bodyMd(
-                                    color: AppColors.metallicGold,
+                                    color: goldColor,
                                   ).copyWith(fontStyle: FontStyle.italic),
                                 ),
                                 const SizedBox(height: 10),
@@ -179,14 +178,14 @@ class LegendDetailScreen extends StatelessWidget {
                                     vertical: 5,
                                   ),
                                   decoration: BoxDecoration(
-                                    color: AppColors.surfaceElevated,
+                                    color: palette.surfaceElevated,
                                     borderRadius: BorderRadius.circular(999),
-                                    border: Border.all(color: AppColors.border),
+                                    border: Border.all(color: palette.border),
                                   ),
                                   child: Text(
                                     '${isF1 ? 'FORMULA 1' : 'MOTOGP'} LEGEND • ${legend.era}',
                                     style: AppTextStyles.telemetrySm(
-                                      color: AppColors.textSecondary,
+                                      color: palette.textSecondary,
                                     ),
                                   ),
                                 ),
@@ -203,9 +202,9 @@ class LegendDetailScreen extends StatelessWidget {
                                 child: _LegendStatCard(
                                   label: 'WORLD TITLES',
                                   value: '${legend.titles}×',
-                                  valueColor: AppColors.metallicGold,
-                                  borderColor: AppColors.metallicGold
-                                      .withValues(alpha: 0.55),
+                                  valueColor: goldColor,
+                                  borderColor:
+                                      goldColor.withValues(alpha: 0.55),
                                 ),
                               ),
                               const SizedBox(width: 12),
@@ -213,8 +212,8 @@ class LegendDetailScreen extends StatelessWidget {
                                 child: _LegendStatCard(
                                   label: 'GP VICTORIES',
                                   value: '${legend.wins}',
-                                  valueColor: AppColors.textPrimary,
-                                  borderColor: AppColors.border,
+                                  valueColor: palette.textPrimary,
+                                  borderColor: palette.border,
                                 ),
                               ),
                             ],
@@ -226,8 +225,8 @@ class LegendDetailScreen extends StatelessWidget {
                                 child: _LegendStatCard(
                                   label: 'ACTIVE ERA',
                                   value: legend.era,
-                                  valueColor: AppColors.textPrimary,
-                                  borderColor: AppColors.border,
+                                  valueColor: palette.textPrimary,
+                                  borderColor: palette.border,
                                   fontSize: 18,
                                 ),
                               ),
@@ -236,8 +235,8 @@ class LegendDetailScreen extends StatelessWidget {
                                 child: _LegendStatCard(
                                   label: 'ICONIC TEAM',
                                   value: legend.iconicTeam,
-                                  valueColor: AppColors.textPrimary,
-                                  borderColor: AppColors.border,
+                                  valueColor: palette.textPrimary,
+                                  borderColor: palette.border,
                                   fontSize: 16,
                                 ),
                               ),
@@ -250,9 +249,10 @@ class LegendDetailScreen extends StatelessWidget {
                           Container(
                             padding: const EdgeInsets.all(16),
                             decoration: BoxDecoration(
-                              color: AppColors.surface,
+                              color: palette.surface,
                               borderRadius: BorderRadius.circular(20),
-                              border: Border.all(color: AppColors.border),
+                              border: Border.all(color: palette.border),
+                              boxShadow: palette.cardShadow,
                             ),
                             child: Column(
                               crossAxisAlignment: CrossAxisAlignment.start,
@@ -265,14 +265,13 @@ class LegendDetailScreen extends StatelessWidget {
                                 Text(
                                   legend.summary,
                                   style: AppTextStyles.bodyMd(
-                                    color: AppColors.textPrimary
+                                    color: palette.textPrimary
                                         .withValues(alpha: 0.92),
                                   ).copyWith(height: 1.45),
                                 ),
                                 Divider(
                                   height: 26,
-                                  color: AppColors.border
-                                      .withValues(alpha: 0.7),
+                                  color: palette.border,
                                 ),
                                 _LegendSectionHeader(
                                   title: 'KEY STRENGTHS',
@@ -303,7 +302,7 @@ class LegendDetailScreen extends StatelessWidget {
                                           child: Text(
                                             item,
                                             style: AppTextStyles.bodyMd(
-                                              color: AppColors.textPrimary
+                                              color: palette.textPrimary
                                                   .withValues(alpha: 0.9),
                                             ).copyWith(height: 1.45),
                                           ),
@@ -314,8 +313,7 @@ class LegendDetailScreen extends StatelessWidget {
                                 ),
                                 Divider(
                                   height: 22,
-                                  color: AppColors.border
-                                      .withValues(alpha: 0.7),
+                                  color: palette.border,
                                 ),
                                 _LegendSectionHeader(
                                   title: 'DRIVING STYLE',
@@ -325,14 +323,13 @@ class LegendDetailScreen extends StatelessWidget {
                                 Text(
                                   legend.drivingStyle,
                                   style: AppTextStyles.bodyMd(
-                                    color: AppColors.textPrimary
+                                    color: palette.textPrimary
                                         .withValues(alpha: 0.92),
                                   ).copyWith(height: 1.45),
                                 ),
                                 Divider(
                                   height: 26,
-                                  color: AppColors.border
-                                      .withValues(alpha: 0.7),
+                                  color: palette.border,
                                 ),
                                 _LegendSectionHeader(
                                   title: 'STYLE TAGS',
@@ -351,20 +348,20 @@ class LegendDetailScreen extends StatelessWidget {
                                           ),
                                           decoration: BoxDecoration(
                                             color: accent.withValues(
-                                              alpha: 0.16,
+                                              alpha: 0.14,
                                             ),
                                             borderRadius:
                                                 BorderRadius.circular(999),
                                             border: Border.all(
                                               color: accent.withValues(
-                                                alpha: 0.45,
+                                                alpha: 0.42,
                                               ),
                                             ),
                                           ),
                                           child: Text(
                                             tag,
                                             style: AppTextStyles.labelSm(
-                                              color: AppColors.textPrimary,
+                                              color: palette.textPrimary,
                                               fontWeight: FontWeight.w600,
                                             ).copyWith(fontSize: 11),
                                           ),
@@ -400,6 +397,7 @@ class _LegendSectionHeader extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final palette = PitWallPalette.of(context);
     return Row(
       children: [
         Container(
@@ -414,7 +412,7 @@ class _LegendSectionHeader extends StatelessWidget {
         Text(
           title,
           style: AppTextStyles.labelSm(
-            color: AppColors.textSecondary,
+            color: palette.textSecondary,
             fontWeight: FontWeight.w700,
           ).copyWith(letterSpacing: 0.9),
         ),
@@ -440,12 +438,14 @@ class _LegendStatCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final palette = PitWallPalette.of(context);
     return Container(
       padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
-        color: AppColors.surface,
+        color: palette.surface,
         borderRadius: BorderRadius.circular(20),
         border: Border.all(color: borderColor),
+        boxShadow: palette.cardShadow,
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -453,7 +453,7 @@ class _LegendStatCard extends StatelessWidget {
           Text(
             label,
             style: AppTextStyles.labelSm(
-              color: AppColors.textSecondary,
+              color: palette.textSecondary,
               fontWeight: FontWeight.w600,
             ).copyWith(fontSize: 10),
           ),

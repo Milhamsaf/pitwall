@@ -36,14 +36,18 @@ class RaceScreen extends StatefulWidget {
 class _RaceScreenState extends State<RaceScreen>
     with SingleTickerProviderStateMixin {
   bool _isF1Selected = true;
+  bool _f1SprintSelected = false;
+  bool _motoSprintSelected = false;
   bool _showAllTiming = false;
   bool _showAllMotoTiming = false;
   bool _isLoadingTelemetry = true;
   bool _isRefreshingTelemetry = false;
   OpenF1RaceCenterData? _openF1Data;
   int? _selectedF1Round;
+  String? _selectedF1RaceName;
   int _selectedMotoRound = MotoGpSchedule.nextOrLatestRound().roundNumber;
   Future<JolpicaRaceClassification?>? _f1ClassificationFuture;
+  Future<JolpicaRaceClassification?>? _f1SprintFuture;
   Timer? _liveRefreshTimer;
   Timer? _countdownTimer;
 
@@ -107,6 +111,7 @@ class _RaceScreenState extends State<RaceScreen>
     _f1ScheduleFuture = JolpicaF1Service.instance.getCurrentSchedule();
     _f1ClassificationFuture =
         JolpicaF1Service.instance.getRaceResultsByRound();
+    _f1SprintFuture = JolpicaF1Service.instance.getSprintResultsByRound();
     _f1HighlightsFuture = YouTubeHighlightsService.instance.getHighlights(
       isF1: true,
     );
@@ -192,6 +197,7 @@ class _RaceScreenState extends State<RaceScreen>
 
   @override
   Widget build(BuildContext context) {
+    final palette = PitWallPalette.of(context);
     final activeAccent =
         _isF1Selected ? AppColors.f1Red : AppColors.motoGpOrange;
     final broadcasts = _isF1Selected ? _f1Broadcasts : _motoBroadcasts;
@@ -202,10 +208,10 @@ class _RaceScreenState extends State<RaceScreen>
           // 1. Sticky Header
           Container(
             decoration: BoxDecoration(
-              color: AppColors.background.withValues(alpha: 0.96),
+              color: palette.appBarBackground,
               border: Border(
                 bottom: BorderSide(
-                  color: AppColors.border.withValues(alpha: 0.6),
+                  color: palette.border,
                   width: 1,
                 ),
               ),
@@ -229,7 +235,7 @@ class _RaceScreenState extends State<RaceScreen>
                           Text(
                             'RACE CENTER',
                             style: GoogleFonts.rajdhani(
-                              color: AppColors.textPrimary,
+                              color: palette.textPrimary,
                               fontSize: 22,
                               fontWeight: FontWeight.w700,
                               letterSpacing: 0.6,
@@ -240,7 +246,7 @@ class _RaceScreenState extends State<RaceScreen>
                           Text(
                             'Live Telemetry, Broadcasts & Highlights',
                             style: AppTextStyles.bodySm(
-                              color: AppColors.textSecondary,
+                              color: palette.textSecondary,
                             ),
                           ),
                         ],
@@ -329,7 +335,7 @@ class _RaceScreenState extends State<RaceScreen>
                               child: Text(
                                 'YouTube →',
                                 style: AppTextStyles.labelSm(
-                                  color: AppColors.onPrimaryContainer,
+                                  color: palette.linkAccent,
                                   fontWeight: FontWeight.w500,
                                 ),
                               ),
@@ -352,19 +358,8 @@ class _RaceScreenState extends State<RaceScreen>
 
   // ==================== F1 ACTIVE EVENT, SCHEDULE & TRACK SNAPSHOT ====================
 
-  bool _isF1SprintWeekend(String raceName) {
-    final lower = raceName.toLowerCase();
-    return lower.contains('chinese') ||
-        lower.contains('china') ||
-        lower.contains('miami') ||
-        lower.contains('belgian') ||
-        lower.contains('americas') ||
-        lower.contains('austin') ||
-        lower.contains('são paulo') ||
-        lower.contains('sao paulo') ||
-        lower.contains('brazil') ||
-        lower.contains('qatar');
-  }
+  bool _isF1SprintWeekend(String raceName) =>
+      JolpicaF1Service.isF1SprintWeekend(raceName);
 
   List<_WeekendSession> _buildF1WeekendSessions(
     String raceName,
@@ -559,21 +554,59 @@ class _RaceScreenState extends State<RaceScreen>
 
   // ==================== F1 ROUND / CIRCUIT SELECTOR ====================
 
-  void _selectF1Round(int? round) {
+  void _selectF1Round(int? round, {String? raceName}) {
+    final isSprintCapable =
+        raceName != null && _isF1SprintWeekend(raceName);
     setState(() {
       _selectedF1Round = round;
+      _selectedF1RaceName = raceName;
       _showAllTiming = false;
+      if (!isSprintCapable) {
+        _f1SprintSelected = false;
+      }
       _f1ClassificationFuture = JolpicaF1Service.instance.getRaceResultsByRound(
         round: round,
+      );
+      _f1SprintFuture = JolpicaF1Service.instance.getSprintResultsByRound(
+        round: round,
+        raceNameHint: raceName,
       );
     });
   }
 
+  List<String> _f1TiresForRow({
+    required int roundNumber,
+    required String raceName,
+    required int position,
+    required bool isSprint,
+  }) =>
+      JolpicaF1Service.f1TiresForRow(
+        roundNumber: roundNumber,
+        raceName: raceName,
+        position: position,
+        isSprint: isSprint,
+      );
+
   Widget _buildF1RoundSelector() {
+    final palette = PitWallPalette.of(context);
     return FutureBuilder<List<RaceEvent>>(
       future: _f1ScheduleFuture,
       builder: (context, snapshot) {
         final races = snapshot.data ?? const <RaceEvent>[];
+        String activeRaceName = _selectedF1RaceName ?? '';
+        if (activeRaceName.isEmpty && races.isNotEmpty) {
+          if (_selectedF1Round != null) {
+            final match = races.where((r) => r.order == _selectedF1Round);
+            if (match.isNotEmpty) activeRaceName = match.first.name;
+          } else {
+            final completed = races.where((r) => r.status == 'COMPLETED');
+            activeRaceName = completed.isNotEmpty
+                ? completed.last.name
+                : races.first.name;
+          }
+        }
+        final hasSprintWeekend = _isF1SprintWeekend(activeRaceName);
+
         return Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
@@ -590,19 +623,27 @@ class _RaceScreenState extends State<RaceScreen>
                           .map(
                             (r) => (
                               round: r.order,
-                              label: '${r.round} • ${r.name}',
+                              label: _isF1SprintWeekend(r.name)
+                                  ? '${r.round} • ${r.name} (Sprint)'
+                                  : '${r.round} • ${r.name}',
                               subtitle: '${r.circuit} • ${r.date}',
                               status: r.status,
                             ),
                           )
                           .toList(),
                       selectedRound: _selectedF1Round,
-                      onSelected: _selectF1Round,
+                      onSelected: (round) {
+                        final match = races.where((r) => r.order == round);
+                        _selectF1Round(
+                          round,
+                          raceName: match.isNotEmpty ? match.first.name : null,
+                        );
+                      },
                     ),
                     child: Text(
                       'See All (${races.length}) →',
                       style: AppTextStyles.labelSm(
-                        color: AppColors.onPrimaryContainer,
+                        color: palette.linkAccent,
                         fontWeight: FontWeight.w600,
                       ),
                     ),
@@ -619,13 +660,19 @@ class _RaceScreenState extends State<RaceScreen>
                   separatorBuilder: (_, _) => const SizedBox(width: 6),
                   itemBuilder: (context, index) {
                     final isLatest = index == 0;
-                    final roundNum = isLatest ? null : races[index - 1].order;
+                    final roundEvent = isLatest ? null : races[index - 1];
+                    final roundNum = roundEvent?.order;
                     final isSelected = _selectedF1Round == roundNum;
+                    final isSprintRound = roundEvent != null &&
+                        _isF1SprintWeekend(roundEvent.name);
                     final label = isLatest
                         ? 'Latest'
-                        : 'R${roundNum.toString().padLeft(2, '0')} • ${races[index - 1].name.replaceAll(' Grand Prix', '')}';
+                        : 'R${roundNum.toString().padLeft(2, '0')} • ${roundEvent!.name.replaceAll(' Grand Prix', '')}${isSprintRound ? ' ⚡' : ''}';
                     return GestureDetector(
-                      onTap: () => _selectF1Round(roundNum),
+                      onTap: () => _selectF1Round(
+                        roundNum,
+                        raceName: roundEvent?.name,
+                      ),
                       child: Container(
                         padding: const EdgeInsets.symmetric(
                           horizontal: 11,
@@ -634,12 +681,12 @@ class _RaceScreenState extends State<RaceScreen>
                         decoration: BoxDecoration(
                           color: isSelected
                               ? AppColors.f1Red
-                              : AppColors.surface,
+                              : palette.surface,
                           borderRadius: BorderRadius.circular(999),
                           border: Border.all(
                             color: isSelected
                                 ? AppColors.f1Red
-                                : AppColors.border,
+                                : palette.border,
                           ),
                         ),
                         alignment: Alignment.center,
@@ -648,7 +695,7 @@ class _RaceScreenState extends State<RaceScreen>
                           style: AppTextStyles.labelSm(
                             color: isSelected
                                 ? Colors.white
-                                : AppColors.textSecondary,
+                                : palette.textSecondary,
                             fontWeight: FontWeight.w600,
                           ).copyWith(fontSize: 10.5),
                         ),
@@ -658,6 +705,28 @@ class _RaceScreenState extends State<RaceScreen>
                 ),
               ),
             ],
+            const SizedBox(height: 10),
+            _SessionTypeSwitcher(
+              isSprintSelected: _f1SprintSelected && hasSprintWeekend,
+              hasSprint: hasSprintWeekend,
+              sprintLabel: 'Sprint',
+              accentColor: AppColors.f1Red,
+              noSprintHint: 'No Sprint on this weekend',
+              onChanged: (isSprint) {
+                if (!hasSprintWeekend && isSprint) return;
+                setState(() {
+                  _f1SprintSelected = isSprint;
+                  _showAllTiming = false;
+                  if (isSprint) {
+                    _f1SprintFuture =
+                        JolpicaF1Service.instance.getSprintResultsByRound(
+                      round: _selectedF1Round,
+                      raceNameHint: activeRaceName,
+                    );
+                  }
+                });
+              },
+            ),
           ],
         );
       },
@@ -672,14 +741,16 @@ class _RaceScreenState extends State<RaceScreen>
     required int? selectedRound,
     required ValueChanged<int> onSelected,
   }) {
+    final sheetPalette = PitWallPalette.of(context);
     showModalBottomSheet<void>(
       context: context,
       isScrollControlled: true,
-      backgroundColor: AppColors.surface,
+      backgroundColor: sheetPalette.surface,
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
       ),
       builder: (ctx) {
+        final palette = PitWallPalette.of(ctx);
         return DraggableScrollableSheet(
           initialChildSize: 0.72,
           minChildSize: 0.45,
@@ -696,7 +767,7 @@ class _RaceScreenState extends State<RaceScreen>
                       width: 40,
                       height: 4,
                       decoration: BoxDecoration(
-                        color: AppColors.border,
+                        color: palette.border,
                         borderRadius: BorderRadius.circular(999),
                       ),
                     ),
@@ -705,7 +776,7 @@ class _RaceScreenState extends State<RaceScreen>
                   Text(
                     title,
                     style: AppTextStyles.headlineSm(
-                      color: AppColors.textPrimary,
+                      color: palette.textPrimary,
                     ),
                   ),
                   const SizedBox(height: 12),
@@ -720,12 +791,12 @@ class _RaceScreenState extends State<RaceScreen>
                         return Material(
                           color: active
                               ? accentColor.withValues(alpha: 0.16)
-                              : AppColors.surfaceLow,
+                              : palette.surfaceLow,
                           clipBehavior: Clip.antiAlias,
                           shape: RoundedRectangleBorder(
                             borderRadius: BorderRadius.circular(14),
                             side: BorderSide(
-                              color: active ? accentColor : AppColors.border,
+                              color: active ? accentColor : palette.border,
                             ),
                           ),
                           child: ListTile(
@@ -739,7 +810,7 @@ class _RaceScreenState extends State<RaceScreen>
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
                               style: AppTextStyles.titleSm(
-                                color: AppColors.textPrimary,
+                                color: palette.textPrimary,
                               ),
                             ),
                             subtitle: Text(
@@ -747,7 +818,7 @@ class _RaceScreenState extends State<RaceScreen>
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
                               style: AppTextStyles.bodySm(
-                                color: AppColors.textSecondary,
+                                color: palette.textSecondary,
                               ),
                             ),
                             trailing: Text(
@@ -757,7 +828,7 @@ class _RaceScreenState extends State<RaceScreen>
                                     ? AppColors.success
                                     : (item.status == 'NEXT'
                                         ? accentColor
-                                        : AppColors.textMuted),
+                                        : palette.textMuted),
                               ).copyWith(fontSize: 10),
                             ),
                           ),
@@ -775,16 +846,20 @@ class _RaceScreenState extends State<RaceScreen>
   }
 
   Widget _buildJolpicaClassificationCard() {
+    final palette = PitWallPalette.of(context);
+    final isSprint = _f1SprintSelected;
+    final activeFuture = isSprint ? _f1SprintFuture : _f1ClassificationFuture;
+
     return FutureBuilder<JolpicaRaceClassification?>(
-      future: _f1ClassificationFuture,
+      future: activeFuture,
       builder: (context, snapshot) {
         if (snapshot.connectionState == ConnectionState.waiting) {
           return Container(
             padding: const EdgeInsets.all(20),
             decoration: BoxDecoration(
-              color: AppColors.surface,
+              color: palette.surface,
               borderRadius: BorderRadius.circular(20),
-              border: Border.all(color: AppColors.border),
+              border: Border.all(color: palette.border),
             ),
             child: Row(
               mainAxisAlignment: MainAxisAlignment.center,
@@ -799,8 +874,10 @@ class _RaceScreenState extends State<RaceScreen>
                 ),
                 const SizedBox(width: 10),
                 Text(
-                  'Memuat klasemen & gap dari Jolpica F1...',
-                  style: AppTextStyles.bodySm(color: AppColors.textSecondary),
+                  isSprint
+                      ? 'Memuat klasemen F1 Sprint...'
+                      : 'Memuat klasemen & gap dari Jolpica F1...',
+                  style: AppTextStyles.bodySm(color: palette.textSecondary),
                 ),
               ],
             ),
@@ -812,13 +889,15 @@ class _RaceScreenState extends State<RaceScreen>
           return Container(
             padding: const EdgeInsets.all(16),
             decoration: BoxDecoration(
-              color: AppColors.surface,
+              color: palette.surface,
               borderRadius: BorderRadius.circular(20),
-              border: Border.all(color: AppColors.border),
+              border: Border.all(color: palette.border),
             ),
             child: Text(
-              'Hasil balapan untuk ronde ini belum tersedia.',
-              style: AppTextStyles.bodySm(color: AppColors.textSecondary),
+              isSprint
+                  ? 'Tidak ada sesi F1 Sprint pada akhir pekan ronde ini.'
+                  : 'Hasil balapan untuk ronde ini belum tersedia.',
+              style: AppTextStyles.bodySm(color: palette.textSecondary),
             ),
           );
         }
@@ -828,51 +907,76 @@ class _RaceScreenState extends State<RaceScreen>
             _showAllTiming || rows.length <= 10 ? rows : rows.sublist(0, 10);
 
         // Gabungkan OpenF1 Race Control (jika sedang melihat sesi terbaru) + Jolpica incidents
-        final combinedIncidents = <RaceIncidentEvent>[
-          if (_selectedF1Round == null && _openF1Data != null)
-            ..._openF1Data!.raceControl.take(3).map(
-                  (rc) => RaceIncidentEvent(
-                    badge: rc.flag.isNotEmpty ? rc.flag : 'RACE CONTROL',
-                    title: 'FIA Race Control',
-                    detail: rc.message,
-                    severity: rc.flag.contains('YELLOW') ||
-                            rc.message.toUpperCase().contains('SAFETY')
-                        ? 'safety_car'
-                        : (rc.flag.contains('RED') ? 'dnf' : 'vsc'),
-                  ),
-                ),
-          ...classification.incidents,
-        ];
+        final combinedIncidents = isSprint
+            ? const <RaceIncidentEvent>[]
+            : <RaceIncidentEvent>[
+                if (_selectedF1Round == null && _openF1Data != null)
+                  ..._openF1Data!.raceControl.take(3).map(
+                        (rc) => RaceIncidentEvent(
+                          badge: rc.flag.isNotEmpty ? rc.flag : 'RACE CONTROL',
+                          title: 'FIA Race Control',
+                          detail: rc.message,
+                          severity: rc.flag.contains('YELLOW') ||
+                                  rc.message.toUpperCase().contains('SAFETY')
+                              ? 'safety_car'
+                              : (rc.flag.contains('RED') ? 'dnf' : 'vsc'),
+                        ),
+                      ),
+                ...classification.incidents,
+              ];
 
         return Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Material(
-              color: AppColors.surface,
+              color: palette.surface,
               clipBehavior: Clip.antiAlias,
               shape: RoundedRectangleBorder(
                 borderRadius: BorderRadius.circular(20),
-                side: const BorderSide(color: AppColors.border),
+                side: BorderSide(color: palette.border),
               ),
               child: Column(
                 children: [
                   Padding(
                     padding: const EdgeInsets.fromLTRB(14, 12, 14, 8),
                     child: Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
                       children: [
+                        Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 7,
+                            vertical: 2.5,
+                          ),
+                          decoration: BoxDecoration(
+                            color: AppColors.f1Red.withValues(alpha: 0.14),
+                            borderRadius: BorderRadius.circular(999),
+                            border: Border.all(
+                              color: AppColors.f1Red.withValues(alpha: 0.45),
+                            ),
+                          ),
+                          child: Text(
+                            isSprint ? 'SPRINT' : 'RACE',
+                            style: AppTextStyles.telemetrySm(
+                              color: AppColors.f1Red,
+                            ).copyWith(
+                              fontSize: 9,
+                              fontWeight: FontWeight.w700,
+                            ),
+                          ),
+                        ),
+                        const SizedBox(width: 8),
                         Expanded(
                           child: Text(
                             'R${classification.round.toString().padLeft(2, '0')} • ${classification.raceName.toUpperCase()}',
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
                             style: AppTextStyles.labelSm(
-                              color: AppColors.textPrimary,
+                              color: palette.textPrimary,
                               fontWeight: FontWeight.w700,
                             ),
                           ),
                         ),
-                        if (rows.length > 10)
+                        if (rows.length > 10) ...[
+                          const SizedBox(width: 6),
                           GestureDetector(
                             onTap: () =>
                                 setState(() => _showAllTiming = !_showAllTiming),
@@ -881,18 +985,28 @@ class _RaceScreenState extends State<RaceScreen>
                                   ? 'Top 10'
                                   : 'See All (${rows.length})',
                               style: AppTextStyles.labelSm(
-                                color: AppColors.onPrimaryContainer,
+                                color: palette.linkAccent,
                                 fontWeight: FontWeight.w600,
                               ),
                             ),
                           ),
+                        ],
                       ],
                     ),
                   ),
-                  const Divider(height: 1, color: AppColors.border),
+                  Divider(height: 1, color: palette.border),
                   ...List.generate(visible.length, (i) {
                     final row = visible[i];
                     final isLast = i == visible.length - 1;
+                    final tires = _f1TiresForRow(
+                      roundNumber: classification.round,
+                      raceName: classification.raceName,
+                      position: row.position,
+                      isSprint: isSprint,
+                    );
+                    final showPts =
+                        row.points.isNotEmpty && row.points != '+0';
+
                     return Container(
                       padding: const EdgeInsets.symmetric(
                         horizontal: 14,
@@ -903,20 +1017,22 @@ class _RaceScreenState extends State<RaceScreen>
                             ? null
                             : Border(
                                 bottom: BorderSide(
-                                  color: AppColors.border.withValues(alpha: 0.6),
+                                  color: palette.border,
                                 ),
                               ),
                       ),
                       child: Row(
                         children: [
                           SizedBox(
-                            width: 26,
+                            width: 24,
                             child: Text(
                               row.position.toString().padLeft(2, '0'),
                               style: AppTextStyles.titleSm(
                                 color: row.position == 1
-                                    ? AppColors.metallicGold
-                                    : AppColors.textSecondary,
+                                    ? (palette.isLight
+                                        ? const Color(0xFFB45309)
+                                        : AppColors.metallicGold)
+                                    : palette.textSecondary,
                               ).copyWith(
                                 fontFeatures: const [
                                   FontFeature.tabularFigures(),
@@ -927,19 +1043,19 @@ class _RaceScreenState extends State<RaceScreen>
                           const SizedBox(width: 8),
                           Container(
                             width: 3,
-                            height: 24,
+                            height: 28,
                             decoration: BoxDecoration(
                               color: Color(row.teamColorValue),
                               borderRadius: BorderRadius.circular(999),
                             ),
                           ),
-                          const SizedBox(width: 10),
+                          const SizedBox(width: 9),
                           SizedBox(
-                            width: 44,
+                            width: 40,
                             child: Text(
                               row.code,
                               style: AppTextStyles.titleMd(
-                                color: AppColors.textPrimary,
+                                color: palette.textPrimary,
                               ),
                             ),
                           ),
@@ -953,32 +1069,65 @@ class _RaceScreenState extends State<RaceScreen>
                                   maxLines: 1,
                                   overflow: TextOverflow.ellipsis,
                                   style: AppTextStyles.bodySm(
-                                    color: AppColors.textSecondary,
-                                  ),
+                                    color: palette.textSecondary,
+                                  ).copyWith(fontSize: 11.5),
                                 ),
-                                if (row.isDnf && row.statusReason.isNotEmpty)
-                                  Text(
-                                    row.statusReason,
-                                    maxLines: 1,
-                                    overflow: TextOverflow.ellipsis,
-                                    style: AppTextStyles.telemetrySm(
-                                      color: AppColors.error,
-                                    ).copyWith(fontSize: 9.5),
-                                  ),
+                                const SizedBox(height: 3),
+                                Row(
+                                  children: [
+                                    _F1ClassificationTires(compounds: tires),
+                                    if (row.isDnf &&
+                                        row.statusReason.isNotEmpty) ...[
+                                      const SizedBox(width: 6),
+                                      Expanded(
+                                        child: Text(
+                                          row.statusReason,
+                                          maxLines: 1,
+                                          overflow: TextOverflow.ellipsis,
+                                          style: AppTextStyles.telemetrySm(
+                                            color: AppColors.error,
+                                          ).copyWith(fontSize: 9.5),
+                                        ),
+                                      ),
+                                    ],
+                                  ],
+                                ),
                               ],
                             ),
                           ),
                           const SizedBox(width: 8),
-                          _GapOrStatusBadge(
-                            gap: row.gap,
-                            isLeader: row.position == 1,
-                            isDnf: row.isDnf,
-                            isLapped: row.isLapped,
+                          Column(
+                            crossAxisAlignment: CrossAxisAlignment.end,
+                            children: [
+                              _GapOrStatusBadge(
+                                gap: row.gap,
+                                isLeader: row.position == 1,
+                                isDnf: row.isDnf,
+                                isLapped: row.isLapped,
+                              ),
+                              if (showPts) ...[
+                                const SizedBox(height: 2),
+                                Text(
+                                  '${row.points} PTS',
+                                  style: AppTextStyles.telemetrySm(
+                                    color: isSprint
+                                        ? AppColors.f1Red
+                                        : palette.textMuted,
+                                  ).copyWith(
+                                    fontSize: 9.5,
+                                    fontWeight: isSprint
+                                        ? FontWeight.w700
+                                        : FontWeight.w600,
+                                  ),
+                                ),
+                              ],
+                            ],
                           ),
                         ],
                       ),
                     );
                   }),
+                  const _TireMiniLegendBar(isF1: true),
                   if (rows.length > 10)
                     InkWell(
                       onTap: () =>
@@ -986,9 +1135,9 @@ class _RaceScreenState extends State<RaceScreen>
                       child: Container(
                         width: double.infinity,
                         padding: const EdgeInsets.symmetric(vertical: 11),
-                        decoration: const BoxDecoration(
+                        decoration: BoxDecoration(
                           border: Border(
-                            top: BorderSide(color: AppColors.border),
+                            top: BorderSide(color: palette.border),
                           ),
                         ),
                         alignment: Alignment.center,
@@ -997,7 +1146,7 @@ class _RaceScreenState extends State<RaceScreen>
                               ? 'Show Top 10'
                               : 'See All ${rows.length} Drivers',
                           style: AppTextStyles.labelSm(
-                            color: AppColors.onPrimaryContainer,
+                            color: palette.linkAccent,
                             fontWeight: FontWeight.w600,
                           ),
                         ),
@@ -1021,8 +1170,9 @@ class _RaceScreenState extends State<RaceScreen>
   // ==================== F1 LIVE PITWALL TELEMETRY ====================
 
   Widget _buildF1TelemetrySection() {
-    // Jika user memilih ronde tertentu di selector, tampilkan klasemen & gap Jolpica ronde tersebut
-    if (_selectedF1Round != null) {
+    final palette = PitWallPalette.of(context);
+    // Jika user memilih ronde tertentu atau tab Sprint, tampilkan klasemen & gap Jolpica
+    if (_selectedF1Round != null || _f1SprintSelected) {
       return _buildJolpicaClassificationCard();
     }
 
@@ -1030,9 +1180,9 @@ class _RaceScreenState extends State<RaceScreen>
       return Container(
         padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 28),
         decoration: BoxDecoration(
-          color: AppColors.surface,
+          color: palette.surface,
           borderRadius: BorderRadius.circular(20),
-          border: Border.all(color: AppColors.border),
+          border: Border.all(color: palette.border),
         ),
         child: Row(
           mainAxisAlignment: MainAxisAlignment.center,
@@ -1048,7 +1198,7 @@ class _RaceScreenState extends State<RaceScreen>
             const SizedBox(width: 12),
             Text(
               'Loading OpenF1 telemetry...',
-              style: AppTextStyles.bodySm(color: AppColors.textSecondary),
+              style: AppTextStyles.bodySm(color: palette.textSecondary),
             ),
           ],
         ),
@@ -1075,13 +1225,14 @@ class _RaceScreenState extends State<RaceScreen>
         Container(
           padding: const EdgeInsets.all(16),
           decoration: BoxDecoration(
-            color: AppColors.surface,
+            color: palette.surface,
             borderRadius: BorderRadius.circular(20),
             border: Border.all(
               color: session.isLive
                   ? AppColors.f1Red.withValues(alpha: 0.6)
-                  : AppColors.border,
+                  : palette.border,
             ),
+            boxShadow: palette.cardShadow,
           ),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -1102,7 +1253,7 @@ class _RaceScreenState extends State<RaceScreen>
                                 maxLines: 1,
                                 overflow: TextOverflow.ellipsis,
                                 style: AppTextStyles.labelSm(
-                                  color: AppColors.textSecondary,
+                                  color: palette.textSecondary,
                                   fontWeight: FontWeight.w600,
                                 ),
                               ),
@@ -1115,7 +1266,7 @@ class _RaceScreenState extends State<RaceScreen>
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
                           style: GoogleFonts.rajdhani(
-                            color: AppColors.textPrimary,
+                            color: palette.textPrimary,
                             fontSize: 22,
                             fontWeight: FontWeight.w700,
                             height: 1.1,
@@ -1128,7 +1279,7 @@ class _RaceScreenState extends State<RaceScreen>
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
                             style: AppTextStyles.bodySm(
-                              color: AppColors.textSecondary,
+                              color: palette.textSecondary,
                             ),
                           ),
                         ],
@@ -1136,9 +1287,9 @@ class _RaceScreenState extends State<RaceScreen>
                     ),
                   ),
                   Material(
-                    color: AppColors.surfaceElevated,
-                    shape: const CircleBorder(
-                      side: BorderSide(color: AppColors.border),
+                    color: palette.surfaceElevated,
+                    shape: CircleBorder(
+                      side: BorderSide(color: palette.border),
                     ),
                     clipBehavior: Clip.antiAlias,
                     child: InkWell(
@@ -1156,9 +1307,9 @@ class _RaceScreenState extends State<RaceScreen>
                                   color: AppColors.f1Red,
                                 ),
                               )
-                            : const Icon(
+                            : Icon(
                                 Icons.refresh_rounded,
-                                color: AppColors.textPrimary,
+                                color: palette.textPrimary,
                                 size: 20,
                               ),
                       ),
@@ -1213,9 +1364,10 @@ class _RaceScreenState extends State<RaceScreen>
           Container(
             padding: const EdgeInsets.all(14),
             decoration: BoxDecoration(
-              color: AppColors.surface,
+              color: palette.surface,
               borderRadius: BorderRadius.circular(20),
-              border: Border.all(color: AppColors.border),
+              border: Border.all(color: palette.border),
+              boxShadow: palette.cardShadow,
             ),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -1231,7 +1383,7 @@ class _RaceScreenState extends State<RaceScreen>
                     Text(
                       'RACE CONTROL',
                       style: AppTextStyles.labelSm(
-                        color: AppColors.textSecondary,
+                        color: palette.textSecondary,
                         fontWeight: FontWeight.w700,
                       ),
                     ),
@@ -1257,7 +1409,7 @@ class _RaceScreenState extends State<RaceScreen>
                               maxLines: 2,
                               overflow: TextOverflow.ellipsis,
                               style: AppTextStyles.bodySm(
-                                color: AppColors.textPrimary,
+                                color: palette.textPrimary,
                               ),
                             ),
                           ),
@@ -1276,11 +1428,11 @@ class _RaceScreenState extends State<RaceScreen>
         if (visibleRows.isNotEmpty && hasRealOpenF1Gap) ...[
           const SizedBox(height: 12),
           Material(
-            color: AppColors.surface,
+            color: palette.surface,
             clipBehavior: Clip.antiAlias,
             shape: RoundedRectangleBorder(
               borderRadius: BorderRadius.circular(20),
-              side: const BorderSide(color: AppColors.border),
+              side: BorderSide(color: palette.border),
             ),
             child: Column(
               children: [
@@ -1293,7 +1445,7 @@ class _RaceScreenState extends State<RaceScreen>
                         child: Text(
                           'POS',
                           style: AppTextStyles.labelSm(
-                            color: AppColors.textMuted,
+                            color: palette.textMuted,
                           ).copyWith(fontSize: 10),
                         ),
                       ),
@@ -1302,23 +1454,31 @@ class _RaceScreenState extends State<RaceScreen>
                         child: Text(
                           'DRIVER',
                           style: AppTextStyles.labelSm(
-                            color: AppColors.textMuted,
+                            color: palette.textMuted,
                           ).copyWith(fontSize: 10),
                         ),
                       ),
                       Text(
                         'GAP / INT',
                         style: AppTextStyles.labelSm(
-                          color: AppColors.textMuted,
+                          color: palette.textMuted,
                         ).copyWith(fontSize: 10),
                       ),
                     ],
                   ),
                 ),
-                const Divider(height: 1, color: AppColors.border),
+                Divider(height: 1, color: palette.border),
                 ...List.generate(visibleRows.length, (i) {
                   final row = visibleRows[i];
                   final isLast = i == visibleRows.length - 1;
+                  final isSessionSprint =
+                      session.sessionName.toLowerCase().contains('sprint');
+                  final tires = _f1TiresForRow(
+                    roundNumber: 24,
+                    raceName: session.displayTitle,
+                    position: row.position,
+                    isSprint: isSessionSprint,
+                  );
                   return Container(
                     padding: const EdgeInsets.symmetric(
                       horizontal: 14,
@@ -1329,20 +1489,22 @@ class _RaceScreenState extends State<RaceScreen>
                           ? null
                           : Border(
                               bottom: BorderSide(
-                                color: AppColors.border.withValues(alpha: 0.6),
+                                color: palette.border,
                               ),
                             ),
                     ),
                     child: Row(
                       children: [
                         SizedBox(
-                          width: 26,
+                          width: 24,
                           child: Text(
                             row.position.toString().padLeft(2, '0'),
                             style: AppTextStyles.titleSm(
                               color: row.position == 1
-                                  ? AppColors.metallicGold
-                                  : AppColors.textSecondary,
+                                  ? (palette.isLight
+                                      ? const Color(0xFFB45309)
+                                      : AppColors.metallicGold)
+                                  : palette.textSecondary,
                             ).copyWith(
                               fontFeatures: const [
                                 FontFeature.tabularFigures(),
@@ -1353,31 +1515,38 @@ class _RaceScreenState extends State<RaceScreen>
                         const SizedBox(width: 8),
                         Container(
                           width: 3,
-                          height: 22,
+                          height: 28,
                           decoration: BoxDecoration(
                             color: Color(row.teamColorValue),
                             borderRadius: BorderRadius.circular(999),
                           ),
                         ),
-                        const SizedBox(width: 10),
+                        const SizedBox(width: 9),
                         SizedBox(
-                          width: 44,
+                          width: 40,
                           child: Text(
                             row.code,
                             style: AppTextStyles.titleMd(
-                              color: AppColors.textPrimary,
+                              color: palette.textPrimary,
                             ),
                           ),
                         ),
                         const SizedBox(width: 6),
                         Expanded(
-                          child: Text(
-                            row.teamName,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: AppTextStyles.bodySm(
-                              color: AppColors.textSecondary,
-                            ),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                row.teamName,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: AppTextStyles.bodySm(
+                                  color: palette.textSecondary,
+                                ).copyWith(fontSize: 11.5),
+                              ),
+                              const SizedBox(height: 3),
+                              _F1ClassificationTires(compounds: tires),
+                            ],
                           ),
                         ),
                         const SizedBox(width: 8),
@@ -1386,13 +1555,14 @@ class _RaceScreenState extends State<RaceScreen>
                           style: AppTextStyles.telemetrySm(
                             color: row.position == 1
                                 ? AppColors.success
-                                : AppColors.textPrimary,
+                                : palette.textPrimary,
                           ),
                         ),
                       ],
                     ),
                   );
                 }),
+                const _TireMiniLegendBar(isF1: true),
                 if (rows.length > 10)
                   InkWell(
                     onTap: () =>
@@ -1400,9 +1570,9 @@ class _RaceScreenState extends State<RaceScreen>
                     child: Container(
                       width: double.infinity,
                       padding: const EdgeInsets.symmetric(vertical: 11),
-                      decoration: const BoxDecoration(
+                      decoration: BoxDecoration(
                         border: Border(
-                          top: BorderSide(color: AppColors.border),
+                          top: BorderSide(color: palette.border),
                         ),
                       ),
                       alignment: Alignment.center,
@@ -1411,7 +1581,7 @@ class _RaceScreenState extends State<RaceScreen>
                             ? 'Show Top 10'
                             : 'Show All ${rows.length} Drivers',
                         style: AppTextStyles.labelSm(
-                          color: AppColors.onPrimaryContainer,
+                          color: palette.linkAccent,
                           fontWeight: FontWeight.w600,
                         ),
                       ),
@@ -1429,6 +1599,7 @@ class _RaceScreenState extends State<RaceScreen>
   }
 
   Widget _buildSessionStatusBadge(bool isLive) {
+    final palette = PitWallPalette.of(context);
     if (isLive) {
       return Container(
         padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
@@ -1455,7 +1626,7 @@ class _RaceScreenState extends State<RaceScreen>
             Text(
               'LIVE',
               style: AppTextStyles.labelSm(
-                color: AppColors.onF1RedContainer,
+                color: AppColors.f1Red,
                 fontWeight: FontWeight.w700,
               ).copyWith(fontSize: 10),
             ),
@@ -1467,14 +1638,14 @@ class _RaceScreenState extends State<RaceScreen>
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
       decoration: BoxDecoration(
-        color: AppColors.surfaceHighest,
+        color: palette.surfaceElevated,
         borderRadius: BorderRadius.circular(999),
-        border: Border.all(color: AppColors.outline),
+        border: Border.all(color: palette.border),
       ),
       child: Text(
         'LAST SESSION',
         style: AppTextStyles.labelSm(
-          color: AppColors.textSecondary,
+          color: palette.textSecondary,
           fontWeight: FontWeight.w600,
         ).copyWith(fontSize: 10),
       ),
@@ -1484,6 +1655,7 @@ class _RaceScreenState extends State<RaceScreen>
   // ==================== MOTOGP RACE HUB (100% DYNAMIC SINGLE SOURCE OF TRUTH) ====================
 
   Widget _buildMotoGpHubSection() {
+    final palette = PitWallPalette.of(context);
     final now = DateTime.now();
     final strings =
         AppStrings.of(UserPreferencesService.instance.current.language);
@@ -1533,8 +1705,15 @@ class _RaceScreenState extends State<RaceScreen>
       ),
     ];
 
-    final motoRows =
-        MotoGpSchedule.classificationForRound(selectedRound.roundNumber, now);
+    final motoRows = _motoSprintSelected
+        ? MotoGpSchedule.sprintClassificationForRound(
+            selectedRound.roundNumber,
+            now,
+          )
+        : MotoGpSchedule.classificationForRound(
+            selectedRound.roundNumber,
+            now,
+          );
     final motoIncidents =
         MotoGpSchedule.incidentsForRound(selectedRound.roundNumber, now)
             .map(
@@ -1681,7 +1860,7 @@ class _RaceScreenState extends State<RaceScreen>
               child: Text(
                 'See All (${MotoGpSchedule.allRounds.length}) →',
                 style: AppTextStyles.labelSm(
-                  color: AppColors.onPrimaryContainer,
+                  color: palette.linkAccent,
                   fontWeight: FontWeight.w600,
                 ),
               ),
@@ -1711,12 +1890,12 @@ class _RaceScreenState extends State<RaceScreen>
                   decoration: BoxDecoration(
                     color: isSelected
                         ? AppColors.motoGpOrange
-                        : AppColors.surface,
+                        : palette.surface,
                     borderRadius: BorderRadius.circular(999),
                     border: Border.all(
                       color: isSelected
                           ? AppColors.motoGpOrange
-                          : AppColors.border,
+                          : palette.border,
                     ),
                   ),
                   alignment: Alignment.center,
@@ -1724,8 +1903,8 @@ class _RaceScreenState extends State<RaceScreen>
                     'R${r.roundNumber.toString().padLeft(2, '0')} • ${r.grandPrixName.replaceAll(' Grand Prix', '').replaceAll('Grand Prix of the ', '')}',
                     style: AppTextStyles.labelSm(
                       color: isSelected
-                          ? AppColors.onMotoGpOrange
-                          : AppColors.textSecondary,
+                          ? Colors.white
+                          : palette.textSecondary,
                       fontWeight: FontWeight.w600,
                     ).copyWith(fontSize: 10.5),
                   ),
@@ -1735,47 +1914,84 @@ class _RaceScreenState extends State<RaceScreen>
           ),
         ),
         const SizedBox(height: 10),
+        _SessionTypeSwitcher(
+          isSprintSelected: _motoSprintSelected,
+          hasSprint: true,
+          sprintLabel: 'Sprint',
+          accentColor: AppColors.motoGpOrange,
+          onChanged: (isSprint) {
+            setState(() {
+              _motoSprintSelected = isSprint;
+              _showAllMotoTiming = false;
+            });
+          },
+        ),
+        const SizedBox(height: 10),
         if (motoRows.isEmpty)
           Container(
             width: double.infinity,
             padding: const EdgeInsets.all(16),
             decoration: BoxDecoration(
-              color: AppColors.surface,
+              color: palette.surface,
               borderRadius: BorderRadius.circular(20),
-              border: Border.all(color: AppColors.border),
+              border: Border.all(color: palette.border),
             ),
             child: Text(
               'Belum ada klasemen hasil untuk ${selectedRound.grandPrixName} (${selectedRound.formattedWeekendDate}).',
-              style: AppTextStyles.bodySm(color: AppColors.textSecondary),
+              style: AppTextStyles.bodySm(color: palette.textSecondary),
             ),
           )
         else
           Material(
-            color: AppColors.surface,
+            color: palette.surface,
             clipBehavior: Clip.antiAlias,
             shape: RoundedRectangleBorder(
               borderRadius: BorderRadius.circular(20),
-              side: const BorderSide(color: AppColors.border),
+              side: BorderSide(color: palette.border),
             ),
             child: Column(
               children: [
                 Padding(
                   padding: const EdgeInsets.fromLTRB(14, 12, 14, 8),
                   child: Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
+                      Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 7,
+                          vertical: 2.5,
+                        ),
+                        decoration: BoxDecoration(
+                          color: AppColors.motoGpOrange.withValues(alpha: 0.14),
+                          borderRadius: BorderRadius.circular(999),
+                          border: Border.all(
+                            color:
+                                AppColors.motoGpOrange.withValues(alpha: 0.45),
+                          ),
+                        ),
+                        child: Text(
+                          _motoSprintSelected ? 'SPRINT' : 'RACE',
+                          style: AppTextStyles.telemetrySm(
+                            color: AppColors.motoGpOrange,
+                          ).copyWith(
+                            fontSize: 9,
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                      ),
+                      const SizedBox(width: 8),
                       Expanded(
                         child: Text(
                           '${selectedRound.roundLabel} • ${selectedRound.grandPrixName.toUpperCase()}',
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
                           style: AppTextStyles.labelSm(
-                            color: AppColors.textPrimary,
+                            color: palette.textPrimary,
                             fontWeight: FontWeight.w700,
                           ),
                         ),
                       ),
-                      if (motoRows.length > 10)
+                      if (motoRows.length > 10) ...[
+                        const SizedBox(width: 6),
                         GestureDetector(
                           onTap: () => setState(
                             () => _showAllMotoTiming = !_showAllMotoTiming,
@@ -1785,18 +2001,27 @@ class _RaceScreenState extends State<RaceScreen>
                                 ? 'Top 10'
                                 : 'See All (${motoRows.length})',
                             style: AppTextStyles.labelSm(
-                              color: AppColors.onPrimaryContainer,
+                              color: palette.linkAccent,
                               fontWeight: FontWeight.w600,
                             ),
                           ),
                         ),
+                      ],
                     ],
                   ),
                 ),
-                const Divider(height: 1, color: AppColors.border),
+                Divider(height: 1, color: palette.border),
                 ...List.generate(visibleMotoRows.length, (i) {
                   final row = visibleMotoRows[i];
                   final isLast = i == visibleMotoRows.length - 1;
+                  final (frontTire, rearTire) = MotoGpSchedule.tirePairForRound(
+                    roundNumber: selectedRound.roundNumber,
+                    position: row.position,
+                    isSprint: _motoSprintSelected,
+                  );
+                  final showPts =
+                      row.points.isNotEmpty && row.points != '+0';
+
                   return Container(
                     padding: const EdgeInsets.symmetric(
                       horizontal: 14,
@@ -1807,20 +2032,22 @@ class _RaceScreenState extends State<RaceScreen>
                           ? null
                           : Border(
                               bottom: BorderSide(
-                                color: AppColors.border.withValues(alpha: 0.6),
+                                color: palette.border,
                               ),
                             ),
                     ),
                     child: Row(
                       children: [
                         SizedBox(
-                          width: 26,
+                          width: 24,
                           child: Text(
                             row.position.toString().padLeft(2, '0'),
                             style: AppTextStyles.titleSm(
                               color: row.position == 1
-                                  ? AppColors.metallicGold
-                                  : AppColors.textSecondary,
+                                  ? (palette.isLight
+                                      ? const Color(0xFFB45309)
+                                      : AppColors.metallicGold)
+                                  : palette.textSecondary,
                             ).copyWith(
                               fontFeatures: const [
                                 FontFeature.tabularFigures(),
@@ -1831,7 +2058,7 @@ class _RaceScreenState extends State<RaceScreen>
                         const SizedBox(width: 8),
                         Container(
                           width: 3,
-                          height: 22,
+                          height: 28,
                           decoration: BoxDecoration(
                             color: Color(row.teamColorValue),
                             borderRadius: BorderRadius.circular(999),
@@ -1847,35 +2074,69 @@ class _RaceScreenState extends State<RaceScreen>
                                 maxLines: 1,
                                 overflow: TextOverflow.ellipsis,
                                 style: AppTextStyles.titleSm(
-                                  color: AppColors.textPrimary,
+                                  color: palette.textPrimary,
                                 ),
                               ),
-                              Text(
-                                row.isDnf && row.statusReason.isNotEmpty
-                                    ? '${row.teamName} • ${row.statusReason}'
-                                    : row.teamName,
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                                style: AppTextStyles.bodySm(
-                                  color: row.isDnf
-                                      ? AppColors.error
-                                      : AppColors.textSecondary,
-                                ).copyWith(fontSize: 11),
+                              const SizedBox(height: 2),
+                              Row(
+                                children: [
+                                  _MotoClassificationTires(
+                                    front: frontTire,
+                                    rear: rearTire,
+                                  ),
+                                  const SizedBox(width: 6),
+                                  Expanded(
+                                    child: Text(
+                                      row.isDnf && row.statusReason.isNotEmpty
+                                          ? '${row.teamName} • ${row.statusReason}'
+                                          : row.teamName,
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
+                                      style: AppTextStyles.bodySm(
+                                        color: row.isDnf
+                                            ? AppColors.error
+                                            : palette.textSecondary,
+                                      ).copyWith(fontSize: 10.8),
+                                    ),
+                                  ),
+                                ],
                               ),
                             ],
                           ),
                         ),
                         const SizedBox(width: 8),
-                        _GapOrStatusBadge(
-                          gap: row.gap,
-                          isLeader: row.position == 1,
-                          isDnf: row.isDnf,
-                          isLapped: false,
+                        Column(
+                          crossAxisAlignment: CrossAxisAlignment.end,
+                          children: [
+                            _GapOrStatusBadge(
+                              gap: row.gap,
+                              isLeader: row.position == 1,
+                              isDnf: row.isDnf,
+                              isLapped: false,
+                            ),
+                            if (showPts) ...[
+                              const SizedBox(height: 2),
+                              Text(
+                                '${row.points} PTS',
+                                style: AppTextStyles.telemetrySm(
+                                  color: _motoSprintSelected
+                                      ? AppColors.motoGpOrange
+                                      : palette.textMuted,
+                                ).copyWith(
+                                  fontSize: 9.5,
+                                  fontWeight: _motoSprintSelected
+                                      ? FontWeight.w700
+                                      : FontWeight.w600,
+                                ),
+                              ),
+                            ],
+                          ],
                         ),
                       ],
                     ),
                   );
                 }),
+                const _TireMiniLegendBar(isF1: false),
                 if (motoRows.length > 10)
                   InkWell(
                     onTap: () => setState(
@@ -1884,9 +2145,9 @@ class _RaceScreenState extends State<RaceScreen>
                     child: Container(
                       width: double.infinity,
                       padding: const EdgeInsets.symmetric(vertical: 11),
-                      decoration: const BoxDecoration(
+                      decoration: BoxDecoration(
                         border: Border(
-                          top: BorderSide(color: AppColors.border),
+                          top: BorderSide(color: palette.border),
                         ),
                       ),
                       alignment: Alignment.center,
@@ -1895,7 +2156,7 @@ class _RaceScreenState extends State<RaceScreen>
                             ? 'Show Top 10'
                             : 'See All ${motoRows.length} Riders',
                         style: AppTextStyles.labelSm(
-                          color: AppColors.onPrimaryContainer,
+                          color: palette.linkAccent,
                           fontWeight: FontWeight.w600,
                         ),
                       ),
@@ -1937,12 +2198,13 @@ class _RaceScreenState extends State<RaceScreen>
 
         final videos = snapshot.data;
         if (videos == null || videos.isEmpty) {
+          final palette = PitWallPalette.of(context);
           return Material(
-            color: AppColors.surface,
+            color: palette.surface,
             clipBehavior: Clip.antiAlias,
             shape: RoundedRectangleBorder(
               borderRadius: BorderRadius.circular(20),
-              side: const BorderSide(color: AppColors.border),
+              side: BorderSide(color: palette.border),
             ),
             child: InkWell(
               onTap: () => _openExternalUrl(channelUrl),
@@ -1973,22 +2235,22 @@ class _RaceScreenState extends State<RaceScreen>
                                 ? 'Watch Official Formula 1 Highlights'
                                 : 'Watch Official MotoGP Highlights',
                             style: AppTextStyles.titleSm(
-                              color: AppColors.textPrimary,
+                              color: palette.textPrimary,
                             ),
                           ),
                           const SizedBox(height: 2),
                           Text(
                             'Open official YouTube channel',
                             style: AppTextStyles.bodySm(
-                              color: AppColors.textSecondary,
+                              color: palette.textSecondary,
                             ),
                           ),
                         ],
                       ),
                     ),
-                    const Icon(
+                    Icon(
                       Icons.open_in_new_rounded,
-                      color: AppColors.textSecondary,
+                      color: palette.textSecondary,
                       size: 18,
                     ),
                   ],
@@ -2044,19 +2306,21 @@ class _OffSeasonHeroCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final palette = PitWallPalette.of(context);
     return Container(
       padding: const EdgeInsets.all(18),
       decoration: BoxDecoration(
-        color: AppColors.surface,
+        color: palette.surface,
         borderRadius: BorderRadius.circular(20),
-        border: Border.all(color: accentColor.withValues(alpha: 0.55)),
+        border: Border.all(color: accentColor.withValues(alpha: 0.45)),
+        boxShadow: palette.cardShadow,
         gradient: LinearGradient(
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
           colors: [
-            accentColor.withValues(alpha: 0.2),
-            AppColors.surface,
-            AppColors.surface,
+            accentColor.withValues(alpha: palette.isLight ? 0.12 : 0.2),
+            palette.surface,
+            palette.surface,
           ],
         ),
       ),
@@ -2068,16 +2332,16 @@ class _OffSeasonHeroCard extends StatelessWidget {
               Container(
                 padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 3),
                 decoration: BoxDecoration(
-                  color: accentColor.withValues(alpha: 0.18),
+                  color: accentColor.withValues(alpha: 0.16),
                   borderRadius: BorderRadius.circular(999),
                   border: Border.all(
-                    color: accentColor.withValues(alpha: 0.55),
+                    color: accentColor.withValues(alpha: 0.5),
                   ),
                 ),
                 child: Text(
                   '$seriesLabel • $badgeText',
                   style: AppTextStyles.labelSm(
-                    color: AppColors.textPrimary,
+                    color: palette.textPrimary,
                     fontWeight: FontWeight.w700,
                   ).copyWith(fontSize: 9.5),
                 ),
@@ -2088,7 +2352,7 @@ class _OffSeasonHeroCard extends StatelessWidget {
           Text(
             title,
             style: GoogleFonts.rajdhani(
-              color: AppColors.textPrimary,
+              color: palette.textPrimary,
               fontSize: 30,
               fontWeight: FontWeight.w700,
               letterSpacing: 0.8,
@@ -2098,7 +2362,7 @@ class _OffSeasonHeroCard extends StatelessWidget {
           const SizedBox(height: 6),
           Text(
             subtitle,
-            style: AppTextStyles.bodySm(color: AppColors.textSecondary)
+            style: AppTextStyles.bodySm(color: palette.textSecondary)
                 .copyWith(height: 1.45),
           ),
           const SizedBox(height: 16),
@@ -2142,13 +2406,13 @@ class _OffSeasonHeroCard extends StatelessWidget {
               label: Text(
                 secondaryLabel,
                 style: AppTextStyles.labelSm(
-                  color: AppColors.textPrimary,
+                  color: palette.textPrimary,
                   fontWeight: FontWeight.w600,
                 ),
               ),
               style: OutlinedButton.styleFrom(
-                foregroundColor: AppColors.textPrimary,
-                side: const BorderSide(color: AppColors.border),
+                foregroundColor: palette.textPrimary,
+                side: BorderSide(color: palette.border),
                 shape: RoundedRectangleBorder(
                   borderRadius: BorderRadius.circular(999),
                 ),
@@ -2182,12 +2446,14 @@ class _SeasonArchiveCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final palette = PitWallPalette.of(context);
     return Container(
       padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
-        color: AppColors.surface,
+        color: palette.surface,
         borderRadius: BorderRadius.circular(20),
-        border: Border.all(color: AppColors.border),
+        border: Border.all(color: palette.border),
+        boxShadow: palette.cardShadow,
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -2198,7 +2464,7 @@ class _SeasonArchiveCard extends StatelessWidget {
               Text(
                 title,
                 style: AppTextStyles.labelSm(
-                  color: AppColors.textPrimary,
+                  color: palette.textPrimary,
                   fontWeight: FontWeight.w700,
                 ).copyWith(letterSpacing: 0.7),
               ),
@@ -2207,7 +2473,7 @@ class _SeasonArchiveCard extends StatelessWidget {
                 child: Text(
                   'All Rounds →',
                   style: AppTextStyles.labelSm(
-                    color: AppColors.onPrimaryContainer,
+                    color: palette.linkAccent,
                     fontWeight: FontWeight.w600,
                   ).copyWith(fontSize: 10.5),
                 ),
@@ -2233,7 +2499,7 @@ class _SeasonArchiveCard extends StatelessWidget {
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: AppTextStyles.titleSm(
-                        color: AppColors.textPrimary,
+                        color: palette.textPrimary,
                       ),
                     ),
                     Text(
@@ -2241,7 +2507,7 @@ class _SeasonArchiveCard extends StatelessWidget {
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: AppTextStyles.bodySm(
-                        color: AppColors.textSecondary,
+                        color: palette.textSecondary,
                       ).copyWith(fontSize: 11),
                     ),
                   ],
@@ -2325,21 +2591,23 @@ class _ActiveEventHeaderCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final palette = PitWallPalette.of(context);
     return Container(
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        color: AppColors.surface,
+        color: palette.surface,
         borderRadius: BorderRadius.circular(20),
         border: Border.all(
-          color: accentColor.withValues(alpha: 0.5),
+          color: accentColor.withValues(alpha: 0.45),
         ),
+        boxShadow: palette.cardShadow,
         gradient: LinearGradient(
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
           colors: [
-            accentColor.withValues(alpha: 0.14),
-            AppColors.surface,
-            AppColors.surface,
+            accentColor.withValues(alpha: palette.isLight ? 0.1 : 0.14),
+            palette.surface,
+            palette.surface,
           ],
         ),
       ),
@@ -2355,16 +2623,16 @@ class _ActiveEventHeaderCard extends StatelessWidget {
                   vertical: 3,
                 ),
                 decoration: BoxDecoration(
-                  color: badgeBg,
+                  color: accentColor.withValues(alpha: 0.16),
                   borderRadius: BorderRadius.circular(999),
                   border: Border.all(
-                    color: accentColor.withValues(alpha: 0.5),
+                    color: accentColor.withValues(alpha: 0.45),
                   ),
                 ),
                 child: Text(
                   '$seriesLabel • $round',
                   style: AppTextStyles.labelSm(
-                    color: badgeText,
+                    color: accentColor,
                     fontWeight: FontWeight.w700,
                   ).copyWith(fontSize: 10),
                 ),
@@ -2376,13 +2644,13 @@ class _ActiveEventHeaderCard extends StatelessWidget {
                 ),
                 decoration: BoxDecoration(
                   color: isLive
-                      ? AppColors.f1Red.withValues(alpha: 0.2)
-                      : AppColors.surfaceElevated,
+                      ? AppColors.f1Red.withValues(alpha: 0.16)
+                      : palette.surfaceElevated,
                   borderRadius: BorderRadius.circular(999),
                   border: Border.all(
                     color: isLive
                         ? AppColors.f1Red.withValues(alpha: 0.6)
-                        : AppColors.border,
+                        : palette.border,
                   ),
                 ),
                 child: Row(
@@ -2405,9 +2673,7 @@ class _ActiveEventHeaderCard extends StatelessWidget {
                     Text(
                       statusLabel,
                       style: AppTextStyles.labelSm(
-                        color: isLive
-                            ? AppColors.onF1RedContainer
-                            : AppColors.textPrimary,
+                        color: isLive ? AppColors.f1Red : palette.textPrimary,
                         fontWeight: FontWeight.w700,
                       ).copyWith(fontSize: 10),
                     ),
@@ -2433,7 +2699,7 @@ class _ActiveEventHeaderCard extends StatelessWidget {
                   maxLines: 2,
                   overflow: TextOverflow.ellipsis,
                   style: GoogleFonts.rajdhani(
-                    color: AppColors.textPrimary,
+                    color: palette.textPrimary,
                     fontSize: 22,
                     fontWeight: FontWeight.w700,
                     letterSpacing: 0.4,
@@ -2448,7 +2714,7 @@ class _ActiveEventHeaderCard extends StatelessWidget {
             '$circuitName • $location',
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
-            style: AppTextStyles.bodySm(color: AppColors.textSecondary),
+            style: AppTextStyles.bodySm(color: palette.textSecondary),
           ),
           const SizedBox(height: 14),
           // Countdown Row
@@ -2502,19 +2768,20 @@ class _CountdownUnitBox extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final palette = PitWallPalette.of(context);
     return Container(
       padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 6),
       decoration: BoxDecoration(
-        color: AppColors.surfaceLow,
+        color: palette.surfaceLow,
         borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: AppColors.border),
+        border: Border.all(color: palette.border),
       ),
       child: Column(
         children: [
           Text(
             value,
             style: GoogleFonts.rajdhani(
-              color: AppColors.textPrimary,
+              color: palette.textPrimary,
               fontSize: 22,
               fontWeight: FontWeight.w700,
               height: 1.0,
@@ -2550,12 +2817,14 @@ class _WeekendScheduleCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final palette = PitWallPalette.of(context);
     return Container(
       padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
-        color: AppColors.surface,
+        color: palette.surface,
         borderRadius: BorderRadius.circular(20),
-        border: Border.all(color: AppColors.border),
+        border: Border.all(color: palette.border),
+        boxShadow: palette.cardShadow,
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -2566,14 +2835,14 @@ class _WeekendScheduleCard extends StatelessWidget {
               Text(
                 title,
                 style: AppTextStyles.labelSm(
-                  color: AppColors.textPrimary,
+                  color: palette.textPrimary,
                   fontWeight: FontWeight.w700,
                 ).copyWith(letterSpacing: 0.7),
               ),
               Text(
                 subtitle,
                 style: AppTextStyles.telemetrySm(
-                  color: AppColors.textSecondary,
+                  color: palette.textSecondary,
                 ).copyWith(fontSize: 10),
               ),
             ],
@@ -2594,8 +2863,8 @@ class _WeekendScheduleCard extends StatelessWidget {
               badgeColor = AppColors.success.withValues(alpha: 0.14);
               badgeTextColor = AppColors.success;
             } else {
-              badgeColor = AppColors.surfaceLow;
-              badgeTextColor = AppColors.textSecondary;
+              badgeColor = palette.surfaceLow;
+              badgeTextColor = palette.textSecondary;
             }
 
             return Container(
@@ -2605,7 +2874,7 @@ class _WeekendScheduleCard extends StatelessWidget {
                     ? null
                     : Border(
                         bottom: BorderSide(
-                          color: AppColors.border.withValues(alpha: 0.6),
+                          color: palette.border,
                         ),
                       ),
               ),
@@ -2618,7 +2887,7 @@ class _WeekendScheduleCard extends StatelessWidget {
                       shape: BoxShape.circle,
                       color: s.isMainRace
                           ? accentColor
-                          : (isDone ? AppColors.success : AppColors.textMuted),
+                          : (isDone ? AppColors.success : palette.textMuted),
                     ),
                   ),
                   const SizedBox(width: 10),
@@ -2632,8 +2901,8 @@ class _WeekendScheduleCard extends StatelessWidget {
                           overflow: TextOverflow.ellipsis,
                           style: AppTextStyles.bodyMd(
                             color: s.isMainRace
-                                ? AppColors.textPrimary
-                                : AppColors.textPrimary.withValues(alpha: 0.9),
+                                ? palette.textPrimary
+                                : palette.textPrimary.withValues(alpha: 0.9),
                           ).copyWith(
                             fontWeight: s.isMainRace
                                 ? FontWeight.w700
@@ -2644,7 +2913,7 @@ class _WeekendScheduleCard extends StatelessWidget {
                         Text(
                           s.dayTime,
                           style: AppTextStyles.telemetrySm(
-                            color: AppColors.textSecondary,
+                            color: palette.textSecondary,
                           ).copyWith(fontSize: 10.5),
                         ),
                       ],
@@ -2664,7 +2933,7 @@ class _WeekendScheduleCard extends StatelessWidget {
                           : Border.all(
                               color: isDone
                                   ? AppColors.success.withValues(alpha: 0.4)
-                                  : AppColors.border,
+                                  : palette.border,
                             ),
                     ),
                     child: Text(
@@ -2698,12 +2967,13 @@ class _TrackSnapshotCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final palette = PitWallPalette.of(context);
     return Material(
-      color: AppColors.surface,
+      color: palette.surface,
       clipBehavior: Clip.antiAlias,
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(20),
-        side: const BorderSide(color: AppColors.border),
+        side: BorderSide(color: palette.border),
       ),
       child: InkWell(
         onTap: onTap,
@@ -2718,14 +2988,14 @@ class _TrackSnapshotCard extends StatelessWidget {
                   Text(
                     'TRACK SNAPSHOT',
                     style: AppTextStyles.labelSm(
-                      color: AppColors.textPrimary,
+                      color: palette.textPrimary,
                       fontWeight: FontWeight.w700,
                     ).copyWith(letterSpacing: 0.7),
                   ),
                   Text(
                     'Track Guide →',
                     style: AppTextStyles.labelSm(
-                      color: AppColors.onPrimaryContainer,
+                      color: palette.linkAccent,
                       fontWeight: FontWeight.w600,
                     ).copyWith(fontSize: 10.5),
                   ),
@@ -2754,7 +3024,7 @@ class _TrackSnapshotCard extends StatelessWidget {
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
                           style: AppTextStyles.titleSm(
-                            color: AppColors.textPrimary,
+                            color: palette.textPrimary,
                           ),
                         ),
                         const SizedBox(height: 8),
@@ -2820,12 +3090,15 @@ class _MiniTrackStat extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final palette = PitWallPalette.of(context);
+    final resolvedValueColor =
+        valueColor == AppColors.textPrimary ? palette.textPrimary : valueColor;
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 5),
       decoration: BoxDecoration(
-        color: AppColors.surfaceLow,
+        color: palette.surfaceLow,
         borderRadius: BorderRadius.circular(10),
-        border: Border.all(color: AppColors.border),
+        border: Border.all(color: palette.border),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -2833,14 +3106,14 @@ class _MiniTrackStat extends StatelessWidget {
           Text(
             label,
             style: AppTextStyles.labelSm(
-              color: AppColors.textMuted,
+              color: palette.textMuted,
             ).copyWith(fontSize: 8.5),
           ),
           Text(
             value,
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
-            style: AppTextStyles.telemetrySm(color: valueColor)
+            style: AppTextStyles.telemetrySm(color: resolvedValueColor)
                 .copyWith(fontSize: 11, fontWeight: FontWeight.w600),
           ),
         ],
@@ -2855,9 +3128,10 @@ class _SectionTitle extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final palette = PitWallPalette.of(context);
     return Text(
       title,
-      style: AppTextStyles.headlineSm(color: AppColors.textPrimary),
+      style: AppTextStyles.headlineSm(color: palette.textPrimary),
     );
   }
 }
@@ -2877,24 +3151,27 @@ class _WeatherTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final palette = PitWallPalette.of(context);
+    final resolvedAccent =
+        accent == AppColors.textSecondary ? palette.textSecondary : accent;
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
       decoration: BoxDecoration(
-        color: AppColors.surfaceLow,
+        color: palette.surfaceLow,
         borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: AppColors.border),
+        border: Border.all(color: palette.border),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Row(
             children: [
-              Icon(icon, size: 13, color: accent),
+              Icon(icon, size: 13, color: resolvedAccent),
               const SizedBox(width: 4),
               Text(
                 label,
                 style: AppTextStyles.labelSm(
-                  color: AppColors.textMuted,
+                  color: palette.textMuted,
                 ).copyWith(fontSize: 10),
               ),
             ],
@@ -2904,7 +3181,7 @@ class _WeatherTile extends StatelessWidget {
             value,
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
-            style: AppTextStyles.telemetrySm(color: AppColors.textPrimary),
+            style: AppTextStyles.telemetrySm(color: palette.textPrimary),
           ),
         ],
       ),
@@ -2918,7 +3195,8 @@ class _FlagDot extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    Color color = AppColors.textSecondary;
+    final palette = PitWallPalette.of(context);
+    Color color = palette.textSecondary;
     if (flag.contains('GREEN')) {
       color = AppColors.success;
     } else if (flag.contains('YELLOW')) {
@@ -2928,7 +3206,7 @@ class _FlagDot extends StatelessWidget {
     } else if (flag.contains('BLUE')) {
       color = AppColors.primary;
     } else if (flag.contains('CHEQUERED')) {
-      color = AppColors.textPrimary;
+      color = palette.textPrimary;
     }
 
     return Container(
@@ -2965,12 +3243,13 @@ class _BroadcastCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final palette = PitWallPalette.of(context);
     return Material(
-      color: AppColors.surface,
+      color: palette.surface,
       clipBehavior: Clip.antiAlias,
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(16),
-        side: const BorderSide(color: AppColors.border),
+        side: BorderSide(color: palette.border),
       ),
       child: InkWell(
         onTap: onTap,
@@ -2990,9 +3269,9 @@ class _BroadcastCard extends StatelessWidget {
                       color: channel.accent,
                     ),
                   ),
-                  const Icon(
+                  Icon(
                     Icons.open_in_new_rounded,
-                    color: AppColors.textMuted,
+                    color: palette.textMuted,
                     size: 14,
                   ),
                 ],
@@ -3002,7 +3281,7 @@ class _BroadcastCard extends StatelessWidget {
                 channel.name,
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
-                style: AppTextStyles.titleSm(color: AppColors.textPrimary),
+                style: AppTextStyles.titleSm(color: palette.textPrimary),
               ),
               const SizedBox(height: 2),
               Text(
@@ -3010,7 +3289,7 @@ class _BroadcastCard extends StatelessWidget {
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
                 style: AppTextStyles.labelSm(
-                  color: AppColors.textSecondary,
+                  color: palette.textSecondary,
                   fontWeight: FontWeight.w400,
                 ).copyWith(fontSize: 10),
               ),
@@ -3033,7 +3312,7 @@ class _HighlightVideoCard extends StatelessWidget {
     required this.onTap,
   });
 
-  Widget _fallbackThumb() {
+  Widget _fallbackThumb(PitWallPalette palette) {
     return Container(
       decoration: BoxDecoration(
         gradient: LinearGradient(
@@ -3041,7 +3320,7 @@ class _HighlightVideoCard extends StatelessWidget {
           end: Alignment.bottomRight,
           colors: [
             accentColor.withValues(alpha: 0.35),
-            AppColors.surfaceElevated,
+            palette.surfaceElevated,
           ],
         ),
       ),
@@ -3057,14 +3336,15 @@ class _HighlightVideoCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final palette = PitWallPalette.of(context);
     return SizedBox(
       width: 236,
       child: Material(
-        color: AppColors.surface,
+        color: palette.surface,
         clipBehavior: Clip.antiAlias,
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(20),
-          side: const BorderSide(color: AppColors.border),
+          side: BorderSide(color: palette.border),
         ),
         child: InkWell(
           onTap: onTap,
@@ -3081,10 +3361,10 @@ class _HighlightVideoCard extends StatelessWidget {
                       Image.network(
                         video.thumbnailUrl,
                         fit: BoxFit.cover,
-                        errorBuilder: (_, _, _) => _fallbackThumb(),
+                        errorBuilder: (_, _, _) => _fallbackThumb(palette),
                       )
                     else
-                      _fallbackThumb(),
+                      _fallbackThumb(palette),
                     Positioned.fill(
                       child: DecoratedBox(
                         decoration: BoxDecoration(
@@ -3093,7 +3373,7 @@ class _HighlightVideoCard extends StatelessWidget {
                             end: Alignment.bottomCenter,
                             colors: [
                               Colors.transparent,
-                              AppColors.background.withValues(alpha: 0.65),
+                              Colors.black.withValues(alpha: 0.65),
                             ],
                           ),
                         ),
@@ -3105,14 +3385,14 @@ class _HighlightVideoCard extends StatelessWidget {
                         height: 40,
                         decoration: BoxDecoration(
                           shape: BoxShape.circle,
-                          color: AppColors.background.withValues(alpha: 0.8),
+                          color: Colors.black.withValues(alpha: 0.72),
                           border: Border.all(
-                            color: AppColors.textPrimary.withValues(alpha: 0.8),
+                            color: Colors.white.withValues(alpha: 0.8),
                           ),
                         ),
                         child: const Icon(
                           Icons.play_arrow_rounded,
-                          color: AppColors.textPrimary,
+                          color: Colors.white,
                           size: 24,
                         ),
                       ),
@@ -3126,13 +3406,13 @@ class _HighlightVideoCard extends StatelessWidget {
                           vertical: 2,
                         ),
                         decoration: BoxDecoration(
-                          color: AppColors.background.withValues(alpha: 0.85),
+                          color: Colors.black.withValues(alpha: 0.78),
                           borderRadius: BorderRadius.circular(6),
                         ),
                         child: Text(
                           video.timeAgo,
                           style: AppTextStyles.telemetrySm(
-                            color: AppColors.textPrimary,
+                            color: Colors.white,
                           ).copyWith(fontSize: 10),
                         ),
                       ),
@@ -3147,7 +3427,7 @@ class _HighlightVideoCard extends StatelessWidget {
                     video.title,
                     maxLines: 2,
                     overflow: TextOverflow.ellipsis,
-                    style: AppTextStyles.titleSm(color: AppColors.textPrimary),
+                    style: AppTextStyles.titleSm(color: palette.textPrimary),
                   ),
                 ),
               ),
@@ -3174,6 +3454,7 @@ class _GapOrStatusBadge extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final palette = PitWallPalette.of(context);
     if (isDnf) {
       final isYellow = gap == 'DNS';
       final color = isYellow ? AppColors.metallicGold : AppColors.error;
@@ -3196,13 +3477,13 @@ class _GapOrStatusBadge extends StatelessWidget {
       return Container(
         padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
         decoration: BoxDecoration(
-          color: AppColors.surfaceElevated,
+          color: palette.surfaceElevated,
           borderRadius: BorderRadius.circular(999),
-          border: Border.all(color: AppColors.border),
+          border: Border.all(color: palette.border),
         ),
         child: Text(
           gap,
-          style: AppTextStyles.telemetrySm(color: AppColors.textSecondary)
+          style: AppTextStyles.telemetrySm(color: palette.textSecondary)
               .copyWith(fontSize: 10.5),
         ),
       );
@@ -3211,7 +3492,7 @@ class _GapOrStatusBadge extends StatelessWidget {
     return Text(
       gap,
       style: AppTextStyles.telemetrySm(
-        color: isLeader ? AppColors.success : AppColors.textPrimary,
+        color: isLeader ? AppColors.success : palette.textPrimary,
       ).copyWith(fontWeight: isLeader ? FontWeight.w700 : FontWeight.w500),
     );
   }
@@ -3239,13 +3520,15 @@ class _RaceIncidentsCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final palette = PitWallPalette.of(context);
     final visible = events.take(6).toList();
     return Container(
       padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
-        color: AppColors.surface,
+        color: palette.surface,
         borderRadius: BorderRadius.circular(20),
-        border: Border.all(color: AppColors.border),
+        border: Border.all(color: palette.border),
+        boxShadow: palette.cardShadow,
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -3261,7 +3544,7 @@ class _RaceIncidentsCard extends StatelessWidget {
               Text(
                 'RACE INCIDENTS & KEY EVENTS',
                 style: AppTextStyles.labelSm(
-                  color: AppColors.textPrimary,
+                  color: palette.textPrimary,
                   fontWeight: FontWeight.w700,
                 ).copyWith(letterSpacing: 0.7),
               ),
@@ -3277,9 +3560,9 @@ class _RaceIncidentsCard extends StatelessWidget {
               child: Container(
                 padding: const EdgeInsets.all(11),
                 decoration: BoxDecoration(
-                  color: AppColors.surfaceLow,
+                  color: palette.surfaceLow,
                   borderRadius: BorderRadius.circular(14),
-                  border: Border.all(color: AppColors.border),
+                  border: Border.all(color: palette.border),
                 ),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -3304,14 +3587,14 @@ class _RaceIncidentsCard extends StatelessWidget {
                     Text(
                       ev.title,
                       style: AppTextStyles.titleSm(
-                        color: AppColors.textPrimary,
+                        color: palette.textPrimary,
                       ),
                     ),
                     const SizedBox(height: 2),
                     Text(
                       ev.detail,
                       style: AppTextStyles.bodySm(
-                        color: AppColors.textSecondary,
+                        color: palette.textSecondary,
                       ).copyWith(height: 1.4),
                     ),
                   ],
@@ -3319,6 +3602,344 @@ class _RaceIncidentsCard extends StatelessWidget {
               ),
             );
           }),
+        ],
+      ),
+    );
+  }
+}
+
+/// Pill segmented switcher untuk berpindah antara Main Race dan Sprint.
+class _SessionTypeSwitcher extends StatelessWidget {
+  final bool isSprintSelected;
+  final bool hasSprint;
+  final String sprintLabel;
+  final Color accentColor;
+  final String? noSprintHint;
+  final ValueChanged<bool> onChanged;
+
+  const _SessionTypeSwitcher({
+    required this.isSprintSelected,
+    required this.hasSprint,
+    required this.sprintLabel,
+    required this.accentColor,
+    this.noSprintHint,
+    required this.onChanged,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final palette = PitWallPalette.of(context);
+
+    if (!hasSprint) {
+      return Container(
+        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
+        decoration: BoxDecoration(
+          color: palette.surface,
+          borderRadius: BorderRadius.circular(999),
+          border: Border.all(color: palette.border),
+        ),
+        child: Row(
+          children: [
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 5),
+              decoration: BoxDecoration(
+                color: accentColor,
+                borderRadius: BorderRadius.circular(999),
+              ),
+              child: Text(
+                'Main Race',
+                style: AppTextStyles.labelSm(
+                  color: Colors.white,
+                  fontWeight: FontWeight.w700,
+                ).copyWith(fontSize: 11),
+              ),
+            ),
+            const SizedBox(width: 10),
+            Icon(
+              Icons.info_outline_rounded,
+              size: 13,
+              color: palette.textMuted,
+            ),
+            const SizedBox(width: 5),
+            Expanded(
+              child: Text(
+                noSprintHint ?? 'No Sprint on this weekend',
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: AppTextStyles.bodySm(
+                  color: palette.textMuted,
+                ).copyWith(fontSize: 11),
+              ),
+            ),
+          ],
+        ),
+      );
+    }
+
+    return Container(
+      padding: const EdgeInsets.all(4),
+      decoration: BoxDecoration(
+        color: palette.surface,
+        borderRadius: BorderRadius.circular(999),
+        border: Border.all(color: palette.border),
+      ),
+      child: Row(
+        children: [
+          Expanded(
+            child: GestureDetector(
+              onTap: () => onChanged(false),
+              behavior: HitTestBehavior.opaque,
+              child: AnimatedContainer(
+                duration: const Duration(milliseconds: 160),
+                padding: const EdgeInsets.symmetric(vertical: 7.5),
+                decoration: BoxDecoration(
+                  color: !isSprintSelected ? accentColor : Colors.transparent,
+                  borderRadius: BorderRadius.circular(999),
+                ),
+                alignment: Alignment.center,
+                child: Text(
+                  'Main Race',
+                  style: AppTextStyles.labelSm(
+                    color: !isSprintSelected
+                        ? Colors.white
+                        : palette.textSecondary,
+                    fontWeight:
+                        !isSprintSelected ? FontWeight.w700 : FontWeight.w500,
+                  ).copyWith(fontSize: 11.5),
+                ),
+              ),
+            ),
+          ),
+          const SizedBox(width: 4),
+          Expanded(
+            child: GestureDetector(
+              onTap: () => onChanged(true),
+              behavior: HitTestBehavior.opaque,
+              child: AnimatedContainer(
+                duration: const Duration(milliseconds: 160),
+                padding: const EdgeInsets.symmetric(vertical: 7.5),
+                decoration: BoxDecoration(
+                  color: isSprintSelected ? accentColor : Colors.transparent,
+                  borderRadius: BorderRadius.circular(999),
+                ),
+                alignment: Alignment.center,
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Icon(
+                      Icons.bolt_rounded,
+                      size: 13,
+                      color: isSprintSelected
+                          ? Colors.white
+                          : accentColor,
+                    ),
+                    const SizedBox(width: 3),
+                    Text(
+                      sprintLabel,
+                      style: AppTextStyles.labelSm(
+                        color: isSprintSelected
+                            ? Colors.white
+                            : palette.textSecondary,
+                        fontWeight: isSprintSelected
+                            ? FontWeight.w700
+                            : FontWeight.w500,
+                      ).copyWith(fontSize: 11.5),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+Color _tireSidewallColor(
+  String code, {
+  required bool isF1,
+  required bool isLight,
+}) {
+  switch (code.toUpperCase()) {
+    case 'S':
+      return isF1 ? const Color(0xFFE10600) : const Color(0xFFFF6B00);
+    case 'M':
+      return isLight ? const Color(0xFFEAB308) : const Color(0xFFFACC15);
+    case 'H':
+      if (!isF1) return const Color(0xFFE10600);
+      return isLight ? const Color(0xFF94A3B8) : const Color(0xFFF8FAFC);
+    case 'I':
+      return const Color(0xFF22C55E);
+    case 'W':
+      return const Color(0xFF3B82F6);
+    default:
+      return const Color(0xFF94A3B8);
+  }
+}
+
+class _MiniTireSidewall extends StatelessWidget {
+  final String code;
+  final bool isF1;
+
+  const _MiniTireSidewall({
+    required this.code,
+    required this.isF1,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final palette = PitWallPalette.of(context);
+    final ring = _tireSidewallColor(
+      code,
+      isF1: isF1,
+      isLight: palette.isLight,
+    );
+    final textColor =
+        (code.toUpperCase() == 'H' && isF1) ? Colors.white : ring;
+
+    return Container(
+      width: 17,
+      height: 17,
+      alignment: Alignment.center,
+      decoration: BoxDecoration(
+        shape: BoxShape.circle,
+        color: const Color(0xFF111827),
+        border: Border.all(color: ring, width: 1.9),
+      ),
+      child: Text(
+        code.toUpperCase(),
+        style: GoogleFonts.rajdhani(
+          color: textColor,
+          fontSize: 9.8,
+          fontWeight: FontWeight.w800,
+          height: 1.0,
+        ),
+      ),
+    );
+  }
+}
+
+class _F1ClassificationTires extends StatelessWidget {
+  final List<String> compounds;
+
+  const _F1ClassificationTires({required this.compounds});
+
+  @override
+  Widget build(BuildContext context) {
+    if (compounds.isEmpty) return const SizedBox.shrink();
+    final palette = PitWallPalette.of(context);
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 2),
+      decoration: BoxDecoration(
+        color: palette.surfaceLow,
+        borderRadius: BorderRadius.circular(999),
+        border: Border.all(color: palette.border),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          for (var i = 0; i < compounds.length; i++) ...[
+            if (i > 0)
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 2.5),
+                child: Icon(
+                  Icons.arrow_forward_rounded,
+                  size: 9,
+                  color: palette.textMuted,
+                ),
+              ),
+            _MiniTireSidewall(code: compounds[i], isF1: true),
+          ],
+        ],
+      ),
+    );
+  }
+}
+
+class _MotoClassificationTires extends StatelessWidget {
+  final String front;
+  final String rear;
+
+  const _MotoClassificationTires({
+    required this.front,
+    required this.rear,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final palette = PitWallPalette.of(context);
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 2),
+      decoration: BoxDecoration(
+        color: palette.surfaceLow,
+        borderRadius: BorderRadius.circular(999),
+        border: Border.all(color: palette.border),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Text(
+            'F',
+            style: AppTextStyles.telemetrySm(
+              color: palette.textMuted,
+            ).copyWith(fontSize: 8.5, fontWeight: FontWeight.w700),
+          ),
+          const SizedBox(width: 2.5),
+          _MiniTireSidewall(code: front, isF1: false),
+          const SizedBox(width: 4),
+          Text(
+            'R',
+            style: AppTextStyles.telemetrySm(
+              color: palette.textMuted,
+            ).copyWith(fontSize: 8.5, fontWeight: FontWeight.w700),
+          ),
+          const SizedBox(width: 2.5),
+          _MiniTireSidewall(code: rear, isF1: false),
+        ],
+      ),
+    );
+  }
+}
+
+/// Legenda mini 1 baris di footer tabel klasifikasi agar arti huruf ban jelas.
+class _TireMiniLegendBar extends StatelessWidget {
+  final bool isF1;
+
+  const _TireMiniLegendBar({required this.isF1});
+
+  @override
+  Widget build(BuildContext context) {
+    final palette = PitWallPalette.of(context);
+    final legend = isF1
+        ? 'Pirelli: S Soft • M Med • H Hard • I Inter • W Wet'
+        : 'Michelin (F/R): S Soft • M Med • H Hard • W Wet';
+
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+      decoration: BoxDecoration(
+        color: palette.surfaceLow,
+        border: Border(top: BorderSide(color: palette.border)),
+      ),
+      child: Row(
+        children: [
+          Icon(
+            Icons.tire_repair_rounded,
+            size: 12,
+            color: palette.textMuted,
+          ),
+          const SizedBox(width: 6),
+          Expanded(
+            child: Text(
+              legend,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: AppTextStyles.telemetrySm(
+                color: palette.textMuted,
+              ).copyWith(fontSize: 9.5),
+            ),
+          ),
         ],
       ),
     );

@@ -17,16 +17,6 @@ Future<void> main() async {
     unawaited(AuthService.instance.restoreSessionProfile());
   }
 
-  // Atur warna status bar & navigation bar HP agar menyatu dengan tema default PitWall
-  SystemChrome.setSystemUIOverlayStyle(
-    const SystemUiOverlayStyle(
-      statusBarColor: Colors.transparent,
-      statusBarIconBrightness: Brightness.light,
-      systemNavigationBarColor: AppColors.background,
-      systemNavigationBarIconBrightness: Brightness.light,
-    ),
-  );
-
   // Kunci orientasi portrait agar layout kartu balap & nav bar tetap rapi
   SystemChrome.setPreferredOrientations([
     DeviceOrientation.portraitUp,
@@ -44,25 +34,33 @@ class PitWallApp extends StatelessWidget {
     return ValueListenableBuilder<PitWallPreferences>(
       valueListenable: UserPreferencesService.instance.notifier,
       builder: (context, prefs, _) {
-        final palette = AppTheme.paletteFor(prefs.appearance);
-        SystemChrome.setSystemUIOverlayStyle(
-          SystemUiOverlayStyle(
-            statusBarColor: Colors.transparent,
-            statusBarIconBrightness:
-                palette.isLight ? Brightness.dark : Brightness.light,
-            systemNavigationBarColor: palette.background,
-            systemNavigationBarIconBrightness:
-                palette.isLight ? Brightness.dark : Brightness.light,
-          ),
-        );
+        final mode = AppTheme.themeModeFor(prefs.appearance);
 
         return MaterialApp(
           title: 'PitWall',
           debugShowCheckedModeBanner: false,
-          theme: AppTheme.themeFor(
-            prefs.appearance,
-            fontFamily: prefs.fontFamily,
-          ),
+          theme: AppTheme.lightTheme(fontFamily: prefs.fontFamily),
+          darkTheme: AppTheme.darkThemeFor(fontFamily: prefs.fontFamily),
+          themeMode: mode,
+          builder: (context, child) {
+            final isLight = Theme.of(context).brightness == Brightness.light;
+            final overlay = SystemUiOverlayStyle(
+              statusBarColor: Colors.transparent,
+              statusBarIconBrightness:
+                  isLight ? Brightness.dark : Brightness.light,
+              statusBarBrightness:
+                  isLight ? Brightness.light : Brightness.dark,
+              systemNavigationBarColor: isLight
+                  ? PitWallPalette.lightPaddock.surface
+                  : PitWallPalette.midnightNavy.surfaceLow,
+              systemNavigationBarIconBrightness:
+                  isLight ? Brightness.dark : Brightness.light,
+            );
+            return AnnotatedRegion<SystemUiOverlayStyle>(
+              value: overlay,
+              child: child ?? const SizedBox.shrink(),
+            );
+          },
           // Mulai dari Animated Splash Opening -> Onboarding (first-time) / Login / MainShell
           home: const AnimatedSplashScreen(),
         );

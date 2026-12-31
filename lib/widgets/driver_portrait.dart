@@ -1,12 +1,14 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
-import '../core/theme/app_theme.dart';
+import '../data/motorsport_profiles.dart';
 import '../services/portrait_service.dart';
 import '../services/wikimedia_headers.dart';
 
-/// Widget potret pembalap/legenda (`BoxFit.cover`, `Alignment.topCenter`)
-/// dengan fallback otomatis ke avatar gradien PitWall (nomor balap / inisial)
-/// sehingga tidak pernah menampilkan ikon broken image.
+/// Widget potret pembalap/rider/legenda (`BoxFit.cover`, `Alignment.topCenter`)
+/// yang otomatis menyelesaikan profil (`commonsPortraitFile`, `wikiTitle`, `number`)
+/// serta menyediakan fallback nomor balap (`#93`, `#89`, dll.) beraksen warna tim
+/// yang tajam di Light Mode maupun Dark Mode.
 class DriverPortrait extends StatefulWidget {
   final String name;
   final String? code;
@@ -32,11 +34,13 @@ class DriverPortrait extends StatefulWidget {
 }
 
 class _DriverPortraitState extends State<DriverPortrait> {
+  DriverCharacterProfile? _profile;
   late Future<String?> _portraitFuture;
 
   @override
   void initState() {
     super.initState();
+    _profile = MotorsportProfiles.findDriver(widget.name, code: widget.code);
     _portraitFuture = _fetch();
   }
 
@@ -45,23 +49,38 @@ class _DriverPortraitState extends State<DriverPortrait> {
     super.didUpdateWidget(oldWidget);
     if (oldWidget.name != widget.name ||
         oldWidget.wikiTitle != widget.wikiTitle ||
-        oldWidget.code != widget.code) {
+        oldWidget.code != widget.code ||
+        oldWidget.isF1 != widget.isF1) {
+      _profile = MotorsportProfiles.findDriver(widget.name, code: widget.code);
       _portraitFuture = _fetch();
     }
   }
 
   Future<String?> _fetch() {
+    final effectiveWiki =
+        (widget.wikiTitle != null && widget.wikiTitle!.trim().isNotEmpty)
+            ? widget.wikiTitle!.trim()
+            : _profile?.wikiTitle;
+    final effectiveCommons =
+        !widget.isF1 ? _profile?.commonsPortraitFile : null;
+
     return PortraitService.instance.getPortraitUrl(
       name: widget.name,
-      code: widget.code,
-      wikiTitle: widget.wikiTitle,
+      code: widget.code ?? _profile?.code,
+      wikiTitle: effectiveWiki,
+      commonsFile: effectiveCommons,
       isF1: widget.isF1,
     );
   }
 
   String _fallbackLabel() {
-    if (widget.number != null && widget.number!.isNotEmpty) {
-      return '#${widget.number}';
+    final explicitNum = widget.number?.trim() ?? '';
+    if (explicitNum.isNotEmpty) {
+      return explicitNum.startsWith('#') ? explicitNum : '#$explicitNum';
+    }
+    final profileNum = _profile?.number.trim() ?? '';
+    if (profileNum.isNotEmpty) {
+      return profileNum.startsWith('#') ? profileNum : '#$profileNum';
     }
     final parts = widget.name
         .trim()
@@ -80,6 +99,15 @@ class _DriverPortraitState extends State<DriverPortrait> {
   }
 
   Widget _buildFallback() {
+    // Wadah badge nomor beraksen warna tim dengan latar gelap-tinting
+    // sehingga teks nomor (#93, #89, dll.) selalu kontras di Light & Dark Mode.
+    final topTone = Color.lerp(
+      widget.accentColor,
+      const Color(0xFF0F172A),
+      0.42,
+    )!;
+    const bottomTone = Color(0xFF0B1120);
+
     return Container(
       decoration: BoxDecoration(
         shape: BoxShape.circle,
@@ -87,19 +115,21 @@ class _DriverPortraitState extends State<DriverPortrait> {
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
           colors: [
-            widget.accentColor.withValues(alpha: 0.45),
-            AppColors.surfaceElevated,
-            AppColors.surfaceLow,
+            topTone,
+            const Color(0xFF152036),
+            bottomTone,
           ],
         ),
       ),
       alignment: Alignment.center,
       child: Text(
         _fallbackLabel(),
+        maxLines: 1,
         style: GoogleFonts.rajdhani(
-          color: AppColors.textPrimary,
+          color: Colors.white,
           fontSize: widget.size * 0.34,
           fontWeight: FontWeight.w700,
+          letterSpacing: -0.2,
           height: 1.0,
         ),
       ),
@@ -131,9 +161,16 @@ class _DriverPortraitState extends State<DriverPortrait> {
             if (url != null && url.isNotEmpty) {
               return Image.network(
                 url,
-                headers: isWikimediaUrl(url) ? kWikimediaHeaders : null,
+                headers: (!kIsWeb && isWikimediaUrl(url))
+                    ? kWikimediaHeaders
+                    : null,
                 fit: BoxFit.cover,
                 alignment: Alignment.topCenter,
+                filterQuality: FilterQuality.medium,
+                loadingBuilder: (context, child, loadingProgress) {
+                  if (loadingProgress == null) return child;
+                  return _buildFallback();
+                },
                 errorBuilder: (_, _, _) => _buildFallback(),
               );
             }

@@ -104,7 +104,7 @@ class _MainShellState extends State<MainShell> {
           ),
           bottomNavigationBar: Container(
             decoration: BoxDecoration(
-              color: palette.surfaceLow,
+              color: palette.appBarBackground,
               border: Border(
                 top: BorderSide(color: palette.border, width: 1),
               ),

@@ -806,6 +806,7 @@ class _StandingsScreenState extends State<StandingsScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final palette = PitWallPalette.of(context);
     final activeAccent =
         _isF1Selected ? AppColors.f1Red : AppColors.motoGpOrange;
     final isDriversTab = _activeTab == _StandingsTab.drivers;
@@ -821,10 +822,10 @@ class _StandingsScreenState extends State<StandingsScreen> {
           // 1. Sticky Header
           Container(
             decoration: BoxDecoration(
-              color: AppColors.background.withValues(alpha: 0.96),
+              color: palette.appBarBackground,
               border: Border(
                 bottom: BorderSide(
-                  color: AppColors.border.withValues(alpha: 0.6),
+                  color: palette.border,
                   width: 1,
                 ),
               ),
@@ -846,19 +847,19 @@ class _StandingsScreenState extends State<StandingsScreen> {
                         children: [
                           if (widget.showBackButton) ...[
                             Material(
-                              color: AppColors.surfaceElevated,
-                              shape: const CircleBorder(
-                                side: BorderSide(color: AppColors.border),
+                              color: palette.surfaceElevated,
+                              shape: CircleBorder(
+                                side: BorderSide(color: palette.border),
                               ),
                               clipBehavior: Clip.antiAlias,
                               child: InkWell(
                                 onTap: () => Navigator.of(context).pop(),
-                                child: const SizedBox(
+                                child: SizedBox(
                                   width: 36,
                                   height: 36,
                                   child: Icon(
                                     Icons.arrow_back_rounded,
-                                    color: AppColors.textPrimary,
+                                    color: palette.textPrimary,
                                     size: 19,
                                   ),
                                 ),
@@ -869,68 +870,68 @@ class _StandingsScreenState extends State<StandingsScreen> {
                           Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
-                          Text(
-                            'STANDINGS',
-                            style: GoogleFonts.rajdhani(
-                              color: AppColors.textPrimary,
-                              fontSize: 22,
-                              fontWeight: FontWeight.w700,
-                              letterSpacing: 0.6,
-                              height: 1.0,
-                            ),
-                          ),
-                          const SizedBox(height: 4),
-                          Row(
-                            children: [
                               Text(
-                                '2026 Season',
-                                style: AppTextStyles.bodySm(
-                                  color: AppColors.textSecondary,
+                                'STANDINGS',
+                                style: GoogleFonts.rajdhani(
+                                  color: palette.textPrimary,
+                                  fontSize: 22,
+                                  fontWeight: FontWeight.w700,
+                                  letterSpacing: 0.6,
+                                  height: 1.0,
                                 ),
                               ),
-                              const SizedBox(width: 8),
-                              Container(
-                                padding: const EdgeInsets.symmetric(
-                                  horizontal: 8,
-                                  vertical: 2,
-                                ),
-                                decoration: BoxDecoration(
-                                  color: AppColors.success.withValues(
-                                    alpha: 0.15,
-                                  ),
-                                  borderRadius: BorderRadius.circular(999),
-                                  border: Border.all(
-                                    color: AppColors.success.withValues(
-                                      alpha: 0.4,
+                              const SizedBox(height: 4),
+                              Row(
+                                children: [
+                                  Text(
+                                    '2026 Season',
+                                    style: AppTextStyles.bodySm(
+                                      color: palette.textSecondary,
                                     ),
                                   ),
-                                ),
-                                child: Row(
-                                  mainAxisSize: MainAxisSize.min,
-                                  children: [
-                                    Container(
-                                      width: 6,
-                                      height: 6,
-                                      decoration: const BoxDecoration(
-                                        shape: BoxShape.circle,
-                                        color: AppColors.success,
+                                  const SizedBox(width: 8),
+                                  Container(
+                                    padding: const EdgeInsets.symmetric(
+                                      horizontal: 8,
+                                      vertical: 2,
+                                    ),
+                                    decoration: BoxDecoration(
+                                      color: AppColors.success.withValues(
+                                        alpha: 0.15,
+                                      ),
+                                      borderRadius: BorderRadius.circular(999),
+                                      border: Border.all(
+                                        color: AppColors.success.withValues(
+                                          alpha: 0.4,
+                                        ),
                                       ),
                                     ),
-                                    const SizedBox(width: 5),
-                                    Text(
-                                      'LIVE',
-                                      style: AppTextStyles.labelSm(
-                                        color: AppColors.success,
-                                        fontWeight: FontWeight.w600,
-                                      ).copyWith(fontSize: 10),
+                                    child: Row(
+                                      mainAxisSize: MainAxisSize.min,
+                                      children: [
+                                        Container(
+                                          width: 6,
+                                          height: 6,
+                                          decoration: const BoxDecoration(
+                                            shape: BoxShape.circle,
+                                            color: AppColors.success,
+                                          ),
+                                        ),
+                                        const SizedBox(width: 5),
+                                        Text(
+                                          'LIVE',
+                                          style: AppTextStyles.labelSm(
+                                            color: AppColors.success,
+                                            fontWeight: FontWeight.w600,
+                                          ).copyWith(fontSize: 10),
+                                        ),
+                                      ],
                                     ),
-                                  ],
-                                ),
+                                  ),
+                                ],
                               ),
                             ],
                           ),
-                        ],
-                      ),
                         ],
                       ),
                       UserAvatarBadge(
@@ -963,9 +964,9 @@ class _StandingsScreenState extends State<StandingsScreen> {
                     Container(
                       padding: const EdgeInsets.all(4),
                       decoration: BoxDecoration(
-                        color: AppColors.surface,
+                        color: palette.surface,
                         borderRadius: BorderRadius.circular(999),
-                        border: Border.all(color: AppColors.border),
+                        border: Border.all(color: palette.border),
                       ),
                       child: Row(
                         children: [
@@ -1042,7 +1043,7 @@ class _StandingsScreenState extends State<StandingsScreen> {
 
     if (widget.showBackButton) {
       return Scaffold(
-        backgroundColor: AppColors.background,
+        backgroundColor: palette.background,
         body: content,
       );
     }
@@ -1063,6 +1064,7 @@ class _SubTabButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final palette = PitWallPalette.of(context);
     return GestureDetector(
       onTap: onTap,
       behavior: HitTestBehavior.opaque,
@@ -1071,14 +1073,14 @@ class _SubTabButton extends StatelessWidget {
         curve: Curves.easeOut,
         padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 12),
         decoration: BoxDecoration(
-          color: isActive ? AppColors.textPrimary : Colors.transparent,
+          color: isActive ? palette.textPrimary : Colors.transparent,
           borderRadius: BorderRadius.circular(999),
         ),
         alignment: Alignment.center,
         child: Text(
           label,
           style: AppTextStyles.labelMd(
-            color: isActive ? AppColors.background : AppColors.textSecondary,
+            color: isActive ? palette.background : palette.textSecondary,
             fontWeight: isActive ? FontWeight.w700 : FontWeight.w500,
           ),
         ),
@@ -1134,12 +1136,13 @@ class _StandingCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final palette = PitWallPalette.of(context);
     return Material(
-      color: AppColors.surface,
+      color: palette.surface,
       clipBehavior: Clip.antiAlias,
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(20),
-        side: const BorderSide(color: AppColors.border),
+        side: BorderSide(color: palette.border),
       ),
       child: InkWell(
         onTap: onDetailTap,
@@ -1187,7 +1190,7 @@ class _StandingCard extends StatelessWidget {
                         style: GoogleFonts.rajdhani(
                           color: isLeader
                               ? AppColors.metallicGold
-                              : AppColors.textSecondary,
+                              : palette.textSecondary,
                           fontSize: 30,
                           fontWeight: FontWeight.w700,
                           height: 1.0,
@@ -1215,7 +1218,7 @@ class _StandingCard extends StatelessWidget {
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
                             style: GoogleFonts.rajdhani(
-                              color: AppColors.textPrimary,
+                              color: palette.textPrimary,
                               fontSize: 20,
                               fontWeight: FontWeight.w700,
                               letterSpacing: 0.4,
@@ -1229,7 +1232,7 @@ class _StandingCard extends StatelessWidget {
                               runSpacing: 6,
                               children: driverChips.map((chipName) {
                                 return Material(
-                                  color: AppColors.surfaceElevated,
+                                  color: palette.surfaceElevated,
                                   clipBehavior: Clip.antiAlias,
                                   shape: RoundedRectangleBorder(
                                     borderRadius: BorderRadius.circular(999),
@@ -1250,15 +1253,15 @@ class _StandingCard extends StatelessWidget {
                                           Text(
                                             _shortChipLabel(chipName),
                                             style: AppTextStyles.labelSm(
-                                              color: AppColors.textPrimary,
+                                              color: palette.textPrimary,
                                               fontWeight: FontWeight.w600,
                                             ).copyWith(fontSize: 10.5),
                                           ),
                                           const SizedBox(width: 3),
-                                          const Icon(
+                                          Icon(
                                             Icons.north_east_rounded,
                                             size: 11,
-                                            color: AppColors.onPrimaryContainer,
+                                            color: palette.linkAccent,
                                           ),
                                         ],
                                       ),
@@ -1273,7 +1276,7 @@ class _StandingCard extends StatelessWidget {
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
                               style: AppTextStyles.bodySm(
-                                color: AppColors.textSecondary,
+                                color: palette.textSecondary,
                               ),
                             )
                           else
@@ -1293,7 +1296,7 @@ class _StandingCard extends StatelessWidget {
                                     maxLines: 1,
                                     overflow: TextOverflow.ellipsis,
                                     style: AppTextStyles.bodySm(
-                                      color: AppColors.textSecondary,
+                                      color: palette.textSecondary,
                                     ),
                                   ),
                                 ),
@@ -1309,7 +1312,7 @@ class _StandingCard extends StatelessWidget {
                         Text(
                           pts,
                           style: GoogleFonts.rajdhani(
-                            color: AppColors.textPrimary,
+                            color: palette.textPrimary,
                             fontSize: 26,
                             fontWeight: FontWeight.w700,
                             height: 1.0,
@@ -1320,7 +1323,7 @@ class _StandingCard extends StatelessWidget {
                         Text(
                           'PTS',
                           style: AppTextStyles.labelSm(
-                            color: AppColors.textSecondary,
+                            color: palette.textSecondary,
                             fontWeight: FontWeight.w600,
                           ).copyWith(fontSize: 10),
                         ),
@@ -1330,7 +1333,7 @@ class _StandingCard extends StatelessWidget {
                           style: AppTextStyles.telemetrySm(
                             color: isLeader
                                 ? AppColors.success
-                                : AppColors.textSecondary,
+                                : palette.textSecondary,
                           ),
                         ),
                       ],
@@ -1344,7 +1347,7 @@ class _StandingCard extends StatelessWidget {
                   child: LinearProgressIndicator(
                     value: pointsRatio,
                     minHeight: 4,
-                    backgroundColor: AppColors.surfaceLow,
+                    backgroundColor: palette.surfaceLow,
                     valueColor: AlwaysStoppedAnimation<Color>(
                       isLeader
                           ? AppColors.metallicGold
@@ -1365,12 +1368,12 @@ class _StandingCard extends StatelessWidget {
                         decoration: BoxDecoration(
                           color: isLeader
                               ? AppColors.metallicGold.withValues(alpha: 0.15)
-                              : AppColors.surfaceElevated,
+                              : palette.surfaceElevated,
                           borderRadius: BorderRadius.circular(999),
                           border: Border.all(
                             color: isLeader
                                 ? AppColors.metallicGold.withValues(alpha: 0.4)
-                                : AppColors.border,
+                                : palette.border,
                           ),
                         ),
                         child: Text(
@@ -1380,7 +1383,7 @@ class _StandingCard extends StatelessWidget {
                           style: AppTextStyles.labelSm(
                             color: isLeader
                                 ? AppColors.metallicGold
-                                : AppColors.textSecondary,
+                                : palette.textSecondary,
                             fontWeight: FontWeight.w600,
                           ),
                         ),
@@ -1388,11 +1391,11 @@ class _StandingCard extends StatelessWidget {
                     ),
                     const SizedBox(width: 8),
                     Material(
-                      color: AppColors.surfaceElevated,
+                      color: palette.surfaceElevated,
                       clipBehavior: Clip.antiAlias,
                       shape: RoundedRectangleBorder(
                         borderRadius: BorderRadius.circular(999),
-                        side: const BorderSide(color: AppColors.border),
+                        side: BorderSide(color: palette.border),
                       ),
                       child: InkWell(
                         onTap: onDetailTap,
@@ -1404,7 +1407,7 @@ class _StandingCard extends StatelessWidget {
                           child: Text(
                             'View Detail >>>',
                             style: AppTextStyles.labelSm(
-                              color: AppColors.textPrimary,
+                              color: palette.textPrimary,
                               fontWeight: FontWeight.w600,
                             ),
                           ),
@@ -1442,18 +1445,20 @@ class _PodiumShowcase extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final palette = PitWallPalette.of(context);
     return Container(
       padding: const EdgeInsets.fromLTRB(12, 14, 12, 12),
       decoration: BoxDecoration(
-        color: AppColors.surface,
+        color: palette.surface,
         borderRadius: BorderRadius.circular(20),
-        border: Border.all(color: AppColors.border),
+        border: Border.all(color: palette.border),
+        boxShadow: palette.cardShadow,
         gradient: LinearGradient(
           begin: Alignment.topCenter,
           end: Alignment.bottomCenter,
           colors: [
             AppColors.metallicGold.withValues(alpha: 0.1),
-            AppColors.surface,
+            palette.surface,
           ],
         ),
       ),
@@ -1464,7 +1469,7 @@ class _PodiumShowcase extends StatelessWidget {
             child: _PodiumColumn(
               entry: p2,
               rankLabel: 'P2',
-              medalColor: const Color(0xFFCBD5E1),
+              medalColor: const Color(0xFF94A3B8),
               isCenter: false,
               isTeamTab: isTeamTab,
               isMotoGP: isMotoGP,
@@ -1531,6 +1536,7 @@ class _PodiumColumn extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final palette = PitWallPalette.of(context);
     final name = (entry['name'] as String?) ?? '';
     final pts = (entry['pts'] as String?) ?? '0';
     final color = (entry['color'] as Color?) ?? medalColor;
@@ -1540,12 +1546,12 @@ class _PodiumColumn extends StatelessWidget {
     return Material(
       color: isCenter
           ? medalColor.withValues(alpha: 0.12)
-          : AppColors.surfaceLow,
+          : palette.surfaceLow,
       clipBehavior: Clip.antiAlias,
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(16),
         side: BorderSide(
-          color: isCenter ? medalColor.withValues(alpha: 0.65) : AppColors.border,
+          color: isCenter ? medalColor.withValues(alpha: 0.65) : palette.border,
           width: isCenter ? 1.3 : 1,
         ),
       ),
@@ -1597,13 +1603,13 @@ class _PodiumColumn extends StatelessWidget {
                 _shortTitle().toUpperCase(),
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
-                style: AppTextStyles.titleSm(color: AppColors.textPrimary),
+                style: AppTextStyles.titleSm(color: palette.textPrimary),
               ),
               const SizedBox(height: 2),
               Text(
                 '$pts PTS',
                 style: AppTextStyles.telemetrySm(
-                  color: isCenter ? medalColor : AppColors.textSecondary,
+                  color: isCenter ? medalColor : palette.textSecondary,
                 ).copyWith(fontSize: 10.5, fontWeight: FontWeight.w700),
               ),
             ],
@@ -1627,12 +1633,15 @@ class _HighlightMiniCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final palette = PitWallPalette.of(context);
+    final resolvedAccent =
+        accent == AppColors.textPrimary ? palette.textPrimary : accent;
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 9),
       decoration: BoxDecoration(
-        color: AppColors.surface,
+        color: palette.surface,
         borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: AppColors.border),
+        border: Border.all(color: palette.border),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -1642,7 +1651,7 @@ class _HighlightMiniCard extends StatelessWidget {
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
             style: AppTextStyles.labelSm(
-              color: AppColors.textMuted,
+              color: palette.textMuted,
               fontWeight: FontWeight.w600,
             ).copyWith(fontSize: 9),
           ),
@@ -1651,7 +1660,7 @@ class _HighlightMiniCard extends StatelessWidget {
             value,
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
-            style: AppTextStyles.telemetrySm(color: accent)
+            style: AppTextStyles.telemetrySm(color: resolvedAccent)
                 .copyWith(fontSize: 11.5, fontWeight: FontWeight.w700),
           ),
         ],
@@ -1713,12 +1722,13 @@ class _LegendCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final palette = PitWallPalette.of(context);
     return Material(
-      color: AppColors.surface,
+      color: palette.surface,
       clipBehavior: Clip.antiAlias,
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(20),
-        side: const BorderSide(color: AppColors.border),
+        side: BorderSide(color: palette.border),
       ),
       child: InkWell(
         onTap: onTap,
@@ -1771,7 +1781,7 @@ class _LegendCard extends StatelessWidget {
                         Text(
                           legend.era,
                           style: AppTextStyles.telemetrySm(
-                            color: AppColors.textSecondary,
+                            color: palette.textSecondary,
                           ).copyWith(fontSize: 10),
                         ),
                       ],
@@ -1782,7 +1792,7 @@ class _LegendCard extends StatelessWidget {
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: GoogleFonts.rajdhani(
-                        color: AppColors.textPrimary,
+                        color: palette.textPrimary,
                         fontSize: 19,
                         fontWeight: FontWeight.w700,
                         letterSpacing: 0.3,
@@ -1795,16 +1805,16 @@ class _LegendCard extends StatelessWidget {
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: AppTextStyles.bodySm(
-                        color: AppColors.textSecondary,
+                        color: palette.textSecondary,
                       ),
                     ),
                   ],
                 ),
               ),
               const SizedBox(width: 8),
-              const Icon(
+              Icon(
                 Icons.chevron_right_rounded,
-                color: AppColors.textMuted,
+                color: palette.textMuted,
                 size: 20,
               ),
             ],

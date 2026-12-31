@@ -13,12 +13,14 @@ class SeriesToggle extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final palette = PitWallPalette.of(context);
     return Container(
       padding: const EdgeInsets.all(4),
       decoration: BoxDecoration(
-        color: AppColors.surface,
+        color: palette.surface,
         borderRadius: BorderRadius.circular(999),
-        border: Border.all(color: AppColors.border),
+        border: Border.all(color: palette.border),
+        boxShadow: palette.cardShadow,
       ),
       child: Row(
         children: [
@@ -27,7 +29,8 @@ class SeriesToggle extends StatelessWidget {
               label: 'Formula 1',
               isActive: isF1Selected,
               activeColor: AppColors.f1Red,
-              activeTextColor: AppColors.onF1Red,
+              activeTextColor: Colors.white,
+              inactiveTextColor: palette.textSecondary,
               onTap: () => onChanged(true),
             ),
           ),
@@ -37,7 +40,8 @@ class SeriesToggle extends StatelessWidget {
               label: 'MotoGP',
               isActive: !isF1Selected,
               activeColor: AppColors.motoGpOrange,
-              activeTextColor: AppColors.onMotoGpOrange,
+              activeTextColor: Colors.white,
+              inactiveTextColor: palette.textSecondary,
               onTap: () => onChanged(false),
             ),
           ),
@@ -52,6 +56,7 @@ class _ToggleItem extends StatelessWidget {
   final bool isActive;
   final Color activeColor;
   final Color activeTextColor;
+  final Color inactiveTextColor;
   final VoidCallback onTap;
 
   const _ToggleItem({
@@ -59,6 +64,7 @@ class _ToggleItem extends StatelessWidget {
     required this.isActive,
     required this.activeColor,
     required this.activeTextColor,
+    required this.inactiveTextColor,
     required this.onTap,
   });
 
@@ -77,8 +83,8 @@ class _ToggleItem extends StatelessWidget {
           boxShadow: isActive
               ? [
                   BoxShadow(
-                    color: activeColor.withValues(alpha: 0.35),
-                    blurRadius: 14,
+                    color: activeColor.withValues(alpha: 0.30),
+                    blurRadius: 12,
                     spreadRadius: 0,
                   ),
                 ]
@@ -88,7 +94,7 @@ class _ToggleItem extends StatelessWidget {
         child: Text(
           label,
           style: AppTextStyles.labelMd(
-            color: isActive ? activeTextColor : AppColors.textSecondary,
+            color: isActive ? activeTextColor : inactiveTextColor,
             fontWeight: isActive ? FontWeight.w700 : FontWeight.w500,
           ),
         ),

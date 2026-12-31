@@ -203,6 +203,7 @@ class _PaddockNewsScreenState extends State<PaddockNewsScreen> {
           }).toList();
 
     if (filtered.isEmpty) {
+      final palette = PitWallPalette.of(context);
       return Center(
         child: ConstrainedBox(
           constraints: const BoxConstraints(maxWidth: AppTheme.maxContentWidth),
@@ -212,28 +213,28 @@ class _PaddockNewsScreenState extends State<PaddockNewsScreen> {
               width: double.infinity,
               padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 28),
               decoration: BoxDecoration(
-                color: AppColors.surface,
+                color: palette.surface,
                 borderRadius: BorderRadius.circular(20),
-                border: Border.all(color: AppColors.border),
+                border: Border.all(color: palette.border),
               ),
               child: Column(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  const Icon(
+                  Icon(
                     Icons.article_outlined,
-                    color: AppColors.textSecondary,
+                    color: palette.textSecondary,
                     size: 32,
                   ),
                   const SizedBox(height: 10),
                   Text(
                     'No articles found',
-                    style: AppTextStyles.titleMd(color: AppColors.textPrimary),
+                    style: AppTextStyles.titleMd(color: palette.textPrimary),
                   ),
                   const SizedBox(height: 4),
                   Text(
                     'Try another category filter or search keyword.',
                     textAlign: TextAlign.center,
-                    style: AppTextStyles.bodySm(color: AppColors.textSecondary),
+                    style: AppTextStyles.bodySm(color: palette.textSecondary),
                   ),
                 ],
               ),
@@ -328,22 +329,23 @@ class _PaddockNewsScreenState extends State<PaddockNewsScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final palette = PitWallPalette.of(context);
     final fallbackFiltered = _articles
         .where((a) => _matchesTopicFilter(a, _selectedFilter))
         .toList();
 
     return Scaffold(
-      backgroundColor: AppColors.background,
+      backgroundColor: palette.background,
       body: SafeArea(
         child: Column(
           children: [
             // 1. Sticky Header
             Container(
               decoration: BoxDecoration(
-                color: AppColors.background.withValues(alpha: 0.96),
+                color: palette.appBarBackground,
                 border: Border(
                   bottom: BorderSide(
-                    color: AppColors.border.withValues(alpha: 0.6),
+                    color: palette.border,
                     width: 1,
                   ),
                 ),
@@ -361,19 +363,19 @@ class _PaddockNewsScreenState extends State<PaddockNewsScreen> {
                     child: Row(
                       children: [
                         Material(
-                          color: AppColors.surface,
-                          shape: const CircleBorder(
-                            side: BorderSide(color: AppColors.border),
+                          color: palette.surfaceElevated,
+                          shape: CircleBorder(
+                            side: BorderSide(color: palette.border),
                           ),
                           clipBehavior: Clip.antiAlias,
                           child: InkWell(
                             onTap: () => Navigator.of(context).pop(),
-                            child: const SizedBox(
+                            child: SizedBox(
                               width: 36,
                               height: 36,
                               child: Icon(
                                 Icons.arrow_back_rounded,
-                                color: AppColors.textPrimary,
+                                color: palette.textPrimary,
                                 size: 20,
                               ),
                             ),
@@ -386,7 +388,7 @@ class _PaddockNewsScreenState extends State<PaddockNewsScreen> {
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
                             style: GoogleFonts.rajdhani(
-                              color: AppColors.textPrimary,
+                              color: palette.textPrimary,
                               fontSize: 22,
                               fontWeight: FontWeight.w700,
                               letterSpacing: 0.6,
@@ -396,13 +398,13 @@ class _PaddockNewsScreenState extends State<PaddockNewsScreen> {
                         ),
                         Material(
                           color: _showSearch
-                              ? AppColors.surfaceElevated
-                              : AppColors.surface,
+                              ? palette.surfaceElevated
+                              : palette.surface,
                           shape: CircleBorder(
                             side: BorderSide(
                               color: _showSearch
                                   ? AppColors.primary
-                                  : AppColors.border,
+                                  : palette.border,
                             ),
                           ),
                           clipBehavior: Clip.antiAlias,
@@ -423,7 +425,7 @@ class _PaddockNewsScreenState extends State<PaddockNewsScreen> {
                                 _showSearch
                                     ? Icons.close_rounded
                                     : Icons.search_rounded,
-                                color: AppColors.textPrimary,
+                                color: palette.textPrimary,
                                 size: 20,
                               ),
                             ),
@@ -449,26 +451,26 @@ class _PaddockNewsScreenState extends State<PaddockNewsScreen> {
                       controller: _searchController,
                       autofocus: true,
                       onChanged: (val) => setState(() => _searchQuery = val),
-                      style: AppTextStyles.bodyMd(color: AppColors.textPrimary),
+                      style: AppTextStyles.bodyMd(color: palette.textPrimary),
                       decoration: InputDecoration(
                         hintText: 'Search paddock stories...',
                         hintStyle: AppTextStyles.bodyMd(
-                          color: AppColors.textMuted,
+                          color: palette.textMuted,
                         ),
-                        prefixIcon: const Icon(
+                        prefixIcon: Icon(
                           Icons.search_rounded,
-                          color: AppColors.textSecondary,
+                          color: palette.textSecondary,
                           size: 20,
                         ),
                         filled: true,
-                        fillColor: AppColors.surface,
+                        fillColor: palette.surface,
                         contentPadding: const EdgeInsets.symmetric(
                           horizontal: 14,
                           vertical: 10,
                         ),
                         enabledBorder: OutlineInputBorder(
                           borderRadius: BorderRadius.circular(999),
-                          borderSide: const BorderSide(color: AppColors.border),
+                          borderSide: BorderSide(color: palette.border),
                         ),
                         focusedBorder: OutlineInputBorder(
                           borderRadius: BorderRadius.circular(999),
@@ -515,13 +517,13 @@ class _PaddockNewsScreenState extends State<PaddockNewsScreen> {
                             ),
                             decoration: BoxDecoration(
                               color: isActive
-                                  ? AppColors.textPrimary
-                                  : AppColors.surface,
+                                  ? palette.textPrimary
+                                  : palette.surface,
                               borderRadius: BorderRadius.circular(999),
                               border: Border.all(
                                 color: isActive
-                                    ? AppColors.textPrimary
-                                    : AppColors.border,
+                                    ? palette.textPrimary
+                                    : palette.border,
                               ),
                             ),
                             child: Row(
@@ -542,8 +544,8 @@ class _PaddockNewsScreenState extends State<PaddockNewsScreen> {
                                   filter,
                                   style: AppTextStyles.labelMd(
                                     color: isActive
-                                        ? AppColors.background
-                                        : AppColors.textSecondary,
+                                        ? palette.background
+                                        : palette.textSecondary,
                                     fontWeight: isActive
                                         ? FontWeight.w700
                                         : FontWeight.w500,
@@ -594,7 +596,7 @@ class _FeaturedArticleCard extends StatelessWidget {
 
   const _FeaturedArticleCard({required this.article, required this.onTap});
 
-  Widget _buildFallbackHero(Color accent) {
+  Widget _buildFallbackHero(Color accent, PitWallPalette palette) {
     return Container(
       decoration: BoxDecoration(
         gradient: LinearGradient(
@@ -602,8 +604,8 @@ class _FeaturedArticleCard extends StatelessWidget {
           end: Alignment.bottomRight,
           colors: [
             accent.withValues(alpha: 0.34),
-            AppColors.surfaceElevated,
-            AppColors.surface,
+            palette.surfaceElevated,
+            palette.surface,
           ],
         ),
       ),
@@ -619,19 +621,17 @@ class _FeaturedArticleCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final palette = PitWallPalette.of(context);
     final accent = (article['color'] as Color?) ?? AppColors.f1Red;
     final tag = ((article['tag'] as String?) ?? 'F1').toUpperCase();
-    final isMotoGp = tag == 'MOTOGP';
-    final badgeTextColor =
-        isMotoGp ? AppColors.onMotoGpOrange : AppColors.onF1Red;
     final imageUrl = ((article['imageUrl'] as String?) ?? '').trim();
 
     return Material(
-      color: AppColors.surface,
+      color: palette.surface,
       clipBehavior: Clip.antiAlias,
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(20),
-        side: const BorderSide(color: AppColors.border),
+        side: BorderSide(color: palette.border),
       ),
       child: InkWell(
         onTap: onTap,
@@ -648,10 +648,11 @@ class _FeaturedArticleCard extends StatelessWidget {
                     Image.network(
                       imageUrl,
                       fit: BoxFit.cover,
-                      errorBuilder: (_, _, _) => _buildFallbackHero(accent),
+                      errorBuilder: (_, _, _) =>
+                          _buildFallbackHero(accent, palette),
                     )
                   else
-                    _buildFallbackHero(accent),
+                    _buildFallbackHero(accent, palette),
                   // Bottom fade into card surface
                   Positioned.fill(
                     child: DecoratedBox(
@@ -662,7 +663,7 @@ class _FeaturedArticleCard extends StatelessWidget {
                           stops: const [0.45, 1.0],
                           colors: [
                             Colors.transparent,
-                            AppColors.surface,
+                            palette.surface,
                           ],
                         ),
                       ),
@@ -683,7 +684,7 @@ class _FeaturedArticleCard extends StatelessWidget {
                       child: Text(
                         '$tag • BREAKING',
                         style: AppTextStyles.labelSm(
-                          color: badgeTextColor,
+                          color: Colors.white,
                           fontWeight: FontWeight.w700,
                         ).copyWith(fontSize: 10),
                       ),
@@ -702,7 +703,7 @@ class _FeaturedArticleCard extends StatelessWidget {
                     maxLines: 2,
                     overflow: TextOverflow.ellipsis,
                     style: GoogleFonts.rajdhani(
-                      color: AppColors.textPrimary,
+                      color: palette.textPrimary,
                       fontSize: 20,
                       fontWeight: FontWeight.w700,
                       height: 1.2,
@@ -712,7 +713,7 @@ class _FeaturedArticleCard extends StatelessWidget {
                   Text(
                     '${article['timeAgo']} • ${article['readTime']}',
                     style: AppTextStyles.telemetrySm(
-                      color: AppColors.textSecondary,
+                      color: palette.textSecondary,
                     ),
                   ),
                 ],
@@ -731,19 +732,19 @@ class _CompactNewsCard extends StatelessWidget {
 
   const _CompactNewsCard({required this.article, required this.onTap});
 
-  Widget _buildFallbackThumb(Color accent) {
+  Widget _buildFallbackThumb(Color accent, PitWallPalette palette) {
     return Container(
       width: 74,
       height: 74,
       decoration: BoxDecoration(
         borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: AppColors.border),
+        border: Border.all(color: palette.border),
         gradient: LinearGradient(
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
           colors: [
             accent.withValues(alpha: 0.24),
-            AppColors.surfaceElevated,
+            palette.surfaceElevated,
           ],
         ),
       ),
@@ -757,6 +758,7 @@ class _CompactNewsCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final palette = PitWallPalette.of(context);
     final accent = (article['color'] as Color?) ?? AppColors.f1Red;
     final tag = ((article['tag'] as String?) ?? 'F1').toUpperCase();
     final imageUrl = ((article['imageUrl'] as String?) ?? '').trim();
@@ -766,25 +768,25 @@ class _CompactNewsCard extends StatelessWidget {
     final Color pillText;
 
     if (tag == 'F1') {
-      pillBg = AppColors.f1RedContainer;
-      pillBorder = AppColors.f1Red.withValues(alpha: 0.5);
-      pillText = AppColors.onF1RedContainer;
+      pillBg = AppColors.f1Red.withValues(alpha: 0.14);
+      pillBorder = AppColors.f1Red.withValues(alpha: 0.45);
+      pillText = AppColors.f1Red;
     } else if (tag == 'MOTOGP') {
-      pillBg = AppColors.motoGpOrangeContainer;
-      pillBorder = AppColors.motoGpOrange.withValues(alpha: 0.5);
-      pillText = AppColors.onMotoGpOrangeContainer;
+      pillBg = AppColors.motoGpOrange.withValues(alpha: 0.14);
+      pillBorder = AppColors.motoGpOrange.withValues(alpha: 0.45);
+      pillText = AppColors.motoGpOrange;
     } else {
-      pillBg = AppColors.surfaceHighest;
-      pillBorder = AppColors.outline;
-      pillText = AppColors.textSecondary;
+      pillBg = palette.surfaceElevated;
+      pillBorder = palette.border;
+      pillText = palette.textSecondary;
     }
 
     return Material(
-      color: AppColors.surface,
+      color: palette.surface,
       clipBehavior: Clip.antiAlias,
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(20),
-        side: const BorderSide(color: AppColors.border),
+        side: BorderSide(color: palette.border),
       ),
       child: InkWell(
         onTap: onTap,
@@ -801,12 +803,13 @@ class _CompactNewsCard extends StatelessWidget {
                     child: Image.network(
                       imageUrl,
                       fit: BoxFit.cover,
-                      errorBuilder: (_, _, _) => _buildFallbackThumb(accent),
+                      errorBuilder: (_, _, _) =>
+                          _buildFallbackThumb(accent, palette),
                     ),
                   ),
                 )
               else
-                _buildFallbackThumb(accent),
+                _buildFallbackThumb(accent, palette),
               const SizedBox(width: 12),
               Expanded(
                 child: Column(
@@ -839,7 +842,7 @@ class _CompactNewsCard extends StatelessWidget {
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
                             style: AppTextStyles.telemetrySm(
-                              color: AppColors.textSecondary,
+                              color: palette.textSecondary,
                             ),
                           ),
                         ),
@@ -851,7 +854,7 @@ class _CompactNewsCard extends StatelessWidget {
                       maxLines: 2,
                       overflow: TextOverflow.ellipsis,
                       style: AppTextStyles.titleSm(
-                        color: AppColors.textPrimary,
+                        color: palette.textPrimary,
                       ),
                     ),
                   ],

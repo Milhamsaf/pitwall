@@ -63,6 +63,7 @@ class CircuitsHubScreen extends StatelessWidget {
     return ValueListenableBuilder<PitWallPreferences>(
       valueListenable: UserPreferencesService.instance.notifier,
       builder: (context, prefs, _) {
+        final palette = PitWallPalette.of(context);
         final strings = AppStrings.of(prefs.language);
 
         return SafeArea(
@@ -71,10 +72,10 @@ class CircuitsHubScreen extends StatelessWidget {
               // 1. Sticky Header
               Container(
                 decoration: BoxDecoration(
-                  color: AppColors.background.withValues(alpha: 0.96),
+                  color: palette.appBarBackground,
                   border: Border(
                     bottom: BorderSide(
-                      color: AppColors.border.withValues(alpha: 0.6),
+                      color: palette.border,
                       width: 1,
                     ),
                   ),
@@ -98,7 +99,7 @@ class CircuitsHubScreen extends StatelessWidget {
                               Text(
                                 strings.circuitsTitle,
                                 style: GoogleFonts.rajdhani(
-                                  color: AppColors.textPrimary,
+                                  color: palette.textPrimary,
                                   fontSize: 22,
                                   fontWeight: FontWeight.w700,
                                   letterSpacing: 0.6,
@@ -109,14 +110,14 @@ class CircuitsHubScreen extends StatelessWidget {
                               Text(
                                 strings.circuitsSubtitle,
                                 style: AppTextStyles.bodySm(
-                                  color: AppColors.textSecondary,
+                                  color: palette.textSecondary,
                                 ),
                               ),
                             ],
                           ),
                           if (onOpenProfile != null)
                             Material(
-                              color: AppColors.surfaceElevated,
+                              color: palette.surfaceElevated,
                               shape: CircleBorder(
                                 side: BorderSide(
                                   color: AppColors.f1Red.withValues(alpha: 0.65),
@@ -126,12 +127,12 @@ class CircuitsHubScreen extends StatelessWidget {
                               clipBehavior: Clip.antiAlias,
                               child: InkWell(
                                 onTap: onOpenProfile,
-                                child: const SizedBox(
+                                child: SizedBox(
                                   width: 36,
                                   height: 36,
                                   child: Icon(
                                     Icons.person_rounded,
-                                    color: AppColors.textPrimary,
+                                    color: palette.textPrimary,
                                     size: 20,
                                   ),
                                 ),
@@ -160,7 +161,7 @@ class CircuitsHubScreen extends StatelessWidget {
                             Text(
                               strings.circuitsSelectSeries,
                               style: AppTextStyles.labelSm(
-                                color: AppColors.textSecondary,
+                                color: palette.textSecondary,
                                 fontWeight: FontWeight.w700,
                               ).copyWith(letterSpacing: 0.9),
                             ),
@@ -198,9 +199,10 @@ class CircuitsHubScreen extends StatelessWidget {
                             Container(
                               padding: const EdgeInsets.all(15),
                               decoration: BoxDecoration(
-                                color: AppColors.surface,
+                                color: palette.surface,
                                 borderRadius: BorderRadius.circular(20),
-                                border: Border.all(color: AppColors.border),
+                                border: Border.all(color: palette.border),
+                                boxShadow: palette.cardShadow,
                               ),
                               child: Column(
                                 crossAxisAlignment: CrossAxisAlignment.start,
@@ -212,7 +214,9 @@ class CircuitsHubScreen extends StatelessWidget {
                                         label: strings.isId
                                             ? 'TOTAL TREK'
                                             : 'TOTAL TRACKS',
-                                        accent: AppColors.metallicGold,
+                                        accent: palette.isLight
+                                            ? const Color(0xFFB45309)
+                                            : AppColors.metallicGold,
                                       ),
                                       const SizedBox(width: 8),
                                       _StatMiniPill(
@@ -232,7 +236,7 @@ class CircuitsHubScreen extends StatelessWidget {
                                   Text(
                                     strings.circuitsInfoStrip,
                                     style: AppTextStyles.bodySm(
-                                      color: AppColors.textSecondary,
+                                      color: palette.textSecondary,
                                     ).copyWith(height: 1.4),
                                   ),
                                   const SizedBox(height: 12),
@@ -331,8 +335,9 @@ class _SeriesSelectorCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final palette = PitWallPalette.of(context);
     return Material(
-      color: AppColors.surface,
+      color: palette.surface,
       borderRadius: BorderRadius.circular(20),
       clipBehavior: Clip.antiAlias,
       child: InkWell(
@@ -348,9 +353,9 @@ class _SeriesSelectorCard extends StatelessWidget {
               begin: Alignment.topLeft,
               end: Alignment.bottomRight,
               colors: [
-                accentColor.withValues(alpha: 0.22),
-                AppColors.surface,
-                AppColors.surfaceLow,
+                accentColor.withValues(alpha: palette.isLight ? 0.12 : 0.22),
+                palette.surface,
+                palette.surfaceLow,
               ],
             ),
           ),
@@ -387,10 +392,10 @@ class _SeriesSelectorCard extends StatelessWidget {
                                   vertical: 3,
                                 ),
                                 decoration: BoxDecoration(
-                                  color: accentColor.withValues(alpha: 0.18),
+                                  color: accentColor.withValues(alpha: 0.16),
                                   borderRadius: BorderRadius.circular(999),
                                   border: Border.all(
-                                    color: accentColor.withValues(alpha: 0.55),
+                                    color: accentColor.withValues(alpha: 0.5),
                                   ),
                                 ),
                                 child: Row(
@@ -401,7 +406,7 @@ class _SeriesSelectorCard extends StatelessWidget {
                                     Text(
                                       countBadge,
                                       style: AppTextStyles.telemetrySm(
-                                        color: AppColors.textPrimary,
+                                        color: palette.textPrimary,
                                       ).copyWith(
                                         fontSize: 9.5,
                                         fontWeight: FontWeight.w700,
@@ -418,7 +423,7 @@ class _SeriesSelectorCard extends StatelessWidget {
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
                             style: GoogleFonts.rajdhani(
-                              color: AppColors.textPrimary,
+                              color: palette.textPrimary,
                               fontSize: 26,
                               fontWeight: FontWeight.w700,
                               letterSpacing: 0.8,
@@ -431,7 +436,7 @@ class _SeriesSelectorCard extends StatelessWidget {
                             maxLines: 2,
                             overflow: TextOverflow.ellipsis,
                             style: AppTextStyles.bodySm(
-                              color: AppColors.textSecondary,
+                              color: palette.textSecondary,
                             ).copyWith(fontSize: 12, height: 1.35),
                           ),
                           const SizedBox(height: 12),
@@ -491,13 +496,14 @@ class _StatMiniPill extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final palette = PitWallPalette.of(context);
     return Expanded(
       child: Container(
         padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
         decoration: BoxDecoration(
-          color: AppColors.surfaceLow,
+          color: palette.surfaceLow,
           borderRadius: BorderRadius.circular(12),
-          border: Border.all(color: AppColors.border),
+          border: Border.all(color: palette.border),
         ),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -517,7 +523,7 @@ class _StatMiniPill extends StatelessWidget {
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
               style: AppTextStyles.telemetrySm(
-                color: AppColors.textSecondary,
+                color: palette.textSecondary,
               ).copyWith(fontSize: 8.5, fontWeight: FontWeight.w600),
             ),
           ],
@@ -542,8 +548,9 @@ class _QuickTrackChip extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final palette = PitWallPalette.of(context);
     return Material(
-      color: AppColors.surfaceLow,
+      color: palette.surfaceLow,
       borderRadius: BorderRadius.circular(999),
       clipBehavior: Clip.antiAlias,
       child: InkWell(
@@ -552,7 +559,7 @@ class _QuickTrackChip extends StatelessWidget {
           padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
           decoration: BoxDecoration(
             borderRadius: BorderRadius.circular(999),
-            border: Border.all(color: AppColors.border),
+            border: Border.all(color: palette.border),
           ),
           child: Row(
             mainAxisSize: MainAxisSize.min,
@@ -562,7 +569,7 @@ class _QuickTrackChip extends StatelessWidget {
               Text(
                 label,
                 style: AppTextStyles.labelSm(
-                  color: AppColors.textPrimary,
+                  color: palette.textPrimary,
                   fontWeight: FontWeight.w600,
                 ),
               ),
@@ -669,20 +676,21 @@ class _SeriesCircuitsListScreenState extends State<SeriesCircuitsListScreen> {
     return ValueListenableBuilder<PitWallPreferences>(
       valueListenable: UserPreferencesService.instance.notifier,
       builder: (context, prefs, _) {
+        final palette = PitWallPalette.of(context);
         final strings = AppStrings.of(prefs.language);
 
         return Scaffold(
-          backgroundColor: AppColors.background,
+          backgroundColor: palette.background,
           body: SafeArea(
             child: Column(
               children: [
                 // Sticky Header with Back Button
                 Container(
                   decoration: BoxDecoration(
-                    color: AppColors.background.withValues(alpha: 0.96),
+                    color: palette.appBarBackground,
                     border: Border(
                       bottom: BorderSide(
-                        color: AppColors.border.withValues(alpha: 0.6),
+                        color: palette.border,
                         width: 1,
                       ),
                     ),
@@ -700,19 +708,19 @@ class _SeriesCircuitsListScreenState extends State<SeriesCircuitsListScreen> {
                         child: Row(
                           children: [
                             Material(
-                              color: AppColors.surfaceElevated,
-                              shape: const CircleBorder(
-                                side: BorderSide(color: AppColors.border),
+                              color: palette.surfaceElevated,
+                              shape: CircleBorder(
+                                side: BorderSide(color: palette.border),
                               ),
                               clipBehavior: Clip.antiAlias,
                               child: InkWell(
                                 onTap: () => Navigator.of(context).pop(),
-                                child: const SizedBox(
+                                child: SizedBox(
                                   width: 36,
                                   height: 36,
                                   child: Icon(
                                     Icons.arrow_back_rounded,
-                                    color: AppColors.textPrimary,
+                                    color: palette.textPrimary,
                                     size: 19,
                                   ),
                                 ),
@@ -728,7 +736,7 @@ class _SeriesCircuitsListScreenState extends State<SeriesCircuitsListScreen> {
                                     maxLines: 1,
                                     overflow: TextOverflow.ellipsis,
                                     style: GoogleFonts.rajdhani(
-                                      color: AppColors.textPrimary,
+                                      color: palette.textPrimary,
                                       fontSize: 20,
                                       fontWeight: FontWeight.w700,
                                       letterSpacing: 0.6,
@@ -739,7 +747,7 @@ class _SeriesCircuitsListScreenState extends State<SeriesCircuitsListScreen> {
                                   Text(
                                     '2026 Season • ${_allItems.length} ${strings.navCircuits}',
                                     style: AppTextStyles.bodySm(
-                                      color: AppColors.textSecondary,
+                                      color: palette.textSecondary,
                                     ),
                                   ),
                                 ],
@@ -751,7 +759,7 @@ class _SeriesCircuitsListScreenState extends State<SeriesCircuitsListScreen> {
                                 vertical: 4,
                               ),
                               decoration: BoxDecoration(
-                                color: accentColor.withValues(alpha: 0.16),
+                                color: accentColor.withValues(alpha: 0.14),
                                 borderRadius: BorderRadius.circular(999),
                                 border: Border.all(
                                   color: accentColor.withValues(alpha: 0.5),
@@ -760,7 +768,7 @@ class _SeriesCircuitsListScreenState extends State<SeriesCircuitsListScreen> {
                               child: Text(
                                 '${filtered.length}/${_allItems.length}',
                                 style: AppTextStyles.telemetrySm(
-                                  color: AppColors.textPrimary,
+                                  color: palette.textPrimary,
                                 ).copyWith(
                                   fontSize: 10,
                                   fontWeight: FontWeight.w700,
@@ -786,12 +794,12 @@ class _SeriesCircuitsListScreenState extends State<SeriesCircuitsListScreen> {
                         controller: _searchController,
                         onChanged: (val) => setState(() => _query = val),
                         style: AppTextStyles.bodyMd(
-                          color: AppColors.textPrimary,
+                          color: palette.textPrimary,
                         ),
                         decoration: InputDecoration(
                           hintText: strings.circuitsSearchHint,
                           hintStyle: AppTextStyles.bodySm(
-                            color: AppColors.textMuted,
+                            color: palette.textMuted,
                           ),
                           prefixIcon: Icon(
                             Icons.search_rounded,
@@ -804,23 +812,23 @@ class _SeriesCircuitsListScreenState extends State<SeriesCircuitsListScreen> {
                                     _searchController.clear();
                                     setState(() => _query = '');
                                   },
-                                  icon: const Icon(
+                                  icon: Icon(
                                     Icons.close_rounded,
-                                    color: AppColors.textSecondary,
+                                    color: palette.textSecondary,
                                     size: 18,
                                   ),
                                 )
                               : null,
                           filled: true,
-                          fillColor: AppColors.surface,
+                          fillColor: palette.surface,
                           contentPadding: const EdgeInsets.symmetric(
                             horizontal: 14,
                             vertical: 11,
                           ),
                           enabledBorder: OutlineInputBorder(
                             borderRadius: BorderRadius.circular(16),
-                            borderSide: const BorderSide(
-                              color: AppColors.border,
+                            borderSide: BorderSide(
+                              color: palette.border,
                             ),
                           ),
                           focusedBorder: OutlineInputBorder(
@@ -853,13 +861,13 @@ class _SeriesCircuitsListScreenState extends State<SeriesCircuitsListScreen> {
                                     Icon(
                                       Icons.route_rounded,
                                       size: 40,
-                                      color: AppColors.textMuted,
+                                      color: palette.textMuted,
                                     ),
                                     const SizedBox(height: 10),
                                     Text(
                                       strings.circuitsEmptySearch,
                                       style: AppTextStyles.titleMd(
-                                        color: AppColors.textSecondary,
+                                        color: palette.textSecondary,
                                       ),
                                     ),
                                   ],
@@ -920,11 +928,12 @@ class _CircuitListCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final palette = PitWallPalette.of(context);
     final circuit = item.circuit;
     final roundTag = 'R${item.roundNumber.toString().padLeft(2, '0')}';
 
     return Material(
-      color: AppColors.surface,
+      color: palette.surface,
       borderRadius: BorderRadius.circular(20),
       clipBehavior: Clip.antiAlias,
       child: InkWell(
@@ -933,7 +942,7 @@ class _CircuitListCard extends StatelessWidget {
           padding: const EdgeInsets.all(12),
           decoration: BoxDecoration(
             borderRadius: BorderRadius.circular(20),
-            border: Border.all(color: AppColors.border),
+            border: Border.all(color: palette.border),
           ),
           child: Row(
             children: [
@@ -950,16 +959,16 @@ class _CircuitListCard extends StatelessWidget {
                             vertical: 2.5,
                           ),
                           decoration: BoxDecoration(
-                            color: accentColor.withValues(alpha: 0.18),
+                            color: accentColor.withValues(alpha: 0.14),
                             borderRadius: BorderRadius.circular(7),
                             border: Border.all(
-                              color: accentColor.withValues(alpha: 0.5),
+                              color: accentColor.withValues(alpha: 0.45),
                             ),
                           ),
                           child: Text(
                             roundTag,
                             style: AppTextStyles.telemetrySm(
-                              color: AppColors.textPrimary,
+                              color: palette.textPrimary,
                             ).copyWith(
                               fontSize: 10,
                               fontWeight: FontWeight.w700,
@@ -979,7 +988,7 @@ class _CircuitListCard extends StatelessWidget {
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
                             style: AppTextStyles.bodySm(
-                              color: AppColors.textSecondary,
+                              color: palette.textSecondary,
                             ).copyWith(fontSize: 11.5),
                           ),
                         ),
@@ -991,7 +1000,7 @@ class _CircuitListCard extends StatelessWidget {
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: AppTextStyles.titleMd(
-                        color: AppColors.textPrimary,
+                        color: palette.textPrimary,
                       ).copyWith(fontSize: 15),
                     ),
                     const SizedBox(height: 6),
@@ -1023,9 +1032,9 @@ class _CircuitListCard extends StatelessWidget {
                 ),
               ),
               const SizedBox(width: 4),
-              const Icon(
+              Icon(
                 Icons.chevron_right_rounded,
-                color: AppColors.textMuted,
+                color: palette.textMuted,
                 size: 20,
               ),
             ],
@@ -1047,22 +1056,23 @@ class _MiniSpecBadge extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final palette = PitWallPalette.of(context);
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 3),
       decoration: BoxDecoration(
-        color: AppColors.surfaceLow,
+        color: palette.surfaceLow,
         borderRadius: BorderRadius.circular(8),
-        border: Border.all(color: AppColors.border),
+        border: Border.all(color: palette.border),
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Icon(icon, size: 11, color: AppColors.textSecondary),
+          Icon(icon, size: 11, color: palette.textSecondary),
           const SizedBox(width: 4),
           Text(
             text,
             style: AppTextStyles.telemetrySm(
-              color: AppColors.textSecondary,
+              color: palette.textSecondary,
             ).copyWith(fontSize: 9.5),
           ),
         ],

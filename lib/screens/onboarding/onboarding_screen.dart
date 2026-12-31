@@ -210,7 +210,11 @@ class _OnboardingScreenState extends State<OnboardingScreen>
                             child: Row(
                               mainAxisAlignment: MainAxisAlignment.spaceBetween,
                               children: [
-                                const PitWallLogo(iconSize: 22, fontSize: 18),
+                                const PitWallLogo(
+                                  iconSize: 22,
+                                  fontSize: 18,
+                                  textColor: Colors.white,
+                                ),
                                 if (!isLast)
                                   TextButton(
                                     onPressed:

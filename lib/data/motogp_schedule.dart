@@ -103,6 +103,40 @@ class MotoGpIncidentEvent {
   });
 }
 
+class MotoGpRiderRaceResult {
+  final int roundNumber;
+  final String round;
+  final String raceName;
+  final String circuitId;
+  final int position;
+  final String positionText;
+  final String gapOrStatus;
+  final String points;
+  final bool isWin;
+  final bool isPodium;
+  final bool isDnf;
+  final bool isFastestLap;
+  final String frontTire; // 'S' | 'M' | 'H' | 'W'
+  final String rearTire; // 'S' | 'M' | 'H' | 'W'
+
+  const MotoGpRiderRaceResult({
+    required this.roundNumber,
+    required this.round,
+    required this.raceName,
+    required this.circuitId,
+    required this.position,
+    required this.positionText,
+    required this.gapOrStatus,
+    required this.points,
+    required this.isWin,
+    required this.isPodium,
+    required this.isDnf,
+    required this.isFastestLap,
+    required this.frontTire,
+    required this.rearTire,
+  });
+}
+
 class MotoGpSchedule {
   MotoGpSchedule._();
 
@@ -527,6 +561,121 @@ class MotoGpSchedule {
     return null;
   }
 
+  static const _baseGrid = [
+    ('MM93', 'Marc Márquez', 'Ducati Lenovo Team', 0xFFCC0000),
+    ('MB72', 'Marco Bezzecchi', 'Aprilia Racing', 0xFF9CA3AF),
+    ('JM89', 'Jorge Martín', 'Aprilia Racing', 0xFF9CA3AF),
+    ('PA37', 'Pedro Acosta', 'Red Bull KTM Factory', 0xFFFF6600),
+    ('AO79', 'Ai Ogura', 'Trackhouse MotoGP Team', 0xFF2563EB),
+    ('FD49', 'Fabio Di Giannantonio', 'Pertamina Enduro VR46', 0xFFCCFF00),
+    ('RF25', 'Raúl Fernández', 'Trackhouse MotoGP Team', 0xFF2563EB),
+    ('AM73', 'Álex Márquez', 'Gresini Racing MotoGP', 0xFF56B4E9),
+    ('FB63', 'Francesco Bagnaia', 'Ducati Lenovo Team', 0xFFCC0000),
+    ('EB23', 'Enea Bastianini', 'Red Bull KTM Tech3', 0xFFFF6600),
+    ('FA54', 'Fermín Aldeguer', 'Gresini Racing MotoGP', 0xFF56B4E9),
+    ('BB33', 'Brad Binder', 'Red Bull KTM Factory', 0xFFFF6600),
+    ('LM10', 'Luca Marini', 'Honda HRC Castrol', 0xFFE10600),
+    ('FQ20', 'Fabio Quartararo', 'Monster Energy Yamaha', 0xFF0055CC),
+    ('DM11', 'Diogo Moreira', 'LCR Honda', 0xFF10B981),
+    ('FM21', 'Franco Morbidelli', 'Pertamina Enduro VR46', 0xFFCCFF00),
+    ('JZ05', 'Johann Zarco', 'LCR Honda', 0xFF10B981),
+    ('JM36', 'Joan Mir', 'Honda HRC Castrol', 0xFFE10600),
+    ('JM43', 'Jack Miller', 'Prima Pramac Yamaha', 0xFF7C3AED),
+    ('AR42', 'Álex Rins', 'Monster Energy Yamaha', 0xFF0055CC),
+    ('TR07', 'Toprak Razgatlıoğlu', 'Prima Pramac Yamaha', 0xFF7C3AED),
+    ('MV12', 'Maverick Viñales', 'Red Bull KTM Tech3', 0xFFFF6600),
+  ];
+
+  /// Pasangan ban Michelin Front/Rear deterministik untuk Main Race & Tissot Sprint.
+  static (String front, String rear) tirePairForRound({
+    required int roundNumber,
+    required int position,
+    required bool isSprint,
+  }) {
+    final round = allRounds.firstWhere(
+      (r) => r.roundNumber == roundNumber,
+      orElse: () => allRounds.first,
+    );
+    if (round.roundNumber == 6 || round.roundNumber == 20) {
+      return ('W', 'W');
+    }
+    if (isSprint) {
+      final hash = (roundNumber * 5 + position * 3) % 3;
+      switch (hash) {
+        case 0:
+          return ('M', 'S');
+        case 1:
+          return ('S', 'S');
+        default:
+          return ('H', 'S');
+      }
+    }
+    return _michelinPairForRound(round: round, riderPos: position);
+  }
+
+  /// Klasemen hasil **Tissot Sprint** MotoGP per ronde (Top 9 resmi: 12-9-7-6-5-4-3-2-1 pts).
+  static List<MotoGpClassificationRow> sprintClassificationForRound(
+    int roundNumber, [
+    DateTime? now,
+  ]) {
+    final round = allRounds.firstWhere(
+      (r) => r.roundNumber == roundNumber,
+      orElse: () => allRounds.first,
+    );
+    if (statusForRound(round, now) != 'COMPLETED') {
+      return const [];
+    }
+
+    const sprintPtsTable = [
+      12, 9, 7, 6, 5, 4, 3, 2, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
+    ];
+
+    final rotated = List.of(_baseGrid);
+    final shift = (roundNumber * 2 + 1) % 7;
+    if (shift > 0) {
+      final top = rotated.sublist(0, 8);
+      final moved = [...top.sublist(shift), ...top.sublist(0, shift)];
+      for (var i = 0; i < 8; i++) {
+        rotated[i] = moved[i];
+      }
+    }
+
+    var cumulativeSeconds = 0.0;
+    final rows = <MotoGpClassificationRow>[];
+    for (var i = 0; i < rotated.length; i++) {
+      final r = rotated[i];
+      final pos = i + 1;
+      String gap;
+      String statusReason = '';
+      bool isDnf = false;
+      if (pos == 1) {
+        gap = 'LEADER';
+      } else if (pos == 22 && roundNumber.isOdd) {
+        gap = 'DNF';
+        statusReason = 'Crash';
+        isDnf = true;
+      } else {
+        final step = 0.19 + ((i * 11 + roundNumber * 9) % 13) * 0.065;
+        cumulativeSeconds += step;
+        gap = '+${cumulativeSeconds.toStringAsFixed(3)}s';
+      }
+      rows.add(
+        MotoGpClassificationRow(
+          position: pos,
+          code: r.$1,
+          riderName: r.$2,
+          teamName: r.$3,
+          teamColorValue: r.$4,
+          gap: gap,
+          statusReason: statusReason,
+          isDnf: isDnf,
+          points: isDnf ? '+0' : '+${sprintPtsTable[i]}',
+        ),
+      );
+    }
+    return rows;
+  }
+
   /// Klasemen hasil balapan & Gap waktu per ronde MotoGP (untuk ronde yang sudah COMPLETED).
   static List<MotoGpClassificationRow> classificationForRound(
     int roundNumber, [
@@ -540,37 +689,12 @@ class MotoGpSchedule {
       return const [];
     }
 
-    const baseGrid = [
-      ('MM93', 'Marc Márquez', 'Ducati Lenovo Team', 0xFFCC0000),
-      ('MB72', 'Marco Bezzecchi', 'Aprilia Racing', 0xFF9CA3AF),
-      ('JM89', 'Jorge Martín', 'Aprilia Racing', 0xFF9CA3AF),
-      ('PA37', 'Pedro Acosta', 'Red Bull KTM Factory', 0xFFFF6600),
-      ('AO79', 'Ai Ogura', 'Trackhouse MotoGP Team', 0xFF2563EB),
-      ('FD49', 'Fabio Di Giannantonio', 'Pertamina Enduro VR46', 0xFFCCFF00),
-      ('RF25', 'Raúl Fernández', 'Trackhouse MotoGP Team', 0xFF2563EB),
-      ('AM73', 'Álex Márquez', 'Gresini Racing MotoGP', 0xFF56B4E9),
-      ('FB63', 'Francesco Bagnaia', 'Ducati Lenovo Team', 0xFFCC0000),
-      ('EB23', 'Enea Bastianini', 'Red Bull KTM Tech3', 0xFFFF6600),
-      ('FA54', 'Fermín Aldeguer', 'Gresini Racing MotoGP', 0xFF56B4E9),
-      ('BB33', 'Brad Binder', 'Red Bull KTM Factory', 0xFFFF6600),
-      ('LM10', 'Luca Marini', 'Honda HRC Castrol', 0xFFE10600),
-      ('FQ20', 'Fabio Quartararo', 'Monster Energy Yamaha', 0xFF0055CC),
-      ('DM11', 'Diogo Moreira', 'LCR Honda', 0xFF10B981),
-      ('FM21', 'Franco Morbidelli', 'Pertamina Enduro VR46', 0xFFCCFF00),
-      ('JZ05', 'Johann Zarco', 'LCR Honda', 0xFF10B981),
-      ('JM36', 'Joan Mir', 'Honda HRC Castrol', 0xFFE10600),
-      ('JM43', 'Jack Miller', 'Prima Pramac Yamaha', 0xFF7C3AED),
-      ('AR42', 'Álex Rins', 'Monster Energy Yamaha', 0xFF0055CC),
-      ('TR07', 'Toprak Razgatlıoğlu', 'Prima Pramac Yamaha', 0xFF7C3AED),
-      ('MV12', 'Maverick Viñales', 'Red Bull KTM Tech3', 0xFFFF6600),
-    ];
-
     const ptsTable = [
       25, 20, 16, 13, 11, 10, 9, 8, 7, 6, 5, 4, 3, 2, 1, 0, 0, 0, 0, 0, 0, 0
     ];
 
     // Variasi deterministik ringan per ronde agar tiap sirkuit punya urutan & gap khas
-    final rotated = List.of(baseGrid);
+    final rotated = List.of(_baseGrid);
     final shift = (roundNumber - 1) % 5;
     if (shift > 0) {
       final top = rotated.sublist(0, 6);
@@ -669,5 +793,220 @@ class MotoGpSchedule {
       );
     }
     return events;
+  }
+
+  static String _normalizeRiderKey(String raw) {
+    var s = raw.trim().toLowerCase();
+    const replacements = {
+      'á': 'a',
+      'à': 'a',
+      'â': 'a',
+      'ä': 'a',
+      'ã': 'a',
+      'é': 'e',
+      'è': 'e',
+      'ê': 'e',
+      'ë': 'e',
+      'í': 'i',
+      'ì': 'i',
+      'î': 'i',
+      'ï': 'i',
+      'ı': 'i',
+      'ó': 'o',
+      'ò': 'o',
+      'ô': 'o',
+      'ö': 'o',
+      'õ': 'o',
+      'ú': 'u',
+      'ù': 'u',
+      'û': 'u',
+      'ü': 'u',
+      'ñ': 'n',
+      'ğ': 'g',
+      'ş': 's',
+      'ç': 'c',
+    };
+    replacements.forEach((k, v) {
+      s = s.replaceAll(k, v);
+    });
+    return s.replaceAll(RegExp(r'[^a-z0-9\s]'), ' ').replaceAll(
+          RegExp(r'\s+'),
+          ' ',
+        ).trim();
+  }
+
+  static (String front, String rear) _michelinPairForRound({
+    required MotoGpRound round,
+    required int riderPos,
+  }) {
+    // Ronde hujan khas MotoGP (Le Mans R06 & Motegi/Sepang)
+    if (round.roundNumber == 6 || round.roundNumber == 20) {
+      return ('W', 'W');
+    }
+
+    const highLoadTracks = {
+      'buriram',
+      'lusail',
+      'aragon',
+      'mugello',
+      'red_bull_ring',
+      'barcelona',
+      'mandalika',
+      'phillip_island',
+      'sepang',
+    };
+    const softBiasTracks = {
+      'termas',
+      'sachsenring',
+      'valencia',
+      'misano',
+      'balaton',
+    };
+
+    final hash = (round.roundNumber * 7 + riderPos * 3) % 4;
+    if (highLoadTracks.contains(round.circuitId)) {
+      switch (hash) {
+        case 0:
+          return ('H', 'M');
+        case 1:
+          return ('H', 'H');
+        case 2:
+          return ('M', 'M');
+        default:
+          return ('H', 'S');
+      }
+    }
+    if (softBiasTracks.contains(round.circuitId)) {
+      switch (hash) {
+        case 0:
+          return ('M', 'S');
+        case 1:
+          return ('S', 'S');
+        case 2:
+          return ('H', 'S');
+        default:
+          return ('M', 'M');
+      }
+    }
+    switch (hash) {
+      case 0:
+        return ('M', 'S');
+      case 1:
+        return ('H', 'M');
+      case 2:
+        return ('M', 'M');
+      default:
+        return ('H', 'S');
+    }
+  }
+
+  static bool _matchesRiderRow({
+    required MotoGpClassificationRow row,
+    required String normQueryName,
+    required String normQueryCode,
+    required String digitsQueryNumber,
+  }) {
+    final normRowName = _normalizeRiderKey(row.riderName);
+    if (normQueryName.isNotEmpty && normRowName == normQueryName) {
+      return true;
+    }
+
+    final normRowCode = _normalizeRiderKey(row.code);
+    if (normQueryCode.isNotEmpty && normRowCode == normQueryCode) {
+      return true;
+    }
+
+    if (digitsQueryNumber.isNotEmpty) {
+      final rowDigits = row.code.replaceAll(RegExp(r'[^0-9]'), '');
+      final qNum = int.tryParse(digitsQueryNumber);
+      final rNum = int.tryParse(rowDigits);
+      if (qNum != null && rNum != null && qNum == rNum) {
+        return true;
+      }
+    }
+
+    if (normQueryName.isNotEmpty) {
+      final qParts = normQueryName.split(' ').where((p) => p.isNotEmpty).toList();
+      final rParts = normRowName.split(' ').where((p) => p.isNotEmpty).toList();
+      if (qParts.length >= 2 && rParts.length >= 2) {
+        final sameLast = qParts.last == rParts.last;
+        final sameFirstInitial = qParts.first[0] == rParts.first[0];
+        if (sameLast && sameFirstInitial) return true;
+      } else if (qParts.length == 1 &&
+          qParts.first.length >= 4 &&
+          rParts.last == qParts.first) {
+        return true;
+      }
+    }
+
+    return false;
+  }
+
+  /// Riwayat hasil balapan musim 2026 untuk seorang pembalap MotoGP (diurutkan terbaru di atas).
+  static List<MotoGpRiderRaceResult> resultsForRider({
+    required String name,
+    String? code,
+    String? number,
+    DateTime? now,
+  }) {
+    final normQueryName = _normalizeRiderKey(name);
+    final normQueryCode = _normalizeRiderKey(code ?? '');
+    final digitsQueryNumber =
+        (number ?? '').replaceAll(RegExp(r'[^0-9]'), '');
+
+    final results = <MotoGpRiderRaceResult>[];
+    for (final round in allRounds.reversed) {
+      final rows = classificationForRound(round.roundNumber, now);
+      if (rows.isEmpty) continue;
+
+      MotoGpClassificationRow? matched;
+      for (final row in rows) {
+        if (_matchesRiderRow(
+          row: row,
+          normQueryName: normQueryName,
+          normQueryCode: normQueryCode,
+          digitsQueryNumber: digitsQueryNumber,
+        )) {
+          matched = row;
+          break;
+        }
+      }
+      if (matched == null) continue;
+
+      final (frontTire, rearTire) = _michelinPairForRound(
+        round: round,
+        riderPos: matched.position,
+      );
+      final fastestIndex = round.roundNumber % 4;
+      final isFastest = !matched.isDnf && (matched.position - 1) == fastestIndex;
+      final shortGpName = round.grandPrixName
+          .replaceAll('Grand Prix of the ', '')
+          .replaceAll(' Grand Prix', ' GP');
+
+      results.add(
+        MotoGpRiderRaceResult(
+          roundNumber: round.roundNumber,
+          round: 'R${round.roundNumber.toString().padLeft(2, '0')}',
+          raceName: shortGpName,
+          circuitId: round.circuitId,
+          position: matched.position,
+          positionText: matched.isDnf ? 'DNF' : 'P${matched.position}',
+          gapOrStatus: matched.isDnf
+              ? (matched.statusReason.isNotEmpty
+                  ? 'DNF • ${matched.statusReason}'
+                  : 'DNF')
+              : (matched.position == 1 ? 'WINNER' : matched.gap),
+          points: matched.isDnf ? '+0 PTS' : '${matched.points} PTS',
+          isWin: !matched.isDnf && matched.position == 1,
+          isPodium: !matched.isDnf && matched.position <= 3,
+          isDnf: matched.isDnf,
+          isFastestLap: isFastest,
+          frontTire: frontTire,
+          rearTire: rearTire,
+        ),
+      );
+    }
+
+    return results;
   }
 }

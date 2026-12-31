@@ -14,7 +14,7 @@ import '../onboarding/onboarding_screen.dart';
 ///   jeda singkat, lalu padam serentak (LIGHTS OUT!) memicu kilatan garis kecepatan merah->oranye
 /// - Reveal logo PitWall + wordmark PITWALL dengan animasi scale + tracking halus
 /// - Tagline "LIVE PADDOCK • F1 & MOTOGP", status dinamis ("Connecting to Paddock..." -> "Lights Out"),
-///   loading bar tipis 2px, dan label versi v1.5.0
+///   loading bar tipis 2px, dan label versi v1.6.0
 /// - Tap di mana saja untuk skip; transisi keluar fade + slight zoom tanpa kedip putih
 class AnimatedSplashScreen extends StatefulWidget {
   final bool replayMode;
@@ -372,7 +372,7 @@ class _AnimatedSplashScreenState extends State<AnimatedSplashScreen>
                   ),
                 ),
 
-                // 4. Bottom Dynamic Status + Thin 2px Progress Bar + Version v1.5.0
+                // 4. Bottom Dynamic Status + Thin 2px Progress Bar + Version v1.6.0
                 Positioned(
                   left: 0,
                   right: 0,
@@ -425,7 +425,7 @@ class _AnimatedSplashScreenState extends State<AnimatedSplashScreen>
                           ),
                           const SizedBox(height: 10),
                           Text(
-                            'v1.5.1',
+                            'v1.6.0',
                             style: AppTextStyles.telemetrySm(
                               color: AppColors.textMuted,
                             ).copyWith(

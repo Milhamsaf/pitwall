@@ -147,16 +147,17 @@ class _CommunityScreenState extends State<CommunityScreen> {
               maxChildSize: 0.92,
               expand: false,
               builder: (sheetCtx, scrollController) {
+                final palette = PitWallPalette.of(ctx);
                 return Container(
-                  decoration: const BoxDecoration(
-                    color: AppColors.surface,
-                    borderRadius: BorderRadius.vertical(
+                  decoration: BoxDecoration(
+                    color: palette.surface,
+                    borderRadius: const BorderRadius.vertical(
                       top: Radius.circular(24),
                     ),
                     border: Border(
-                      top: BorderSide(color: AppColors.border),
-                      left: BorderSide(color: AppColors.border),
-                      right: BorderSide(color: AppColors.border),
+                      top: BorderSide(color: palette.border),
+                      left: BorderSide(color: palette.border),
+                      right: BorderSide(color: palette.border),
                     ),
                   ),
                   child: Column(
@@ -166,7 +167,7 @@ class _CommunityScreenState extends State<CommunityScreen> {
                         width: 38,
                         height: 4,
                         decoration: BoxDecoration(
-                          color: AppColors.border,
+                          color: palette.border,
                           borderRadius: BorderRadius.circular(999),
                         ),
                       ),
@@ -192,7 +193,7 @@ class _CommunityScreenState extends State<CommunityScreen> {
                                     maxLines: 1,
                                     overflow: TextOverflow.ellipsis,
                                     style: GoogleFonts.rajdhani(
-                                      color: AppColors.textPrimary,
+                                      color: palette.textPrimary,
                                       fontSize: 18,
                                       fontWeight: FontWeight.w700,
                                       letterSpacing: 0.5,
@@ -203,7 +204,7 @@ class _CommunityScreenState extends State<CommunityScreen> {
                                         ? '${articles.length} berita terbaru'
                                         : '${articles.length} latest articles',
                                     style: AppTextStyles.bodySm(
-                                      color: AppColors.textMuted,
+                                      color: palette.textMuted,
                                     ).copyWith(fontSize: 11),
                                   ),
                                 ],
@@ -211,15 +212,15 @@ class _CommunityScreenState extends State<CommunityScreen> {
                             ),
                             IconButton(
                               onPressed: () => Navigator.of(ctx).pop(),
-                              icon: const Icon(
+                              icon: Icon(
                                 Icons.close_rounded,
-                                color: AppColors.textSecondary,
+                                color: palette.textSecondary,
                               ),
                             ),
                           ],
                         ),
                       ),
-                      const Divider(height: 1, color: AppColors.border),
+                      Divider(height: 1, color: palette.border),
                       Expanded(
                         child: ListView.separated(
                           controller: scrollController,
@@ -330,59 +331,62 @@ class _CommunityScreenState extends State<CommunityScreen> {
     if (AuthService.instance.currentUser != null) return true;
     showDialog<void>(
       context: context,
-      builder: (ctx) => AlertDialog(
-        backgroundColor: AppColors.surface,
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(20),
-          side: const BorderSide(color: AppColors.border),
-        ),
-        title: Row(
-          children: [
-            const Icon(
-              Icons.forum_rounded,
-              color: AppColors.f1Red,
-              size: 22,
-            ),
-            const SizedBox(width: 8),
-            Expanded(
-              child: Text(
-                strings.signInJoin,
-                style: AppTextStyles.titleMd(color: AppColors.textPrimary),
+      builder: (ctx) {
+        final palette = PitWallPalette.of(ctx);
+        return AlertDialog(
+          backgroundColor: palette.surface,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(20),
+            side: BorderSide(color: palette.border),
+          ),
+          title: Row(
+            children: [
+              const Icon(
+                Icons.forum_rounded,
+                color: AppColors.f1Red,
+                size: 22,
               ),
+              const SizedBox(width: 8),
+              Expanded(
+                child: Text(
+                  strings.signInJoin,
+                  style: AppTextStyles.titleMd(color: palette.textPrimary),
+                ),
+              ),
+            ],
+          ),
+          content: Text(
+            strings.communitySignInPrompt,
+            style: AppTextStyles.bodySm(color: palette.textSecondary)
+                .copyWith(height: 1.45),
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.of(ctx).pop(),
+              child: Text(
+                strings.cancel,
+                style: AppTextStyles.labelMd(color: palette.textSecondary),
+              ),
+            ),
+            ElevatedButton(
+              onPressed: () {
+                Navigator.of(ctx).pop();
+                Navigator.of(context).push(
+                  MaterialPageRoute(builder: (_) => const LoginScreen()),
+                );
+              },
+              style: ElevatedButton.styleFrom(
+                backgroundColor: AppColors.f1Red,
+                foregroundColor: Colors.white,
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(999),
+                ),
+              ),
+              child: Text(strings.signIn),
             ),
           ],
-        ),
-        content: Text(
-          strings.communitySignInPrompt,
-          style: AppTextStyles.bodySm(color: AppColors.textSecondary)
-              .copyWith(height: 1.45),
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(ctx).pop(),
-            child: Text(
-              strings.cancel,
-              style: AppTextStyles.labelMd(color: AppColors.textSecondary),
-            ),
-          ),
-          ElevatedButton(
-            onPressed: () {
-              Navigator.of(ctx).pop();
-              Navigator.of(context).push(
-                MaterialPageRoute(builder: (_) => const LoginScreen()),
-              );
-            },
-            style: ElevatedButton.styleFrom(
-              backgroundColor: AppColors.f1Red,
-              foregroundColor: Colors.white,
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(999),
-              ),
-            ),
-            child: Text(strings.signIn),
-          ),
-        ],
-      ),
+        );
+      },
     );
     return false;
   }
@@ -461,37 +465,40 @@ class _CommunityScreenState extends State<CommunityScreen> {
   Future<void> _handleDeletePost(CommunityPost post, AppStrings strings) async {
     final confirmed = await showDialog<bool>(
       context: context,
-      builder: (ctx) => AlertDialog(
-        backgroundColor: AppColors.surface,
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(20),
-          side: const BorderSide(color: AppColors.border),
-        ),
-        title: Text(
-          strings.communityDeletePost,
-          style: AppTextStyles.titleMd(color: AppColors.textPrimary),
-        ),
-        content: Text(
-          strings.isId
-              ? 'Postingan ini akan dihapus secara permanen dari Paddock Community.'
-              : 'This post will be permanently removed from Paddock Community.',
-          style: AppTextStyles.bodySm(color: AppColors.textSecondary),
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(ctx).pop(false),
-            child: Text(strings.cancel),
+      builder: (ctx) {
+        final palette = PitWallPalette.of(ctx);
+        return AlertDialog(
+          backgroundColor: palette.surface,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(20),
+            side: BorderSide(color: palette.border),
           ),
-          ElevatedButton(
-            onPressed: () => Navigator.of(ctx).pop(true),
-            style: ElevatedButton.styleFrom(
-              backgroundColor: AppColors.f1Red,
-              foregroundColor: Colors.white,
+          title: Text(
+            strings.communityDeletePost,
+            style: AppTextStyles.titleMd(color: palette.textPrimary),
+          ),
+          content: Text(
+            strings.isId
+                ? 'Postingan ini akan dihapus secara permanen dari Paddock Community.'
+                : 'This post will be permanently removed from Paddock Community.',
+            style: AppTextStyles.bodySm(color: palette.textSecondary),
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.of(ctx).pop(false),
+              child: Text(strings.cancel),
             ),
-            child: Text(strings.isId ? 'Hapus' : 'Delete'),
-          ),
-        ],
-      ),
+            ElevatedButton(
+              onPressed: () => Navigator.of(ctx).pop(true),
+              style: ElevatedButton.styleFrom(
+                backgroundColor: AppColors.f1Red,
+                foregroundColor: Colors.white,
+              ),
+              child: Text(strings.isId ? 'Hapus' : 'Delete'),
+            ),
+          ],
+        );
+      },
     );
 
     if (confirmed != true) return;
@@ -525,6 +532,7 @@ class _CommunityScreenState extends State<CommunityScreen> {
           valueListenable: UserPreferencesService.instance.notifier,
           builder: (context, prefs, _) {
             final strings = AppStrings.of(prefs.language);
+            final palette = PitWallPalette.of(context);
 
             return SafeArea(
               child: Column(
@@ -532,10 +540,10 @@ class _CommunityScreenState extends State<CommunityScreen> {
                   // 1. Sticky Header + Horizontal Filter Chips
                   Container(
                     decoration: BoxDecoration(
-                      color: AppColors.background.withValues(alpha: 0.96),
+                      color: palette.appBarBackground,
                       border: Border(
                         bottom: BorderSide(
-                          color: AppColors.border.withValues(alpha: 0.6),
+                          color: palette.border,
                           width: 1,
                         ),
                       ),
@@ -564,7 +572,7 @@ class _CommunityScreenState extends State<CommunityScreen> {
                                           maxLines: 1,
                                           overflow: TextOverflow.ellipsis,
                                           style: GoogleFonts.rajdhani(
-                                            color: AppColors.textPrimary,
+                                            color: palette.textPrimary,
                                             fontSize: 22,
                                             fontWeight: FontWeight.w700,
                                             letterSpacing: 0.6,
@@ -577,7 +585,7 @@ class _CommunityScreenState extends State<CommunityScreen> {
                                           maxLines: 1,
                                           overflow: TextOverflow.ellipsis,
                                           style: AppTextStyles.bodySm(
-                                            color: AppColors.textSecondary,
+                                            color: palette.textSecondary,
                                           ),
                                         ),
                                       ],
@@ -598,12 +606,9 @@ class _CommunityScreenState extends State<CommunityScreen> {
                               Container(
                                 padding: const EdgeInsets.all(3),
                                 decoration: BoxDecoration(
-                                  color: AppColors.surface,
+                                  color: palette.surfaceLow,
                                   borderRadius: BorderRadius.circular(999),
-                                  border: Border.all(
-                                    color: AppColors.border
-                                        .withValues(alpha: 0.7),
-                                  ),
+                                  border: Border.all(color: palette.border),
                                 ),
                                 child: Row(
                                   children: [
@@ -889,6 +894,7 @@ class _CommunitySectionTab extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final palette = PitWallPalette.of(context);
     return GestureDetector(
       onTap: onTap,
       behavior: HitTestBehavior.opaque,
@@ -896,7 +902,7 @@ class _CommunitySectionTab extends StatelessWidget {
         duration: const Duration(milliseconds: 160),
         padding: const EdgeInsets.symmetric(vertical: 7, horizontal: 10),
         decoration: BoxDecoration(
-          color: isActive ? AppColors.textPrimary : Colors.transparent,
+          color: isActive ? palette.textPrimary : Colors.transparent,
           borderRadius: BorderRadius.circular(999),
         ),
         alignment: Alignment.center,
@@ -905,7 +911,7 @@ class _CommunitySectionTab extends StatelessWidget {
           maxLines: 1,
           overflow: TextOverflow.ellipsis,
           style: AppTextStyles.labelSm(
-            color: isActive ? AppColors.background : AppColors.textSecondary,
+            color: isActive ? palette.background : palette.textSecondary,
             fontWeight: isActive ? FontWeight.w700 : FontWeight.w500,
           ),
         ),
@@ -933,12 +939,13 @@ class _FeedStatusCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final palette = PitWallPalette.of(context);
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 28),
       decoration: BoxDecoration(
-        color: AppColors.surface,
+        color: palette.surface,
         borderRadius: BorderRadius.circular(20),
-        border: Border.all(color: AppColors.border),
+        border: Border.all(color: palette.border),
       ),
       child: Column(
         children: [
@@ -956,13 +963,13 @@ class _FeedStatusCard extends StatelessWidget {
           Text(
             title,
             textAlign: TextAlign.center,
-            style: AppTextStyles.titleMd(color: AppColors.textPrimary),
+            style: AppTextStyles.titleMd(color: palette.textPrimary),
           ),
           const SizedBox(height: 6),
           Text(
             message,
             textAlign: TextAlign.center,
-            style: AppTextStyles.bodySm(color: AppColors.textSecondary)
+            style: AppTextStyles.bodySm(color: palette.textSecondary)
                 .copyWith(height: 1.45),
           ),
           const SizedBox(height: 16),
@@ -1005,11 +1012,12 @@ class _FilterChipPill extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final isWhiteAccent = accentColor == AppColors.textPrimary;
+    final palette = PitWallPalette.of(context);
+    final isNeutralAccent = accentColor == AppColors.textPrimary;
     return Material(
       color: isSelected
-          ? (isWhiteAccent ? AppColors.textPrimary : accentColor)
-          : AppColors.surface,
+          ? (isNeutralAccent ? palette.textPrimary : accentColor)
+          : palette.surface,
       borderRadius: BorderRadius.circular(999),
       clipBehavior: Clip.antiAlias,
       child: InkWell(
@@ -1019,15 +1027,15 @@ class _FilterChipPill extends StatelessWidget {
           decoration: BoxDecoration(
             borderRadius: BorderRadius.circular(999),
             border: Border.all(
-              color: isSelected ? Colors.transparent : AppColors.border,
+              color: isSelected ? Colors.transparent : palette.border,
             ),
           ),
           child: Text(
             label,
             style: AppTextStyles.labelSm(
               color: isSelected
-                  ? (isWhiteAccent ? AppColors.background : Colors.white)
-                  : AppColors.textSecondary,
+                  ? (isNeutralAccent ? palette.background : Colors.white)
+                  : palette.textSecondary,
               fontWeight: isSelected ? FontWeight.w700 : FontWeight.w500,
             ),
           ),
@@ -1048,8 +1056,9 @@ class _QuickComposerCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final palette = PitWallPalette.of(context);
     return Material(
-      color: AppColors.surface,
+      color: palette.surface,
       borderRadius: BorderRadius.circular(20),
       clipBehavior: Clip.antiAlias,
       child: InkWell(
@@ -1058,7 +1067,7 @@ class _QuickComposerCard extends StatelessWidget {
           padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
           decoration: BoxDecoration(
             borderRadius: BorderRadius.circular(20),
-            border: Border.all(color: AppColors.border),
+            border: Border.all(color: palette.border),
           ),
           child: Row(
             children: [
@@ -1075,16 +1084,16 @@ class _QuickComposerCard extends StatelessWidget {
                     vertical: 10,
                   ),
                   decoration: BoxDecoration(
-                    color: AppColors.surfaceLow,
+                    color: palette.surfaceLow,
                     borderRadius: BorderRadius.circular(999),
-                    border: Border.all(color: AppColors.border),
+                    border: Border.all(color: palette.border),
                   ),
                   child: Text(
                     hintText,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: AppTextStyles.bodySm(
-                      color: AppColors.textMuted,
+                      color: palette.textMuted,
                     ),
                   ),
                 ),
@@ -1162,12 +1171,14 @@ class _CommunityPostCard extends StatelessWidget {
       } catch (_) {}
     }
 
+    final palette = PitWallPalette.of(context);
     return Container(
       padding: const EdgeInsets.fromLTRB(14, 14, 14, 10),
       decoration: BoxDecoration(
-        color: AppColors.surface,
+        color: palette.surface,
         borderRadius: BorderRadius.circular(20),
-        border: Border.all(color: AppColors.border),
+        border: Border.all(color: palette.border),
+        boxShadow: palette.cardShadow,
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -1196,7 +1207,7 @@ class _CommunityPostCard extends StatelessWidget {
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
                             style: AppTextStyles.titleSm(
-                              color: AppColors.textPrimary,
+                              color: palette.textPrimary,
                             ).copyWith(fontWeight: FontWeight.w700),
                           ),
                         ),
@@ -1207,17 +1218,17 @@ class _CommunityPostCard extends StatelessWidget {
                             vertical: 2,
                           ),
                           decoration: BoxDecoration(
-                            color: badgeColor.withValues(alpha: 0.18),
+                            color: badgeColor.withValues(alpha: 0.16),
                             borderRadius: BorderRadius.circular(999),
                             border: Border.all(
-                              color: badgeColor.withValues(alpha: 0.55),
+                              color: badgeColor.withValues(alpha: 0.5),
                             ),
                           ),
                           child: Text(
                             post.category.toUpperCase(),
                             style: AppTextStyles.telemetrySm(
                               color: badgeColor == AppColors.textSecondary
-                                  ? AppColors.textPrimary
+                                  ? palette.textPrimary
                                   : badgeColor,
                             ).copyWith(
                               fontSize: 8.5,
@@ -1235,7 +1246,7 @@ class _CommunityPostCard extends StatelessWidget {
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: AppTextStyles.bodySm(
-                        color: AppColors.textSecondary,
+                        color: palette.textSecondary,
                       ).copyWith(fontSize: 11.5),
                     ),
                   ],
@@ -1243,10 +1254,10 @@ class _CommunityPostCard extends StatelessWidget {
               ),
               if (isOwner && (onEdit != null || onDelete != null))
                 PopupMenuButton<String>(
-                  color: AppColors.surfaceElevated,
-                  icon: const Icon(
+                  color: palette.surfaceElevated,
+                  icon: Icon(
                     Icons.more_horiz_rounded,
-                    color: AppColors.textSecondary,
+                    color: palette.textSecondary,
                     size: 20,
                   ),
                   onSelected: (value) {
@@ -1259,16 +1270,16 @@ class _CommunityPostCard extends StatelessWidget {
                         value: 'edit',
                         child: Row(
                           children: [
-                            const Icon(
+                            Icon(
                               Icons.edit_outlined,
-                              color: AppColors.textPrimary,
+                              color: palette.textPrimary,
                               size: 18,
                             ),
                             const SizedBox(width: 8),
                             Text(
                               strings.communityEditPost,
                               style: AppTextStyles.bodySm(
-                                color: AppColors.textPrimary,
+                                color: palette.textPrimary,
                               ),
                             ),
                           ],
@@ -1305,7 +1316,7 @@ class _CommunityPostCard extends StatelessWidget {
           Text(
             post.content,
             style: AppTextStyles.bodyMd(
-              color: AppColors.textPrimary,
+              color: palette.textPrimary,
             ).copyWith(height: 1.45, fontSize: 13.8),
           ),
 
@@ -1327,7 +1338,7 @@ class _CommunityPostCard extends StatelessWidget {
 
           const SizedBox(height: 10),
           Divider(
-            color: AppColors.border.withValues(alpha: 0.7),
+            color: palette.border,
             height: 1,
           ),
           const SizedBox(height: 4),
@@ -1357,7 +1368,7 @@ class _CommunityPostCard extends StatelessWidget {
                           size: 19,
                           color: isLiked
                               ? AppColors.f1Red
-                              : AppColors.textSecondary,
+                              : palette.textSecondary,
                         ),
                       ),
                       const SizedBox(width: 6),
@@ -1366,7 +1377,7 @@ class _CommunityPostCard extends StatelessWidget {
                         style: AppTextStyles.telemetrySm(
                           color: isLiked
                               ? AppColors.f1Red
-                              : AppColors.textSecondary,
+                              : palette.textSecondary,
                         ).copyWith(fontWeight: FontWeight.w700),
                       ),
                     ],
@@ -1391,16 +1402,16 @@ class _CommunityPostCard extends StatelessWidget {
                             : Icons.chat_bubble_outline_rounded,
                         size: 18,
                         color: post.commentCount > 0
-                            ? AppColors.textPrimary
-                            : AppColors.textSecondary,
+                            ? palette.textPrimary
+                            : palette.textSecondary,
                       ),
                       const SizedBox(width: 6),
                       Text(
                         '${post.commentCount} ${strings.communityCommentsTitle}',
                         style: AppTextStyles.telemetrySm(
                           color: post.commentCount > 0
-                              ? AppColors.textPrimary
-                              : AppColors.textSecondary,
+                              ? palette.textPrimary
+                              : palette.textSecondary,
                         ).copyWith(fontWeight: FontWeight.w700),
                       ),
                     ],
@@ -1477,8 +1488,9 @@ class _LatestCommentPreviewState extends State<_LatestCommentPreview> {
                 ? 'View all ${widget.commentCount} comments'
                 : 'View comment');
 
+        final palette = PitWallPalette.of(context);
         return Material(
-          color: AppColors.surfaceLow,
+          color: palette.surfaceLow,
           borderRadius: BorderRadius.circular(12),
           clipBehavior: Clip.antiAlias,
           child: InkWell(
@@ -1489,7 +1501,7 @@ class _LatestCommentPreviewState extends State<_LatestCommentPreview> {
               decoration: BoxDecoration(
                 borderRadius: BorderRadius.circular(12),
                 border: Border.all(
-                  color: AppColors.border.withValues(alpha: 0.75),
+                  color: palette.border,
                 ),
               ),
               child: Column(
@@ -1508,14 +1520,14 @@ class _LatestCommentPreviewState extends State<_LatestCommentPreview> {
                                 TextSpan(
                                   text: '@${latest.authorUsername}  ',
                                   style: AppTextStyles.labelSm(
-                                    color: AppColors.textPrimary,
+                                    color: palette.textPrimary,
                                     fontWeight: FontWeight.w700,
                                   ),
                                 ),
                                 TextSpan(
                                   text: latest.content,
                                   style: AppTextStyles.bodySm(
-                                    color: AppColors.textSecondary,
+                                    color: palette.textSecondary,
                                   ),
                                 ),
                               ],
@@ -1529,7 +1541,7 @@ class _LatestCommentPreviewState extends State<_LatestCommentPreview> {
                   Text(
                     viewAllLabel,
                     style: AppTextStyles.labelSm(
-                      color: AppColors.textMuted,
+                      color: palette.textMuted,
                       fontWeight: FontWeight.w600,
                     ).copyWith(fontSize: 11),
                   ),
@@ -1566,6 +1578,7 @@ class _CommunityNewsStrip extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final palette = PitWallPalette.of(context);
     final preview = articles.take(2).toList();
 
     return Column(
@@ -1588,7 +1601,7 @@ class _CommunityNewsStrip extends StatelessWidget {
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
                 style: AppTextStyles.labelSm(
-                  color: AppColors.textSecondary,
+                  color: palette.textSecondary,
                   fontWeight: FontWeight.w700,
                 ).copyWith(letterSpacing: 0.7, fontSize: 10.5),
               ),
@@ -1681,18 +1694,17 @@ class _CommunityNewsCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final palette = PitWallPalette.of(context);
     final isMoto = article.tag.toUpperCase() == 'MOTOGP' ||
         article.category.toLowerCase().contains('motogp');
     final badgeColor = isMoto ? AppColors.motoGpOrange : AppColors.f1Red;
 
     return Material(
-      color: showSummary ? AppColors.surfaceLow : AppColors.surface,
+      color: showSummary ? palette.surfaceLow : palette.surface,
       clipBehavior: Clip.antiAlias,
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(16),
-        side: BorderSide(
-          color: AppColors.border.withValues(alpha: 0.65),
-        ),
+        side: BorderSide(color: palette.border),
       ),
       child: InkWell(
         onTap: onRead,
@@ -1730,7 +1742,7 @@ class _CommunityNewsCard extends StatelessWidget {
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: AppTextStyles.telemetrySm(
-                        color: AppColors.textMuted,
+                        color: palette.textMuted,
                       ).copyWith(fontSize: 9.5),
                     ),
                   ),
@@ -1763,7 +1775,7 @@ class _CommunityNewsCard extends StatelessWidget {
                 maxLines: showSummary ? 3 : 2,
                 overflow: TextOverflow.ellipsis,
                 style: AppTextStyles.titleSm(
-                  color: AppColors.textPrimary,
+                  color: palette.textPrimary,
                 ).copyWith(
                   fontSize: 12.8,
                   height: 1.3,
@@ -1776,7 +1788,7 @@ class _CommunityNewsCard extends StatelessWidget {
                   maxLines: 2,
                   overflow: TextOverflow.ellipsis,
                   style: AppTextStyles.bodySm(
-                    color: AppColors.textSecondary,
+                    color: palette.textSecondary,
                   ).copyWith(fontSize: 11.5, height: 1.4),
                 ),
               ],
@@ -1795,6 +1807,7 @@ class _InlineErrorBanner extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final palette = PitWallPalette.of(context);
     return Container(
       width: double.infinity,
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 9),
@@ -1818,7 +1831,7 @@ class _InlineErrorBanner extends StatelessWidget {
           Expanded(
             child: Text(
               message,
-              style: AppTextStyles.bodySm(color: AppColors.textPrimary)
+              style: AppTextStyles.bodySm(color: palette.textPrimary)
                   .copyWith(fontSize: 12),
             ),
           ),
@@ -1961,6 +1974,7 @@ class _CreatePostSheetState extends State<_CreatePostSheet> {
 
   @override
   Widget build(BuildContext context) {
+    final palette = PitWallPalette.of(context);
     final bottomInset = MediaQuery.of(context).viewInsets.bottom;
 
     return Padding(
@@ -1970,13 +1984,13 @@ class _CreatePostSheetState extends State<_CreatePostSheet> {
         child: ConstrainedBox(
           constraints: const BoxConstraints(maxWidth: AppTheme.maxContentWidth),
           child: Container(
-            decoration: const BoxDecoration(
-              color: AppColors.surface,
-              borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+            decoration: BoxDecoration(
+              color: palette.surface,
+              borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
               border: Border(
-                top: BorderSide(color: AppColors.border),
-                left: BorderSide(color: AppColors.border),
-                right: BorderSide(color: AppColors.border),
+                top: BorderSide(color: palette.border),
+                left: BorderSide(color: palette.border),
+                right: BorderSide(color: palette.border),
               ),
             ),
             padding: const EdgeInsets.fromLTRB(16, 12, 16, 20),
@@ -1990,7 +2004,7 @@ class _CreatePostSheetState extends State<_CreatePostSheet> {
                       width: 38,
                       height: 4,
                       decoration: BoxDecoration(
-                        color: AppColors.border,
+                        color: palette.border,
                         borderRadius: BorderRadius.circular(999),
                       ),
                     ),
@@ -2002,16 +2016,16 @@ class _CreatePostSheetState extends State<_CreatePostSheet> {
                       Text(
                         widget.strings.communityCreatePost,
                         style: GoogleFonts.rajdhani(
-                          color: AppColors.textPrimary,
+                          color: palette.textPrimary,
                           fontSize: 20,
                           fontWeight: FontWeight.w700,
                         ),
                       ),
                       IconButton(
                         onPressed: () => Navigator.of(context).pop(),
-                        icon: const Icon(
+                        icon: Icon(
                           Icons.close_rounded,
-                          color: AppColors.textSecondary,
+                          color: palette.textSecondary,
                         ),
                       ),
                     ],
@@ -2049,21 +2063,21 @@ class _CreatePostSheetState extends State<_CreatePostSheet> {
                     minLines: 3,
                     maxLength: 500,
                     onChanged: (_) => setState(() {}),
-                    style: AppTextStyles.bodyMd(color: AppColors.textPrimary),
+                    style: AppTextStyles.bodyMd(color: palette.textPrimary),
                     decoration: InputDecoration(
                       hintText: widget.strings.communityComposerHint,
                       hintStyle: AppTextStyles.bodySm(
-                        color: AppColors.textMuted,
+                        color: palette.textMuted,
                       ),
                       filled: true,
-                      fillColor: AppColors.surfaceLow,
+                      fillColor: palette.surfaceLow,
                       border: OutlineInputBorder(
                         borderRadius: BorderRadius.circular(16),
-                        borderSide: const BorderSide(color: AppColors.border),
+                        borderSide: BorderSide(color: palette.border),
                       ),
                       enabledBorder: OutlineInputBorder(
                         borderRadius: BorderRadius.circular(16),
-                        borderSide: const BorderSide(color: AppColors.border),
+                        borderSide: BorderSide(color: palette.border),
                       ),
                       focusedBorder: OutlineInputBorder(
                         borderRadius: BorderRadius.circular(16),
@@ -2120,21 +2134,22 @@ class _CreatePostSheetState extends State<_CreatePostSheet> {
                     children: [
                       OutlinedButton.icon(
                         onPressed: _isSubmitting ? null : _pickImage,
-                        icon: const Icon(
+                        icon: Icon(
                           Icons.photo_library_rounded,
                           size: 16,
+                          color: palette.textPrimary,
                         ),
                         label: Text(
                           _imagePreviewBytes == null
                               ? widget.strings.communityAddPhoto
                               : widget.strings.communityChangePhoto,
                           style: AppTextStyles.labelSm(
-                            color: AppColors.textPrimary,
+                            color: palette.textPrimary,
                             fontWeight: FontWeight.w600,
                           ),
                         ),
                         style: OutlinedButton.styleFrom(
-                          side: const BorderSide(color: AppColors.border),
+                          side: BorderSide(color: palette.border),
                           shape: RoundedRectangleBorder(
                             borderRadius: BorderRadius.circular(999),
                           ),
@@ -2263,6 +2278,7 @@ class _EditPostSheetState extends State<_EditPostSheet> {
 
   @override
   Widget build(BuildContext context) {
+    final palette = PitWallPalette.of(context);
     final bottomInset = MediaQuery.of(context).viewInsets.bottom;
 
     return Padding(
@@ -2272,13 +2288,13 @@ class _EditPostSheetState extends State<_EditPostSheet> {
         child: ConstrainedBox(
           constraints: const BoxConstraints(maxWidth: AppTheme.maxContentWidth),
           child: Container(
-            decoration: const BoxDecoration(
-              color: AppColors.surface,
-              borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+            decoration: BoxDecoration(
+              color: palette.surface,
+              borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
               border: Border(
-                top: BorderSide(color: AppColors.border),
-                left: BorderSide(color: AppColors.border),
-                right: BorderSide(color: AppColors.border),
+                top: BorderSide(color: palette.border),
+                left: BorderSide(color: palette.border),
+                right: BorderSide(color: palette.border),
               ),
             ),
             padding: const EdgeInsets.fromLTRB(16, 12, 16, 20),
@@ -2292,7 +2308,7 @@ class _EditPostSheetState extends State<_EditPostSheet> {
                       width: 38,
                       height: 4,
                       decoration: BoxDecoration(
-                        color: AppColors.border,
+                        color: palette.border,
                         borderRadius: BorderRadius.circular(999),
                       ),
                     ),
@@ -2304,16 +2320,16 @@ class _EditPostSheetState extends State<_EditPostSheet> {
                       Text(
                         widget.strings.communityEditPost,
                         style: GoogleFonts.rajdhani(
-                          color: AppColors.textPrimary,
+                          color: palette.textPrimary,
                           fontSize: 20,
                           fontWeight: FontWeight.w700,
                         ),
                       ),
                       IconButton(
                         onPressed: () => Navigator.of(context).pop(),
-                        icon: const Icon(
+                        icon: Icon(
                           Icons.close_rounded,
-                          color: AppColors.textSecondary,
+                          color: palette.textSecondary,
                         ),
                       ),
                     ],
@@ -2351,21 +2367,21 @@ class _EditPostSheetState extends State<_EditPostSheet> {
                     minLines: 3,
                     maxLength: 500,
                     onChanged: (_) => setState(() {}),
-                    style: AppTextStyles.bodyMd(color: AppColors.textPrimary),
+                    style: AppTextStyles.bodyMd(color: palette.textPrimary),
                     decoration: InputDecoration(
                       hintText: widget.strings.communityComposerHint,
                       hintStyle: AppTextStyles.bodySm(
-                        color: AppColors.textMuted,
+                        color: palette.textMuted,
                       ),
                       filled: true,
-                      fillColor: AppColors.surfaceLow,
+                      fillColor: palette.surfaceLow,
                       border: OutlineInputBorder(
                         borderRadius: BorderRadius.circular(16),
-                        borderSide: const BorderSide(color: AppColors.border),
+                        borderSide: BorderSide(color: palette.border),
                       ),
                       enabledBorder: OutlineInputBorder(
                         borderRadius: BorderRadius.circular(16),
-                        borderSide: const BorderSide(color: AppColors.border),
+                        borderSide: BorderSide(color: palette.border),
                       ),
                       focusedBorder: OutlineInputBorder(
                         borderRadius: BorderRadius.circular(16),
@@ -2387,7 +2403,7 @@ class _EditPostSheetState extends State<_EditPostSheet> {
                         child: Text(
                           widget.strings.cancel,
                           style: AppTextStyles.labelMd(
-                            color: AppColors.textSecondary,
+                            color: palette.textSecondary,
                           ),
                         ),
                       ),
@@ -2558,62 +2574,65 @@ class _CommentsBottomSheetState extends State<_CommentsBottomSheet> {
     final editCtrl = TextEditingController(text: comment.content);
     final updatedText = await showDialog<String>(
       context: context,
-      builder: (ctx) => AlertDialog(
-        backgroundColor: AppColors.surface,
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(20),
-          side: const BorderSide(color: AppColors.border),
-        ),
-        title: Text(
-          widget.strings.communityEditComment,
-          style: AppTextStyles.titleMd(color: AppColors.textPrimary),
-        ),
-        content: TextField(
-          controller: editCtrl,
-          maxLines: 4,
-          minLines: 2,
-          autofocus: true,
-          style: AppTextStyles.bodySm(color: AppColors.textPrimary),
-          decoration: InputDecoration(
-            hintText: widget.strings.communityCommentHint,
-            filled: true,
-            fillColor: AppColors.surfaceLow,
-            border: OutlineInputBorder(
-              borderRadius: BorderRadius.circular(14),
-              borderSide: const BorderSide(color: AppColors.border),
-            ),
-            enabledBorder: OutlineInputBorder(
-              borderRadius: BorderRadius.circular(14),
-              borderSide: const BorderSide(color: AppColors.border),
-            ),
-            focusedBorder: OutlineInputBorder(
-              borderRadius: BorderRadius.circular(14),
-              borderSide: const BorderSide(color: AppColors.f1Red),
-            ),
+      builder: (ctx) {
+        final palette = PitWallPalette.of(ctx);
+        return AlertDialog(
+          backgroundColor: palette.surface,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(20),
+            side: BorderSide(color: palette.border),
           ),
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(ctx).pop(),
-            child: Text(widget.strings.cancel),
+          title: Text(
+            widget.strings.communityEditComment,
+            style: AppTextStyles.titleMd(color: palette.textPrimary),
           ),
-          ElevatedButton(
-            onPressed: () {
-              final trimmed = editCtrl.text.trim();
-              if (trimmed.isEmpty) return;
-              Navigator.of(ctx).pop(trimmed);
-            },
-            style: ElevatedButton.styleFrom(
-              backgroundColor: AppColors.f1Red,
-              foregroundColor: Colors.white,
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(999),
+          content: TextField(
+            controller: editCtrl,
+            maxLines: 4,
+            minLines: 2,
+            autofocus: true,
+            style: AppTextStyles.bodySm(color: palette.textPrimary),
+            decoration: InputDecoration(
+              hintText: widget.strings.communityCommentHint,
+              filled: true,
+              fillColor: palette.surfaceLow,
+              border: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(14),
+                borderSide: BorderSide(color: palette.border),
+              ),
+              enabledBorder: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(14),
+                borderSide: BorderSide(color: palette.border),
+              ),
+              focusedBorder: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(14),
+                borderSide: const BorderSide(color: AppColors.f1Red),
               ),
             ),
-            child: Text(widget.strings.saveChanges),
           ),
-        ],
-      ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.of(ctx).pop(),
+              child: Text(widget.strings.cancel),
+            ),
+            ElevatedButton(
+              onPressed: () {
+                final trimmed = editCtrl.text.trim();
+                if (trimmed.isEmpty) return;
+                Navigator.of(ctx).pop(trimmed);
+              },
+              style: ElevatedButton.styleFrom(
+                backgroundColor: AppColors.f1Red,
+                foregroundColor: Colors.white,
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(999),
+                ),
+              ),
+              child: Text(widget.strings.saveChanges),
+            ),
+          ],
+        );
+      },
     );
     editCtrl.dispose();
 
@@ -2643,37 +2662,40 @@ class _CommentsBottomSheetState extends State<_CommentsBottomSheet> {
   Future<void> _handleDeleteComment(CommunityComment comment) async {
     final confirmed = await showDialog<bool>(
       context: context,
-      builder: (ctx) => AlertDialog(
-        backgroundColor: AppColors.surface,
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(20),
-          side: const BorderSide(color: AppColors.border),
-        ),
-        title: Text(
-          widget.strings.communityDeleteComment,
-          style: AppTextStyles.titleMd(color: AppColors.textPrimary),
-        ),
-        content: Text(
-          widget.strings.isId
-              ? 'Hapus komentar ini secara permanen?'
-              : 'Permanently delete this comment?',
-          style: AppTextStyles.bodySm(color: AppColors.textSecondary),
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(ctx).pop(false),
-            child: Text(widget.strings.cancel),
+      builder: (ctx) {
+        final palette = PitWallPalette.of(ctx);
+        return AlertDialog(
+          backgroundColor: palette.surface,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(20),
+            side: BorderSide(color: palette.border),
           ),
-          ElevatedButton(
-            onPressed: () => Navigator.of(ctx).pop(true),
-            style: ElevatedButton.styleFrom(
-              backgroundColor: AppColors.f1Red,
-              foregroundColor: Colors.white,
+          title: Text(
+            widget.strings.communityDeleteComment,
+            style: AppTextStyles.titleMd(color: palette.textPrimary),
+          ),
+          content: Text(
+            widget.strings.isId
+                ? 'Hapus komentar ini secara permanen?'
+                : 'Permanently delete this comment?',
+            style: AppTextStyles.bodySm(color: palette.textSecondary),
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.of(ctx).pop(false),
+              child: Text(widget.strings.cancel),
             ),
-            child: Text(widget.strings.isId ? 'Hapus' : 'Delete'),
-          ),
-        ],
-      ),
+            ElevatedButton(
+              onPressed: () => Navigator.of(ctx).pop(true),
+              style: ElevatedButton.styleFrom(
+                backgroundColor: AppColors.f1Red,
+                foregroundColor: Colors.white,
+              ),
+              child: Text(widget.strings.isId ? 'Hapus' : 'Delete'),
+            ),
+          ],
+        );
+      },
     );
 
     if (confirmed != true) return;
@@ -2699,6 +2721,7 @@ class _CommentsBottomSheetState extends State<_CommentsBottomSheet> {
 
   @override
   Widget build(BuildContext context) {
+    final palette = PitWallPalette.of(context);
     final bottomInset = MediaQuery.of(context).viewInsets.bottom;
 
     return Padding(
@@ -2711,13 +2734,13 @@ class _CommentsBottomSheetState extends State<_CommentsBottomSheet> {
             maxHeight: MediaQuery.of(context).size.height * 0.78,
           ),
           child: Container(
-            decoration: const BoxDecoration(
-              color: AppColors.surface,
-              borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+            decoration: BoxDecoration(
+              color: palette.surface,
+              borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
               border: Border(
-                top: BorderSide(color: AppColors.border),
-                left: BorderSide(color: AppColors.border),
-                right: BorderSide(color: AppColors.border),
+                top: BorderSide(color: palette.border),
+                left: BorderSide(color: palette.border),
+                right: BorderSide(color: palette.border),
               ),
             ),
             child: StreamBuilder<List<CommunityComment>>(
@@ -2739,7 +2762,7 @@ class _CommentsBottomSheetState extends State<_CommentsBottomSheet> {
                       width: 38,
                       height: 4,
                       decoration: BoxDecoration(
-                        color: AppColors.border,
+                        color: palette.border,
                         borderRadius: BorderRadius.circular(999),
                       ),
                     ),
@@ -2751,16 +2774,16 @@ class _CommentsBottomSheetState extends State<_CommentsBottomSheet> {
                           Text(
                             '${widget.strings.communityCommentsTitle} ($liveCount)',
                             style: GoogleFonts.rajdhani(
-                              color: AppColors.textPrimary,
+                              color: palette.textPrimary,
                               fontSize: 20,
                               fontWeight: FontWeight.w700,
                             ),
                           ),
                           IconButton(
                             onPressed: () => Navigator.of(context).pop(),
-                            icon: const Icon(
+                            icon: Icon(
                               Icons.close_rounded,
-                              color: AppColors.textSecondary,
+                              color: palette.textSecondary,
                             ),
                           ),
                         ],
@@ -2775,10 +2798,10 @@ class _CommentsBottomSheetState extends State<_CommentsBottomSheet> {
                         vertical: 8,
                       ),
                       decoration: BoxDecoration(
-                        color: AppColors.surfaceLow,
+                        color: palette.surfaceLow,
                         borderRadius: BorderRadius.circular(12),
                         border: Border.all(
-                          color: AppColors.border.withValues(alpha: 0.7),
+                          color: palette.border,
                         ),
                       ),
                       child: Column(
@@ -2789,7 +2812,7 @@ class _CommentsBottomSheetState extends State<_CommentsBottomSheet> {
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
                             style: AppTextStyles.labelSm(
-                              color: AppColors.textSecondary,
+                              color: palette.textSecondary,
                               fontWeight: FontWeight.w700,
                             ),
                           ),
@@ -2799,7 +2822,7 @@ class _CommentsBottomSheetState extends State<_CommentsBottomSheet> {
                             maxLines: 2,
                             overflow: TextOverflow.ellipsis,
                             style: AppTextStyles.bodySm(
-                              color: AppColors.textMuted,
+                              color: palette.textMuted,
                             ),
                           ),
                         ],
@@ -2811,7 +2834,7 @@ class _CommentsBottomSheetState extends State<_CommentsBottomSheet> {
                         child: _InlineErrorBanner(message: _actionError!),
                       ),
                     Divider(
-                      color: AppColors.border.withValues(alpha: 0.7),
+                      color: palette.border,
                       height: 1,
                     ),
                     Expanded(
@@ -2854,7 +2877,7 @@ class _CommentsBottomSheetState extends State<_CommentsBottomSheet> {
                                           widget.strings.communityNoComments,
                                           textAlign: TextAlign.center,
                                           style: AppTextStyles.bodySm(
-                                            color: AppColors.textSecondary,
+                                            color: palette.textSecondary,
                                           ),
                                         ),
                                       ),
@@ -2885,7 +2908,7 @@ class _CommentsBottomSheetState extends State<_CommentsBottomSheet> {
                                               overrideAvatar: c.authorAvatar,
                                               overrideName: c.authorName,
                                               authorUid: c.authorUid,
-                                              borderColor: AppColors.border,
+                                              borderColor: palette.border,
                                               borderWidth: 1.2,
                                               size: 32,
                                             ),
@@ -2898,11 +2921,11 @@ class _CommentsBottomSheetState extends State<_CommentsBottomSheet> {
                                                   vertical: 9,
                                                 ),
                                                 decoration: BoxDecoration(
-                                                  color: AppColors.surfaceLow,
+                                                  color: palette.surfaceLow,
                                                   borderRadius:
                                                       BorderRadius.circular(14),
                                                   border: Border.all(
-                                                    color: AppColors.border,
+                                                    color: palette.border,
                                                   ),
                                                 ),
                                                 child: Column(
@@ -2923,7 +2946,7 @@ class _CommentsBottomSheetState extends State<_CommentsBottomSheet> {
                                                                           .ellipsis,
                                                                   style: AppTextStyles
                                                                       .labelMd(
-                                                                    color: AppColors
+                                                                    color: palette
                                                                         .textPrimary,
                                                                     fontWeight:
                                                                         FontWeight
@@ -2945,7 +2968,7 @@ class _CommentsBottomSheetState extends State<_CommentsBottomSheet> {
                                                                           .ellipsis,
                                                                   style: AppTextStyles
                                                                       .bodySm(
-                                                                    color: AppColors
+                                                                    color: palette
                                                                         .textMuted,
                                                                   ).copyWith(
                                                                     fontSize:
@@ -2966,13 +2989,13 @@ class _CommentsBottomSheetState extends State<_CommentsBottomSheet> {
                                                               padding:
                                                                   EdgeInsets
                                                                       .zero,
-                                                              color: AppColors
+                                                              color: palette
                                                                   .surfaceElevated,
-                                                              icon: const Icon(
+                                                              icon: Icon(
                                                                 Icons
                                                                     .more_horiz_rounded,
                                                                 size: 16,
-                                                                color: AppColors
+                                                                color: palette
                                                                     .textSecondary,
                                                               ),
                                                               onSelected:
@@ -2996,12 +3019,12 @@ class _CommentsBottomSheetState extends State<_CommentsBottomSheet> {
                                                                   value: 'edit',
                                                                   child: Row(
                                                                     children: [
-                                                                      const Icon(
+                                                                      Icon(
                                                                         Icons
                                                                             .edit_outlined,
                                                                         size:
                                                                             16,
-                                                                        color: AppColors
+                                                                        color: palette
                                                                             .textPrimary,
                                                                       ),
                                                                       const SizedBox(
@@ -3015,7 +3038,7 @@ class _CommentsBottomSheetState extends State<_CommentsBottomSheet> {
                                                                         style: AppTextStyles
                                                                             .bodySm(
                                                                           color:
-                                                                              AppColors.textPrimary,
+                                                                              palette.textPrimary,
                                                                         ),
                                                                       ),
                                                                     ],
@@ -3062,7 +3085,7 @@ class _CommentsBottomSheetState extends State<_CommentsBottomSheet> {
                                                       c.content,
                                                       style:
                                                           AppTextStyles.bodySm(
-                                                        color: AppColors
+                                                        color: palette
                                                             .textPrimary,
                                                       ).copyWith(height: 1.35),
                                                     ),
@@ -3080,10 +3103,10 @@ class _CommentsBottomSheetState extends State<_CommentsBottomSheet> {
                     Container(
                       padding: const EdgeInsets.fromLTRB(12, 8, 12, 14),
                       decoration: BoxDecoration(
-                        color: AppColors.surfaceLow,
+                        color: palette.surfaceLow,
                         border: Border(
                           top: BorderSide(
-                            color: AppColors.border.withValues(alpha: 0.7),
+                            color: palette.border,
                           ),
                         ),
                       ),
@@ -3093,29 +3116,29 @@ class _CommentsBottomSheetState extends State<_CommentsBottomSheet> {
                             child: TextField(
                               controller: _commentController,
                               style: AppTextStyles.bodySm(
-                                color: AppColors.textPrimary,
+                                color: palette.textPrimary,
                               ),
                               decoration: InputDecoration(
                                 hintText: widget.strings.communityCommentHint,
                                 hintStyle: AppTextStyles.bodySm(
-                                  color: AppColors.textMuted,
+                                  color: palette.textMuted,
                                 ),
                                 filled: true,
-                                fillColor: AppColors.surface,
+                                fillColor: palette.surface,
                                 contentPadding: const EdgeInsets.symmetric(
                                   horizontal: 14,
                                   vertical: 10,
                                 ),
                                 border: OutlineInputBorder(
                                   borderRadius: BorderRadius.circular(999),
-                                  borderSide: const BorderSide(
-                                    color: AppColors.border,
+                                  borderSide: BorderSide(
+                                    color: palette.border,
                                   ),
                                 ),
                                 enabledBorder: OutlineInputBorder(
                                   borderRadius: BorderRadius.circular(999),
-                                  borderSide: const BorderSide(
-                                    color: AppColors.border,
+                                  borderSide: BorderSide(
+                                    color: palette.border,
                                   ),
                                 ),
                                 focusedBorder: OutlineInputBorder(

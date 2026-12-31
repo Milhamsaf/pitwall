@@ -107,45 +107,65 @@ class _SeriesHubScreenState extends State<SeriesHubScreen> {
           valueListenable: UserPreferencesService.instance.notifier,
           builder: (context, prefs, _) {
             final strings = AppStrings.of(prefs.language);
+            final palette = PitWallPalette.of(context);
 
             return Scaffold(
-          backgroundColor: AppColors.background,
-          body: SingleChildScrollView(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                // 1. COMPACT EDITORIAL HERO BANNER (Clean Dark Backdrop + Official F1 / MotoGP Logo)
-                ClipRect(
-                  child: SizedBox(
-                    width: double.infinity,
-                    height: 214,
-                    child: Stack(
-                      fit: StackFit.expand,
-                      children: [
-                        // LAYER 1: Dark Deep Midnight Navy Gradient + Subtle Series Spotlight
-                        AnimatedContainer(
-                          duration: const Duration(milliseconds: 280),
-                          decoration: BoxDecoration(
-                            gradient: LinearGradient(
-                              begin: Alignment.topCenter,
-                              end: Alignment.bottomCenter,
-                              stops: const [0.0, 0.56, 1.0],
-                              colors: [
-                                activeAccent.withValues(alpha: 0.22),
-                                const Color(0xFF0A142B),
-                                AppColors.background,
-                              ],
+              backgroundColor: palette.background,
+              body: SingleChildScrollView(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    // 1. COMPACT EDITORIAL HERO BANNER (Tetap Gelap Kontras Tinggi, Fade Bawah Halus)
+                    ClipRect(
+                      child: SizedBox(
+                        width: double.infinity,
+                        height: 222,
+                        child: Stack(
+                          fit: StackFit.expand,
+                          children: [
+                            // LAYER 1: Dark Motorsport Gradient + Subtle Series Spotlight
+                            AnimatedContainer(
+                              duration: const Duration(milliseconds: 280),
+                              decoration: BoxDecoration(
+                                gradient: LinearGradient(
+                                  begin: Alignment.topCenter,
+                                  end: Alignment.bottomCenter,
+                                  stops: palette.isLight
+                                      ? const [0.0, 0.52, 0.80, 1.0]
+                                      : const [0.0, 0.56, 1.0],
+                                  colors: palette.isLight
+                                      ? [
+                                          Color.lerp(
+                                            const Color(0xFF0F172A),
+                                            activeAccent,
+                                            0.26,
+                                          )!,
+                                          const Color(0xFF131D33),
+                                          Color.lerp(
+                                            const Color(0xFF1E293B),
+                                            palette.background,
+                                            0.45,
+                                          )!,
+                                          palette.background,
+                                        ]
+                                      : [
+                                          activeAccent.withValues(alpha: 0.28),
+                                          const Color(0xFF0A142B),
+                                          palette.background,
+                                        ],
+                                ),
+                              ),
                             ),
-                          ),
-                        ),
                         IgnorePointer(
                           child: DecoratedBox(
                             decoration: BoxDecoration(
                               gradient: RadialGradient(
-                                center: const Alignment(0.0, 0.05),
+                                center: const Alignment(0.0, -0.02),
                                 radius: 0.72,
                                 colors: [
-                                  activeAccent.withValues(alpha: 0.22),
+                                  activeAccent.withValues(
+                                    alpha: palette.isLight ? 0.18 : 0.22,
+                                  ),
                                   Colors.transparent,
                                 ],
                               ),
@@ -153,90 +173,104 @@ class _SeriesHubScreenState extends State<SeriesHubScreen> {
                           ),
                         ),
 
-                        // LAYER 2: Clean Official F1 / MotoGP Logo (Tanpa Kotak Putih)
+                        // LAYER 2: Clean Official F1 / MotoGP Logo Centered Inside Content Width
                         Positioned.fill(
-                          child: AnimatedSwitcher(
-                            duration: const Duration(milliseconds: 260),
-                            child: _isF1Selected
-                                ? Center(
-                                    key: const ValueKey('hero_f1_logo'),
-                                    child: ConstrainedBox(
-                                      constraints: const BoxConstraints(
-                                        maxWidth: 340,
-                                        maxHeight: 92,
-                                      ),
-                                      child: Padding(
-                                        padding: const EdgeInsets.fromLTRB(
-                                          28,
-                                          34,
-                                          28,
-                                          12,
+                          child: Center(
+                            child: ConstrainedBox(
+                              constraints: const BoxConstraints(
+                                maxWidth: AppTheme.maxContentWidth,
+                              ),
+                              child: AnimatedSwitcher(
+                                duration: const Duration(milliseconds: 260),
+                                child: _isF1Selected
+                                    ? Center(
+                                        key: const ValueKey('hero_f1_logo'),
+                                        child: ConstrainedBox(
+                                          constraints: const BoxConstraints(
+                                            maxWidth: 320,
+                                            maxHeight: 92,
+                                          ),
+                                          child: Padding(
+                                            padding: const EdgeInsets.fromLTRB(
+                                              28,
+                                              42,
+                                              28,
+                                              22,
+                                            ),
+                                            child: ColorFiltered(
+                                              colorFilter:
+                                                  const ColorFilter.matrix(
+                                                <double>[
+                                                  0, 0, 0, 0, 225,
+                                                  0, 0, 0, 0, 6,
+                                                  0, 0, 0, 0, 0,
+                                                  0, -0.55, -0.55, 1, 0,
+                                                ],
+                                              ),
+                                              child: Image.asset(
+                                                logoAsset,
+                                                fit: BoxFit.contain,
+                                                alignment: Alignment.center,
+                                                errorBuilder: (_, _, _) =>
+                                                    Center(
+                                                  child: Text(
+                                                    'FORMULA 1',
+                                                    style: GoogleFonts.rajdhani(
+                                                      color: AppColors.f1Red,
+                                                      fontSize: 44,
+                                                      fontWeight:
+                                                          FontWeight.w800,
+                                                      letterSpacing: 3.0,
+                                                    ),
+                                                  ),
+                                                ),
+                                              ),
+                                            ),
+                                          ),
                                         ),
-                                        child: ColorFiltered(
-                                          colorFilter:
-                                              const ColorFilter.matrix(<double>[
-                                            0, 0, 0, 0, 225,
-                                            0, 0, 0, 0, 6,
-                                            0, 0, 0, 0, 0,
-                                            0, -0.55, -0.55, 1, 0,
-                                          ]),
-                                          child: Image.asset(
-                                            logoAsset,
-                                            fit: BoxFit.contain,
-                                            alignment: Alignment.center,
-                                            errorBuilder: (_, _, _) => Center(
-                                              child: Text(
-                                                'FORMULA 1',
-                                                style: GoogleFonts.rajdhani(
-                                                  color: AppColors.f1Red,
-                                                  fontSize: 44,
-                                                  fontWeight: FontWeight.w800,
-                                                  letterSpacing: 3.0,
+                                      )
+                                    : Center(
+                                        key: const ValueKey('hero_motogp_logo'),
+                                        child: ConstrainedBox(
+                                          constraints: const BoxConstraints(
+                                            maxWidth: 340,
+                                            maxHeight: 112,
+                                          ),
+                                          child: Padding(
+                                            padding: const EdgeInsets.fromLTRB(
+                                              28,
+                                              40,
+                                              28,
+                                              20,
+                                            ),
+                                            child: ColorFiltered(
+                                              colorFilter:
+                                                  _whiteOnTransparentFilter,
+                                              child: Image.asset(
+                                                logoAsset,
+                                                fit: BoxFit.contain,
+                                                alignment: Alignment.center,
+                                                errorBuilder: (_, _, _) =>
+                                                    Center(
+                                                  child: Text(
+                                                    'MOTOGP',
+                                                    style: GoogleFonts.rajdhani(
+                                                      color: AppColors
+                                                          .motoGpOrange,
+                                                      fontSize: 44,
+                                                      fontWeight:
+                                                          FontWeight.w800,
+                                                      letterSpacing: 3.0,
+                                                    ),
+                                                  ),
                                                 ),
                                               ),
                                             ),
                                           ),
                                         ),
                                       ),
-                                    ),
-                                  )
-                                : Center(
-                                    key: const ValueKey('hero_motogp_logo'),
-                                    child: ConstrainedBox(
-                                      constraints: const BoxConstraints(
-                                        maxWidth: 360,
-                                        maxHeight: 112,
-                                      ),
-                                      child: Padding(
-                                        padding: const EdgeInsets.fromLTRB(
-                                          28,
-                                          32,
-                                          28,
-                                          10,
-                                        ),
-                                        child: ColorFiltered(
-                                          colorFilter:
-                                              _whiteOnTransparentFilter,
-                                          child: Image.asset(
-                                            logoAsset,
-                                            fit: BoxFit.contain,
-                                            alignment: Alignment.center,
-                                            errorBuilder: (_, _, _) => Center(
-                                              child: Text(
-                                                'MOTOGP',
-                                                style: GoogleFonts.rajdhani(
-                                                  color: AppColors.motoGpOrange,
-                                                  fontSize: 44,
-                                                  fontWeight: FontWeight.w800,
-                                                  letterSpacing: 3.0,
-                                                ),
-                                              ),
-                                            ),
-                                          ),
-                                        ),
-                                      ),
-                                    ),
-                                  ),
+                              ),
+                            ),
                           ),
                         ),
 
@@ -245,7 +279,7 @@ class _SeriesHubScreenState extends State<SeriesHubScreen> {
                           left: 0,
                           right: 0,
                           top: 0,
-                          height: 74,
+                          height: 70,
                           child: IgnorePointer(
                             child: DecoratedBox(
                               decoration: BoxDecoration(
@@ -253,7 +287,8 @@ class _SeriesHubScreenState extends State<SeriesHubScreen> {
                                   begin: Alignment.topCenter,
                                   end: Alignment.bottomCenter,
                                   colors: [
-                                    AppColors.background.withValues(alpha: 0.55),
+                                    const Color(0xFF070A10)
+                                        .withValues(alpha: 0.45),
                                     Colors.transparent,
                                   ],
                                 ),
@@ -262,24 +297,26 @@ class _SeriesHubScreenState extends State<SeriesHubScreen> {
                           ),
                         ),
 
-                        // LAYER 3B: Smooth Bottom Gradient Fade to Deep Midnight Navy
+                        // LAYER 3B: Soft Multi-Stop Bottom Fade into Active Scaffold Background
                         Positioned(
                           left: 0,
                           right: 0,
                           bottom: 0,
-                          height: 68,
+                          height: palette.isLight ? 78 : 56,
                           child: IgnorePointer(
                             child: DecoratedBox(
                               decoration: BoxDecoration(
                                 gradient: LinearGradient(
                                   begin: Alignment.topCenter,
                                   end: Alignment.bottomCenter,
-                                  stops: const [0.0, 0.58, 1.0],
+                                  stops: const [0.0, 0.38, 0.74, 1.0],
                                   colors: [
-                                    AppColors.background.withValues(alpha: 0.0),
-                                    AppColors.background
-                                        .withValues(alpha: 0.78),
-                                    AppColors.background,
+                                    palette.background.withValues(alpha: 0.0),
+                                    palette.background.withValues(
+                                      alpha: palette.isLight ? 0.45 : 0.38,
+                                    ),
+                                    palette.background.withValues(alpha: 0.88),
+                                    palette.background,
                                   ],
                                 ),
                               ),
@@ -287,7 +324,7 @@ class _SeriesHubScreenState extends State<SeriesHubScreen> {
                           ),
                         ),
 
-                    // LAYER 4: Floating Top Controls (Dark Pill Backdrop + Series Border Accent)
+                    // LAYER 4: Floating Top Controls (Centered inside maxContentWidth)
                     SafeArea(
                       bottom: false,
                       child: Align(
@@ -300,6 +337,7 @@ class _SeriesHubScreenState extends State<SeriesHubScreen> {
                             padding: const EdgeInsets.fromLTRB(16, 10, 16, 0),
                             child: Row(
                               mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                              crossAxisAlignment: CrossAxisAlignment.center,
                               children: [
                                 if (canPop)
                                   Material(
@@ -436,7 +474,7 @@ class _SeriesHubScreenState extends State<SeriesHubScreen> {
                           Text(
                             strings.hubSeasonMeta,
                             style: AppTextStyles.telemetrySm(
-                              color: AppColors.textSecondary,
+                              color: palette.textSecondary,
                             ),
                           ),
                         ],
@@ -447,7 +485,7 @@ class _SeriesHubScreenState extends State<SeriesHubScreen> {
                             ? 'Formula 1 World Championship'
                             : 'MotoGP World Championship',
                         style: GoogleFonts.rajdhani(
-                          color: AppColors.textPrimary,
+                          color: palette.textPrimary,
                           fontSize: 30,
                           fontWeight: FontWeight.w700,
                           height: 1.05,
@@ -459,7 +497,7 @@ class _SeriesHubScreenState extends State<SeriesHubScreen> {
                             ? strings.hubF1Description
                             : strings.hubMotoDescription,
                         style: AppTextStyles.bodyMd(
-                          color: AppColors.textSecondary,
+                          color: palette.textSecondary,
                         ).copyWith(height: 1.45),
                       ),
 
@@ -470,11 +508,12 @@ class _SeriesHubScreenState extends State<SeriesHubScreen> {
                         width: double.infinity,
                         padding: const EdgeInsets.all(16),
                         decoration: BoxDecoration(
-                          color: AppColors.surface,
+                          color: palette.surface,
                           borderRadius: BorderRadius.circular(20),
                           border: Border.all(
                             color: activeAccent.withValues(alpha: 0.4),
                           ),
+                          boxShadow: palette.cardShadow,
                         ),
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
@@ -505,7 +544,7 @@ class _SeriesHubScreenState extends State<SeriesHubScreen> {
                                   ? strings.hubF1Briefing
                                   : strings.hubMotoBriefing,
                               style: AppTextStyles.bodyMd(
-                                color: AppColors.textPrimary
+                                color: palette.textPrimary
                                     .withValues(alpha: 0.92),
                               ).copyWith(height: 1.5),
                             ),
@@ -746,12 +785,13 @@ class _HubTileCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final palette = PitWallPalette.of(context);
     return Material(
-      color: AppColors.surface,
+      color: palette.surface,
       clipBehavior: Clip.antiAlias,
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(20),
-        side: const BorderSide(color: AppColors.border),
+        side: BorderSide(color: palette.border),
       ),
       child: InkWell(
         onTap: onTap,
@@ -769,9 +809,9 @@ class _HubTileCard extends StatelessWidget {
                     height: 42,
                     decoration: BoxDecoration(
                       shape: BoxShape.circle,
-                      color: accentColor.withValues(alpha: 0.15),
+                      color: accentColor.withValues(alpha: 0.14),
                       border: Border.all(
-                        color: accentColor.withValues(alpha: 0.38),
+                        color: accentColor.withValues(alpha: 0.35),
                       ),
                     ),
                     child: Icon(icon, color: accentColor, size: 20),
@@ -780,16 +820,14 @@ class _HubTileCard extends StatelessWidget {
                     Container(
                       padding: const EdgeInsets.all(5),
                       decoration: BoxDecoration(
-                        color: AppColors.surfaceLow,
+                        color: palette.surfaceLow,
                         shape: BoxShape.circle,
-                        border: Border.all(
-                          color: AppColors.border.withValues(alpha: 0.7),
-                        ),
+                        border: Border.all(color: palette.border),
                       ),
-                      child: const Icon(
+                      child: Icon(
                         Icons.lock_outline_rounded,
                         size: 13,
-                        color: AppColors.textMuted,
+                        color: palette.textMuted,
                       ),
                     ),
                 ],
@@ -799,14 +837,14 @@ class _HubTileCard extends StatelessWidget {
                 title,
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
-                style: AppTextStyles.titleMd(color: AppColors.textPrimary),
+                style: AppTextStyles.titleMd(color: palette.textPrimary),
               ),
               const SizedBox(height: 2),
               Text(
                 subtitle,
                 maxLines: 2,
                 overflow: TextOverflow.ellipsis,
-                style: AppTextStyles.bodySm(color: AppColors.textSecondary),
+                style: AppTextStyles.bodySm(color: palette.textSecondary),
               ),
             ],
           ),

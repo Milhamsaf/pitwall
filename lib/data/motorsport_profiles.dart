@@ -11,6 +11,9 @@ class DriverCharacterProfile {
   final String drivingStyle;
   final List<String> styleTags;
   final String wikiTitle;
+  /// Nama file foto potret terkurasi (2025/2026) di Wikimedia Commons
+  /// agar seragam/livery sesuai tim musim 2026 dan tidak menampilkan foto lawas.
+  final String? commonsPortraitFile;
 
   const DriverCharacterProfile({
     required this.name,
@@ -25,6 +28,7 @@ class DriverCharacterProfile {
     required this.drivingStyle,
     required this.styleTags,
     required this.wikiTitle,
+    this.commonsPortraitFile,
   });
 }
 
@@ -553,6 +557,8 @@ class MotorsportProfiles {
           'Sangat agresif dengan sudut kemiringan siku menyentuh aspal, memanfaatkan slide belakang untuk membelokkan motor di apex.',
       styleTags: ['Elbow-Down', 'Left-Turn King', 'Limit-Defying'],
       wikiTitle: 'Marc_Márquez',
+      commonsPortraitFile:
+          'Marc Marquez at the 2026 Spanish Grand Prix (cropped).jpg',
     ),
     DriverCharacterProfile(
       name: 'Francesco Bagnaia',
@@ -574,11 +580,12 @@ class MotorsportProfiles {
           'Menghentikan motor sangat dalam dengan feel ban depan luar biasa sebelum mengangkat motor cepat untuk akselerasi lurus.',
       styleTags: ['Surgical Braker', 'Front-End Feel', 'Sunday Pace'],
       wikiTitle: 'Francesco_Bagnaia',
+      commonsPortraitFile: 'Pecco Bagnaia at the 2026 Spanish Grand Prix.jpg',
     ),
     DriverCharacterProfile(
       name: 'Jorge Martín',
       code: 'JMA',
-      number: '1',
+      number: '89',
       nationality: 'Spanyol',
       series: 'motogp',
       nickname: 'Martinator',
@@ -595,6 +602,7 @@ class MotorsportProfiles {
           'Menggantung tubuh sangat rendah di sisi motor untuk menjaga kecepatan mid-corner tinggi lalu membuka gas seawal mungkin.',
       styleTags: ['Sprint King', 'Qualifying Ace', 'Explosive Launch'],
       wikiTitle: 'Jorge_Martín',
+      commonsPortraitFile: 'Jorge Martin at the 2026 Spanish Grand Prix.jpg',
     ),
     DriverCharacterProfile(
       name: 'Pedro Acosta',
@@ -616,6 +624,8 @@ class MotorsportProfiles {
           'Mengalir agresif dengan pengereman dalam sambil membiarkan ban belakang membantu mengarahkan motor menuju keluar tikungan.',
       styleTags: ['Late-Braker', 'Rear-Slide Control', 'Prodigy'],
       wikiTitle: 'Pedro_Acosta_(motorcyclist)',
+      commonsPortraitFile:
+          'Pedro Acosta at the 2025 Italian motorcycle Grand Prix.jpg',
     ),
     DriverCharacterProfile(
       name: 'Álex Márquez',
@@ -637,10 +647,12 @@ class MotorsportProfiles {
           'Mengandalkan garis halus dan kestabilan sasis untuk membawa corner speed tinggi tanpa membebani ban berlebihan.',
       styleTags: ['Corner Speed', 'Wet Performer', 'Smooth Lines'],
       wikiTitle: 'Álex_Márquez',
+      commonsPortraitFile:
+          'Álex Márquez in the Estrella Galicia stand at the 2026 Grand Prix of Aragon.jpg',
     ),
     DriverCharacterProfile(
       name: 'Franco Morbidelli',
-      code: 'MOR',
+      code: 'FMO',
       number: '21',
       nationality: 'Italia',
       series: 'motogp',
@@ -658,6 +670,8 @@ class MotorsportProfiles {
           'Mengalir lembut dari pengereman ke apex dengan gaya klasik yang mengutamakan kestabilan motor.',
       styleTags: ['Smooth Throttle', 'Flowing Style', 'Composed'],
       wikiTitle: 'Franco_Morbidelli',
+      commonsPortraitFile:
+          'Franco Morbidelli at the 2025 Malaysian Grand Prix.jpg',
     ),
     DriverCharacterProfile(
       name: 'Fabio Di Giannantonio',
@@ -679,6 +693,8 @@ class MotorsportProfiles {
           'Memilih garis sedikit lebih melingkar untuk mempertahankan kecepatan puncak di tengah tikungan dan menjaga ban tetap dingin.',
       styleTags: ['Late-Race Pace', 'Smooth Cornering', 'Steady'],
       wikiTitle: 'Fabio_Di_Giannantonio',
+      commonsPortraitFile:
+          'Fabio Di Giannantonio at the 2026 Spanish Grand Prix.jpg',
     ),
     DriverCharacterProfile(
       name: 'Marco Bezzecchi',
@@ -700,6 +716,8 @@ class MotorsportProfiles {
           'Agresif saat masuk tikungan dengan posisi tubuh dinamis untuk mempercepat perpindahan arah chicane.',
       styleTags: ['Wet Specialist', 'Hard Braker', 'Expressive'],
       wikiTitle: 'Marco_Bezzecchi',
+      commonsPortraitFile:
+          'Marco Bezzecchi at the 2025 Malaysian motorcycle Grand Prix.jpg',
     ),
     DriverCharacterProfile(
       name: 'Enea Bastianini',
@@ -721,6 +739,8 @@ class MotorsportProfiles {
           'Sabar di awal balapan dengan input gas terkontrol sebelum melancarkan serangan pengereman dalam di lap penutup.',
       styleTags: ['Tyre Whisperer', 'Late-Race Beast', 'Smooth Exit'],
       wikiTitle: 'Enea_Bastianini',
+      commonsPortraitFile:
+          'Enea Bastianini at the 2026 Spanish Grand Prix.jpg',
     ),
     DriverCharacterProfile(
       name: 'Maverick Viñales',
@@ -742,6 +762,8 @@ class MotorsportProfiles {
           'Memanfaatkan corner speed tinggi dan stabilitas ban depan untuk melibas sektor cepat tanpa kehilangan momentum.',
       styleTags: ['Three-Brand Winner', 'Corner Speed', 'Pure Pace'],
       wikiTitle: 'Maverick_Viñales',
+      commonsPortraitFile:
+          'Maverick Viñales at the 2025 Italian motorcycle Grand Prix (cropped).jpg',
     ),
     DriverCharacterProfile(
       name: 'Brad Binder',
@@ -763,6 +785,8 @@ class MotorsportProfiles {
           'Membiarkan roda belakang meluncur lebar saat mengerem untuk memutar motor tajam dan keluar tikungan dengan cepat.',
       styleTags: ['Sunday Fighter', 'Sideways Braker', 'Hard Duelist'],
       wikiTitle: 'Brad_Binder',
+      commonsPortraitFile:
+          'Brad Binder at the 2026 Czech Republic motorcycle Grand Prix.jpg',
     ),
     DriverCharacterProfile(
       name: 'Fabio Quartararo',
@@ -784,6 +808,8 @@ class MotorsportProfiles {
           'Mengalir mulus dengan sudut miring stabil untuk mempertahankan kecepatan tinggi di tengah tikungan.',
       styleTags: ['Corner Speed', 'Front-End Master', 'Smooth Flow'],
       wikiTitle: 'Fabio_Quartararo',
+      commonsPortraitFile:
+          'Fabio Quartararo at the 2026 German motorcycle Grand Prix (cropped).jpg',
     ),
     DriverCharacterProfile(
       name: 'Álex Rins',
@@ -826,6 +852,7 @@ class MotorsportProfiles {
           'Pengereman keras dan gaya agresif di awal lomba untuk langsung merebut ruang udara bersih di depan.',
       styleTags: ['Rain Specialist', 'Rocket Starts', 'Aggressive'],
       wikiTitle: 'Jack_Miller_(motorcyclist)',
+      commonsPortraitFile: 'Jack Miller at the 2025 Malaysian Grand Prix.jpg',
     ),
     DriverCharacterProfile(
       name: 'Toprak Razgatlıoğlu',
@@ -847,6 +874,8 @@ class MotorsportProfiles {
           'Sangat agresif saat late braking dengan kontrol bagian depan luar biasa untuk memotong jalur lawan dari sisi dalam.',
       styleTags: ['Extreme Braker', '2026 Rookie', 'Stoppie Master'],
       wikiTitle: 'Toprak_Razgatlıoğlu',
+      commonsPortraitFile:
+          'Toprak Razgatlıoğlu at the 2026 German motorcycle Grand Prix (cropped).jpg',
     ),
     DriverCharacterProfile(
       name: 'Joan Mir',
@@ -868,6 +897,7 @@ class MotorsportProfiles {
           'Tegas di zona pengereman akhir dan langsung menempatkan motor di sisi dalam untuk mengunci jalur lawan.',
       styleTags: ['Hard Braker', '2020 Champion', 'Sunday Racer'],
       wikiTitle: 'Joan_Mir',
+      commonsPortraitFile: 'Joan Mir at the 2026 Spanish Grand Prix.jpg',
     ),
     DriverCharacterProfile(
       name: 'Luca Marini',
@@ -889,6 +919,7 @@ class MotorsportProfiles {
           'Rapi dan sistematis, mengutamakan stabilitas pengereman serta garis balap konsisten di setiap putaran.',
       styleTags: ['Data-Driven', 'Ultra-Consistent', 'Smooth'],
       wikiTitle: 'Luca_Marini',
+      commonsPortraitFile: 'Luca Marini at the 2025 Malaysian Grand Prix.jpg',
     ),
     DriverCharacterProfile(
       name: 'Johann Zarco',
@@ -910,6 +941,7 @@ class MotorsportProfiles {
           'Menggabungkan pengereman progresif dengan garis balap presisi untuk menjaga kestabilan motor saat ban menipis.',
       styleTags: ['Late-Race Pace', 'Wet Specialist', 'Experienced'],
       wikiTitle: 'Johann_Zarco',
+      commonsPortraitFile: 'JOHANN ZARCO 2025.jpg',
     ),
     DriverCharacterProfile(
       name: 'Ai Ogura',
@@ -931,6 +963,7 @@ class MotorsportProfiles {
           'Presisi dan efisien, mengutamakan keluar tikungan bersih tanpa membuang traksi roda belakang.',
       styleTags: ['Composed', 'Moto2 Champion', 'Tyre Manager'],
       wikiTitle: 'Ai_Ogura',
+      commonsPortraitFile: 'Ai Ogura at the 2026 Spanish Grand Prix.jpg',
     ),
     DriverCharacterProfile(
       name: 'Fermín Aldeguer',
@@ -952,6 +985,8 @@ class MotorsportProfiles {
           'Agresif membawa kecepatan masuk tikungan dan cepat beradaptasi pada karakter aerodinamika MotoGP.',
       styleTags: ['Pure Speed', 'Bold Entry', 'Rising Star'],
       wikiTitle: 'Fermín_Aldeguer',
+      commonsPortraitFile:
+          'Fermin Aldeguer at the 2026 Spanish Grand Prix.jpg',
     ),
     DriverCharacterProfile(
       name: 'Diogo Moreira',
@@ -973,6 +1008,8 @@ class MotorsportProfiles {
           'Halus, terukur, dan lincah saat transisi tikungan cepat dengan kontrol gas sangat presisi saat keluar apex.',
       styleTags: ['2026 Rookie of the Year', 'Smooth Pace', 'Rising Star'],
       wikiTitle: 'Diogo_Moreira_(motorcyclist)',
+      commonsPortraitFile:
+          'Diogo Moreira in the Estrella Galicia stand at the 2026 Grand Prix of Aragon.jpg',
     ),
     DriverCharacterProfile(
       name: 'Raúl Fernández',
@@ -994,6 +1031,8 @@ class MotorsportProfiles {
           'Halus dan responsif, berusaha memaksimalkan kecepatan puncak di tengah tikungan dengan sudut miring terukur.',
       styleTags: ['Natural Pace', 'Agile Lines', 'Smooth'],
       wikiTitle: 'Raúl_Fernández_(motorcyclist)',
+      commonsPortraitFile:
+          'Raul Fernandez at the 2025 Malaysian motorcycle Grand Prix.jpg',
     ),
   ];
 

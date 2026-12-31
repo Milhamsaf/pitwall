@@ -74,33 +74,37 @@ class AppStrings {
       ? 'Notifikasi Kualifikasi, Sprint & Balapan Utama'
       : 'Qualifying, Sprint & Main Race alerts';
 
-  // Theme Names
+  // Theme Names (System / Light / Dark)
+  String get themeSystemShort => isId ? 'Sistem' : 'System';
+  String get themeLightShort => isId ? 'Terang' : 'Light';
+  String get themeDarkShort => isId ? 'Gelap' : 'Dark';
+
   String appearanceLabel(String key) {
-    switch (key) {
-      case 'amoled_black':
-        return 'AMOLED Black';
-      case 'light_paddock':
-        return 'Light Paddock';
-      default:
-        return 'Midnight Navy';
+    final norm = key.trim().toLowerCase();
+    if (norm == 'light' || norm == 'light_paddock') {
+      return isId ? 'Terang' : 'Light';
     }
+    if (norm == 'dark' || norm == 'midnight_navy' || norm == 'amoled_black') {
+      return isId ? 'Gelap' : 'Dark';
+    }
+    return isId ? 'Sistem (Otomatis)' : 'System (Auto)';
   }
 
   String appearanceDesc(String key) {
-    switch (key) {
-      case 'amoled_black':
-        return isId
-            ? 'Hitam pekat #000000, hemat baterai layar OLED'
-            : 'True #000000 black for OLED battery savings';
-      case 'light_paddock':
-        return isId
-            ? 'Mode terang bersih, nyaman dibaca di siang hari'
-            : 'Clean light mode with crisp daytime contrast';
-      default:
-        return isId
-            ? 'Tema gelap khas PitWall (Default)'
-            : 'Signature PitWall dark theme (Default)';
+    final norm = key.trim().toLowerCase();
+    if (norm == 'light' || norm == 'light_paddock') {
+      return isId
+          ? 'Mode terang bersih (#F4F6FA), nyaman dibaca di siang hari'
+          : 'Clean light mode (#F4F6FA) with crisp daytime contrast';
     }
+    if (norm == 'dark' || norm == 'midnight_navy' || norm == 'amoled_black') {
+      return isId
+          ? 'Tema gelap matte motorsport PitWall'
+          : 'Signature PitWall matte motorsport dark theme';
+    }
+    return isId
+        ? 'Otomatis mengikuti mode Terang/Gelap perangkat Anda'
+        : 'Automatically matches your device Light/Dark setting';
   }
 
   // Account & Support
@@ -140,6 +144,9 @@ class AppStrings {
       : '2026 season has concluded. Explore final standings or race recaps below.';
   String get finalStandings2026 =>
       isId ? 'Klasemen Akhir 2026' : 'Final Standings 2026';
+  String get calendarSeasonCompletedBanner => isId
+      ? 'SEASON COMPLETED • Ketuk seri mana saja untuk melihat hasil & gap sirkuit'
+      : 'SEASON COMPLETED • Tap any round to view circuit results & gaps';
 
   // Auth & Paddock Quotes
   String get signInTab => isId ? 'Masuk' : 'Sign In';
@@ -354,8 +361,8 @@ class AppStrings {
   String get helpCopyVersion =>
       isId ? 'Salin Info Versi' : 'Copy Version Info';
   String get helpCopiedSnackbar => isId
-      ? 'Info versi PitWall v1.5.1 disalin ke clipboard.'
-      : 'PitWall v1.5.1 version info copied to clipboard.';
+      ? 'Info versi PitWall v1.6.0 disalin ke clipboard.'
+      : 'PitWall v1.6.0 version info copied to clipboard.';
 
   String get privacyPolicyTab =>
       isId ? 'Kebijakan Privasi' : 'Privacy Policy';

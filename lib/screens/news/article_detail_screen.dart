@@ -43,16 +43,16 @@ class _ArticleDetailScreenState extends State<ArticleDetailScreen> {
     }
   }
 
-  Widget _buildFallbackHero(Color accent, IconData icon) {
+  Widget _buildFallbackHero(Color accent, IconData icon, PitWallPalette palette) {
     return Container(
       decoration: BoxDecoration(
         gradient: LinearGradient(
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
           colors: [
-            accent.withValues(alpha: 0.38),
-            AppColors.surface,
-            AppColors.background,
+            accent.withValues(alpha: 0.34),
+            palette.surfaceElevated,
+            palette.background,
           ],
         ),
       ),
@@ -68,6 +68,7 @@ class _ArticleDetailScreenState extends State<ArticleDetailScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final palette = PitWallPalette.of(context);
     final article = widget.article;
     final accent = (article['color'] as Color?) ?? AppColors.f1Red;
     final tag = (article['category'] as String?) ?? 'FORMULA 1';
@@ -84,32 +85,29 @@ class _ArticleDetailScreenState extends State<ArticleDetailScreen> {
         Icons.directions_car_filled_rounded;
 
     final upperTag = tag.toUpperCase();
-    final isMotoGp = upperTag.contains('MOTOGP');
-    final badgeTextColor =
-        isMotoGp ? AppColors.onMotoGpOrange : AppColors.onF1Red;
 
     return Scaffold(
-      backgroundColor: AppColors.background,
+      backgroundColor: palette.background,
       body: CustomScrollView(
         slivers: [
           SliverAppBar(
             expandedHeight: 230,
             pinned: true,
-            backgroundColor: AppColors.background,
+            backgroundColor: palette.appBarBackground,
             leadingWidth: 56,
             leading: Padding(
               padding: const EdgeInsets.only(left: 12, top: 8, bottom: 8),
               child: Material(
-                color: AppColors.background.withValues(alpha: 0.85),
-                shape: const CircleBorder(
-                  side: BorderSide(color: AppColors.border),
+                color: palette.surface.withValues(alpha: 0.9),
+                shape: CircleBorder(
+                  side: BorderSide(color: palette.border),
                 ),
                 clipBehavior: Clip.antiAlias,
                 child: InkWell(
                   onTap: () => Navigator.of(context).pop(),
-                  child: const Icon(
+                  child: Icon(
                     Icons.arrow_back_rounded,
-                    color: AppColors.textPrimary,
+                    color: palette.textPrimary,
                     size: 20,
                   ),
                 ),
@@ -121,11 +119,11 @@ class _ArticleDetailScreenState extends State<ArticleDetailScreen> {
                 child: Material(
                   color: _isBookmarked
                       ? AppColors.f1Red
-                      : AppColors.background.withValues(alpha: 0.85),
+                      : palette.surface.withValues(alpha: 0.9),
                   shape: CircleBorder(
                     side: BorderSide(
                       color:
-                          _isBookmarked ? AppColors.f1Red : AppColors.border,
+                          _isBookmarked ? AppColors.f1Red : palette.border,
                     ),
                   ),
                   clipBehavior: Clip.antiAlias,
@@ -151,7 +149,7 @@ class _ArticleDetailScreenState extends State<ArticleDetailScreen> {
                         _isBookmarked
                             ? Icons.bookmark_rounded
                             : Icons.bookmark_border_rounded,
-                        color: AppColors.textPrimary,
+                        color: _isBookmarked ? Colors.white : palette.textPrimary,
                         size: 20,
                       ),
                     ),
@@ -162,9 +160,9 @@ class _ArticleDetailScreenState extends State<ArticleDetailScreen> {
               Padding(
                 padding: const EdgeInsets.only(right: 12, top: 8, bottom: 8),
                 child: Material(
-                  color: AppColors.background.withValues(alpha: 0.85),
-                  shape: const CircleBorder(
-                    side: BorderSide(color: AppColors.border),
+                  color: palette.surface.withValues(alpha: 0.9),
+                  shape: CircleBorder(
+                    side: BorderSide(color: palette.border),
                   ),
                   clipBehavior: Clip.antiAlias,
                   child: InkWell(
@@ -177,12 +175,12 @@ class _ArticleDetailScreenState extends State<ArticleDetailScreen> {
                         ),
                       );
                     },
-                    child: const SizedBox(
+                    child: SizedBox(
                       width: 40,
                       height: 40,
                       child: Icon(
                         Icons.share_outlined,
-                        color: AppColors.textPrimary,
+                        color: palette.textPrimary,
                         size: 19,
                       ),
                     ),
@@ -199,20 +197,20 @@ class _ArticleDetailScreenState extends State<ArticleDetailScreen> {
                       imageUrl,
                       fit: BoxFit.cover,
                       errorBuilder: (_, _, _) =>
-                          _buildFallbackHero(accent, heroIcon),
+                          _buildFallbackHero(accent, heroIcon, palette),
                     )
                   else
-                    _buildFallbackHero(accent, heroIcon),
-                  const Positioned.fill(
+                    _buildFallbackHero(accent, heroIcon, palette),
+                  Positioned.fill(
                     child: DecoratedBox(
                       decoration: BoxDecoration(
                         gradient: LinearGradient(
                           begin: Alignment.topCenter,
                           end: Alignment.bottomCenter,
-                          stops: [0.55, 1.0],
+                          stops: const [0.55, 1.0],
                           colors: [
                             Colors.transparent,
-                            AppColors.background,
+                            palette.background,
                           ],
                         ),
                       ),
@@ -248,7 +246,7 @@ class _ArticleDetailScreenState extends State<ArticleDetailScreen> {
                             child: Text(
                               upperTag,
                               style: AppTextStyles.labelSm(
-                                color: badgeTextColor,
+                                color: Colors.white,
                                 fontWeight: FontWeight.w700,
                               ).copyWith(fontSize: 10),
                             ),
@@ -260,7 +258,7 @@ class _ArticleDetailScreenState extends State<ArticleDetailScreen> {
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
                               style: AppTextStyles.telemetrySm(
-                                color: AppColors.textSecondary,
+                                color: palette.textSecondary,
                               ),
                             ),
                           ),
@@ -272,7 +270,7 @@ class _ArticleDetailScreenState extends State<ArticleDetailScreen> {
                       Text(
                         title,
                         style: GoogleFonts.rajdhani(
-                          color: AppColors.textPrimary,
+                          color: palette.textPrimary,
                           fontSize: 26,
                           fontWeight: FontWeight.w700,
                           height: 1.2,
@@ -286,23 +284,23 @@ class _ArticleDetailScreenState extends State<ArticleDetailScreen> {
                         decoration: BoxDecoration(
                           border: Border(
                             bottom: BorderSide(
-                              color: AppColors.border.withValues(alpha: 0.65),
+                              color: palette.border,
                               width: 1,
                             ),
                           ),
                         ),
                         child: Row(
                           children: [
-                            const Icon(
+                            Icon(
                               Icons.edit_note_rounded,
-                              color: AppColors.textSecondary,
+                              color: palette.textSecondary,
                               size: 16,
                             ),
                             const SizedBox(width: 6),
                             Text(
                               'By $author',
                               style: AppTextStyles.bodySm(
-                                color: AppColors.textSecondary,
+                                color: palette.textSecondary,
                               ),
                             ),
                           ],
@@ -314,7 +312,7 @@ class _ArticleDetailScreenState extends State<ArticleDetailScreen> {
                       Text(
                         summary,
                         style: AppTextStyles.bodyMd(
-                          color: AppColors.textPrimary,
+                          color: palette.textPrimary,
                         ).copyWith(fontSize: 15, height: 1.65),
                       ),
                       if (body.isNotEmpty) ...[
@@ -322,7 +320,7 @@ class _ArticleDetailScreenState extends State<ArticleDetailScreen> {
                         Text(
                           body,
                           style: AppTextStyles.bodyMd(
-                            color: AppColors.textPrimary.withValues(alpha: 0.9),
+                            color: palette.textPrimary.withValues(alpha: 0.9),
                           ).copyWith(height: 1.65),
                         ),
                       ],
@@ -330,11 +328,11 @@ class _ArticleDetailScreenState extends State<ArticleDetailScreen> {
 
                       // Stitch Blockquote Card with Thin Left Accent Bar
                       Material(
-                        color: AppColors.surface,
+                        color: palette.surface,
                         clipBehavior: Clip.antiAlias,
                         shape: RoundedRectangleBorder(
                           borderRadius: BorderRadius.circular(20),
-                          side: const BorderSide(color: AppColors.border),
+                          side: BorderSide(color: palette.border),
                         ),
                         child: IntrinsicHeight(
                           child: Row(
@@ -351,7 +349,7 @@ class _ArticleDetailScreenState extends State<ArticleDetailScreen> {
                                       Text(
                                         '"Track conditions and long-run tire degradation will tell us the real story once qualifying wraps up."',
                                         style: AppTextStyles.bodyMd(
-                                          color: AppColors.textPrimary,
+                                          color: palette.textPrimary,
                                         ).copyWith(
                                           fontStyle: FontStyle.italic,
                                           height: 1.55,
@@ -361,7 +359,7 @@ class _ArticleDetailScreenState extends State<ArticleDetailScreen> {
                                       Text(
                                         'PADDOCK TRACKSIDE BRIEFING',
                                         style: AppTextStyles.labelSm(
-                                          color: AppColors.textSecondary,
+                                          color: palette.textSecondary,
                                           fontWeight: FontWeight.w600,
                                         ).copyWith(fontSize: 10),
                                       ),
@@ -380,7 +378,7 @@ class _ArticleDetailScreenState extends State<ArticleDetailScreen> {
                         Text(
                           'Teams will spend Friday practice balancing low-fuel qualifying pace against heavy-fuel consistency, keeping a close eye on wind direction and track temperature changes heading into the weekend.',
                           style: AppTextStyles.bodyMd(
-                            color: AppColors.textPrimary.withValues(alpha: 0.9),
+                            color: palette.textPrimary.withValues(alpha: 0.9),
                           ).copyWith(height: 1.65),
                         ),
                       ] else ...[
@@ -397,13 +395,13 @@ class _ArticleDetailScreenState extends State<ArticleDetailScreen> {
                             label: Text(
                               'Read Full Article',
                               style: AppTextStyles.labelMd(
-                                color: badgeTextColor,
+                                color: Colors.white,
                                 fontWeight: FontWeight.w700,
                               ).copyWith(fontSize: 14),
                             ),
                             style: ElevatedButton.styleFrom(
                               backgroundColor: accent,
-                              foregroundColor: badgeTextColor,
+                              foregroundColor: Colors.white,
                               elevation: 0,
                               shape: RoundedRectangleBorder(
                                 borderRadius: BorderRadius.circular(999),

@@ -402,135 +402,6 @@ class _ProfileScreenState extends State<ProfileScreen> {
     }
   }
 
-  Future<void> _showAppearancePicker({
-    required String currentAppearance,
-    required String? uid,
-    required AppStrings strings,
-  }) async {
-    final palette = PitWallPalette.of(context);
-    const items = [
-      (
-        key: 'midnight_navy',
-        bg: Color(0xFF050B18),
-        card: Color(0xFF0F1A2E),
-      ),
-      (
-        key: 'amoled_black',
-        bg: Color(0xFF000000),
-        card: Color(0xFF0E1117),
-      ),
-      (
-        key: 'light_paddock',
-        bg: Color(0xFFF3F6FB),
-        card: Color(0xFFFFFFFF),
-      ),
-    ];
-
-    final picked = await showModalBottomSheet<String>(
-      context: context,
-      backgroundColor: palette.surface,
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
-      ),
-      builder: (ctx) {
-        final p = PitWallPalette.of(ctx);
-        return SafeArea(
-          child: Padding(
-            padding: const EdgeInsets.fromLTRB(16, 14, 16, 20),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Center(
-                  child: Container(
-                    width: 40,
-                    height: 4,
-                    decoration: BoxDecoration(
-                      color: p.border,
-                      borderRadius: BorderRadius.circular(999),
-                    ),
-                  ),
-                ),
-                const SizedBox(height: 14),
-                Text(
-                  strings.appAppearance,
-                  style: AppTextStyles.headlineSm(color: p.textPrimary),
-                ),
-                const SizedBox(height: 12),
-                ...items.map((item) {
-                  final isSelected = item.key == currentAppearance;
-                  return Padding(
-                    padding: const EdgeInsets.only(bottom: 10),
-                    child: Material(
-                      color: isSelected
-                          ? AppColors.primary.withValues(alpha: 0.14)
-                          : p.surfaceLow,
-                      clipBehavior: Clip.antiAlias,
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(16),
-                        side: BorderSide(
-                          color: isSelected ? AppColors.primary : p.border,
-                          width: isSelected ? 1.3 : 1,
-                        ),
-                      ),
-                      child: ListTile(
-                        onTap: () => Navigator.of(ctx).pop(item.key),
-                        leading: Container(
-                          width: 38,
-                          height: 38,
-                          decoration: BoxDecoration(
-                            color: item.bg,
-                            borderRadius: BorderRadius.circular(10),
-                            border: Border.all(color: p.outline),
-                          ),
-                          alignment: Alignment.bottomRight,
-                          padding: const EdgeInsets.all(5),
-                          child: Container(
-                            width: 14,
-                            height: 14,
-                            decoration: BoxDecoration(
-                              color: item.card,
-                              borderRadius: BorderRadius.circular(4),
-                              border: Border.all(
-                                color: AppColors.f1Red.withValues(alpha: 0.8),
-                              ),
-                            ),
-                          ),
-                        ),
-                        title: Text(
-                          strings.appearanceLabel(item.key),
-                          style: AppTextStyles.titleSm(color: p.textPrimary),
-                        ),
-                        subtitle: Text(
-                          strings.appearanceDesc(item.key),
-                          style: AppTextStyles.bodySm(color: p.textSecondary),
-                        ),
-                        trailing: isSelected
-                            ? const Icon(
-                                Icons.check_circle_rounded,
-                                color: AppColors.primary,
-                                size: 20,
-                              )
-                            : null,
-                      ),
-                    ),
-                  );
-                }),
-              ],
-            ),
-          ),
-        );
-      },
-    );
-
-    if (picked != null) {
-      await _updatePrefAndSync(
-        uid: uid,
-        appearance: picked,
-      );
-    }
-  }
-
   Future<void> _confirmAndDeleteAccount(AppStrings strings) async {
     final user = AuthService.instance.currentUser;
     if (user == null) return;
@@ -719,6 +590,30 @@ class _ProfileScreenState extends State<ProfileScreen> {
     }
   }
 
+  void _promptGuestMyGarage(AppStrings strings) {
+    ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(
+        SnackBar(
+          content: Text(
+            strings.isId
+                ? 'Login dulu untuk mengatur My Garage'
+                : 'Sign in first to customize My Garage',
+          ),
+          behavior: SnackBarBehavior.floating,
+          action: SnackBarAction(
+            label: strings.signIn,
+            textColor: AppColors.f1Red,
+            onPressed: () {
+              Navigator.of(context).push(
+                MaterialPageRoute(builder: (_) => const LoginScreen()),
+              );
+            },
+          ),
+        ),
+      );
+  }
+
   Widget _buildScaffold(
     BuildContext context, {
     required String? uid,
@@ -746,10 +641,10 @@ class _ProfileScreenState extends State<ProfileScreen> {
             // 1. Sticky Header
             Container(
               decoration: BoxDecoration(
-                color: palette.background.withValues(alpha: 0.96),
+                color: palette.appBarBackground,
                 border: Border(
                   bottom: BorderSide(
-                    color: palette.border.withValues(alpha: 0.7),
+                    color: palette.border,
                     width: 1,
                   ),
                 ),
@@ -898,15 +793,17 @@ class _ProfileScreenState extends State<ProfileScreen> {
                                             decoration: BoxDecoration(
                                               color: isMember
                                                   ? AppColors.success
-                                                      .withValues(alpha: 0.14)
-                                                  : palette.surfaceElevated,
+                                                      .withValues(alpha: 0.2)
+                                                  : Colors.white
+                                                      .withValues(alpha: 0.14),
                                               borderRadius:
                                                   BorderRadius.circular(999),
                                               border: Border.all(
                                                 color: isMember
                                                     ? AppColors.success
-                                                        .withValues(alpha: 0.45)
-                                                    : palette.border,
+                                                        .withValues(alpha: 0.55)
+                                                    : Colors.white
+                                                        .withValues(alpha: 0.28),
                                               ),
                                             ),
                                             child: Text(
@@ -916,7 +813,8 @@ class _ProfileScreenState extends State<ProfileScreen> {
                                               style: AppTextStyles.labelSm(
                                                 color: isMember
                                                     ? AppColors.success
-                                                    : palette.textSecondary,
+                                                    : Colors.white
+                                                        .withValues(alpha: 0.92),
                                                 fontWeight: FontWeight.w700,
                                               ).copyWith(fontSize: 9.5),
                                             ),
@@ -928,7 +826,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                                             maxLines: 1,
                                             overflow: TextOverflow.ellipsis,
                                             style: GoogleFonts.rajdhani(
-                                              color: palette.textPrimary,
+                                              color: Colors.white,
                                               fontSize: 23,
                                               fontWeight: FontWeight.w700,
                                               height: 1.1,
@@ -943,7 +841,8 @@ class _ProfileScreenState extends State<ProfileScreen> {
                                             maxLines: 1,
                                             overflow: TextOverflow.ellipsis,
                                             style: AppTextStyles.telemetrySm(
-                                              color: palette.textSecondary,
+                                              color: Colors.white
+                                                  .withValues(alpha: 0.78),
                                             ),
                                           ),
                                           if (prefs.bio.isNotEmpty) ...[
@@ -954,7 +853,8 @@ class _ProfileScreenState extends State<ProfileScreen> {
                                               maxLines: 2,
                                               overflow: TextOverflow.ellipsis,
                                               style: AppTextStyles.bodySm(
-                                                color: palette.textSecondary,
+                                                color: Colors.white
+                                                    .withValues(alpha: 0.78),
                                               ),
                                             ),
                                           ],
@@ -995,7 +895,8 @@ class _ProfileScreenState extends State<ProfileScreen> {
                                                 _PillActionButton(
                                                   label: strings.signInJoin,
                                                   icon: Icons.login_rounded,
-                                                  accent: AppColors.primary,
+                                                  accent: AppColors.f1Red,
+                                                  filled: true,
                                                   onTap: () {
                                                     Navigator.of(context).push(
                                                       MaterialPageRoute(
@@ -1018,13 +919,17 @@ class _ProfileScreenState extends State<ProfileScreen> {
 
                           const SizedBox(height: 22),
 
-                          // MY GARAGE (4 Interactive Favorite Slots — dipertahankan utuh)
+                          // MY GARAGE (4 Interactive Favorite Slots — Locked/Unknown saat Guest)
                           Row(
                             mainAxisAlignment: MainAxisAlignment.spaceBetween,
                             children: [
                               _SectionHeader(title: strings.myGarage),
                               Text(
-                                strings.tapSlotToChange,
+                                isMember
+                                    ? strings.tapSlotToChange
+                                    : (strings.isId
+                                        ? 'Login untuk membuka'
+                                        : 'Sign in to unlock'),
                                 style: AppTextStyles.telemetrySm(
                                   color: palette.textMuted,
                                 ).copyWith(fontSize: 10),
@@ -1044,15 +949,25 @@ class _ProfileScreenState extends State<ProfileScreen> {
                                     wikiTitle: favF1DriverProfile?.wikiTitle,
                                     code: favF1DriverProfile?.code ?? '',
                                     isF1: true,
+                                    isLocked: !isMember,
+                                    lockedSubtitle: strings.isId
+                                        ? 'Login untuk membuka'
+                                        : 'Sign in to unlock',
                                     accentColor: AppColors.f1Red,
                                     badgeBg: AppColors.f1RedContainer,
                                     badgeText: AppColors.onF1RedContainer,
-                                    onTap: () => _showDriverPicker(
-                                      series: 'f1',
-                                      currentName: prefs.favoriteF1Driver,
-                                      uid: uid,
-                                      strings: strings,
-                                    ),
+                                    onTap: () {
+                                      if (!isMember) {
+                                        _promptGuestMyGarage(strings);
+                                        return;
+                                      }
+                                      _showDriverPicker(
+                                        series: 'f1',
+                                        currentName: prefs.favoriteF1Driver,
+                                        uid: uid,
+                                        strings: strings,
+                                      );
+                                    },
                                   ),
                                 ),
                                 const SizedBox(width: 12),
@@ -1061,6 +976,10 @@ class _ProfileScreenState extends State<ProfileScreen> {
                                     badge: 'F1 TEAM',
                                     teamName: prefs.favoriteF1Team,
                                     isMotoGP: false,
+                                    isLocked: !isMember,
+                                    lockedSubtitle: strings.isId
+                                        ? 'Login untuk membuka'
+                                        : 'Sign in to unlock',
                                     teamCode: favF1TeamInfo?.code ?? 'F1',
                                     teamColor: favF1TeamInfo != null
                                         ? Color(favF1TeamInfo.colorValue)
@@ -1068,12 +987,18 @@ class _ProfileScreenState extends State<ProfileScreen> {
                                     accentColor: AppColors.f1Red,
                                     badgeBg: AppColors.f1RedContainer,
                                     badgeText: AppColors.onF1RedContainer,
-                                    onTap: () => _showTeamPicker(
-                                      series: 'f1',
-                                      currentTeam: prefs.favoriteF1Team,
-                                      uid: uid,
-                                      strings: strings,
-                                    ),
+                                    onTap: () {
+                                      if (!isMember) {
+                                        _promptGuestMyGarage(strings);
+                                        return;
+                                      }
+                                      _showTeamPicker(
+                                        series: 'f1',
+                                        currentTeam: prefs.favoriteF1Team,
+                                        uid: uid,
+                                        strings: strings,
+                                      );
+                                    },
                                   ),
                                 ),
                               ],
@@ -1092,16 +1017,26 @@ class _ProfileScreenState extends State<ProfileScreen> {
                                     wikiTitle: favMotoDriverProfile?.wikiTitle,
                                     code: favMotoDriverProfile?.code ?? '',
                                     isF1: false,
+                                    isLocked: !isMember,
+                                    lockedSubtitle: strings.isId
+                                        ? 'Login untuk membuka'
+                                        : 'Sign in to unlock',
                                     accentColor: AppColors.motoGpOrange,
                                     badgeBg: AppColors.motoGpOrangeContainer,
                                     badgeText:
                                         AppColors.onMotoGpOrangeContainer,
-                                    onTap: () => _showDriverPicker(
-                                      series: 'motogp',
-                                      currentName: prefs.favoriteMotoRider,
-                                      uid: uid,
-                                      strings: strings,
-                                    ),
+                                    onTap: () {
+                                      if (!isMember) {
+                                        _promptGuestMyGarage(strings);
+                                        return;
+                                      }
+                                      _showDriverPicker(
+                                        series: 'motogp',
+                                        currentName: prefs.favoriteMotoRider,
+                                        uid: uid,
+                                        strings: strings,
+                                      );
+                                    },
                                   ),
                                 ),
                                 const SizedBox(width: 12),
@@ -1110,6 +1045,10 @@ class _ProfileScreenState extends State<ProfileScreen> {
                                     badge: 'MOTOGP TEAM',
                                     teamName: prefs.favoriteMotoTeam,
                                     isMotoGP: true,
+                                    isLocked: !isMember,
+                                    lockedSubtitle: strings.isId
+                                        ? 'Login untuk membuka'
+                                        : 'Sign in to unlock',
                                     teamCode: favMotoTeamInfo?.code ?? 'MGP',
                                     teamColor: favMotoTeamInfo != null
                                         ? Color(favMotoTeamInfo.colorValue)
@@ -1118,12 +1057,18 @@ class _ProfileScreenState extends State<ProfileScreen> {
                                     badgeBg: AppColors.motoGpOrangeContainer,
                                     badgeText:
                                         AppColors.onMotoGpOrangeContainer,
-                                    onTap: () => _showTeamPicker(
-                                      series: 'motogp',
-                                      currentTeam: prefs.favoriteMotoTeam,
-                                      uid: uid,
-                                      strings: strings,
-                                    ),
+                                    onTap: () {
+                                      if (!isMember) {
+                                        _promptGuestMyGarage(strings);
+                                        return;
+                                      }
+                                      _showTeamPicker(
+                                        series: 'motogp',
+                                        currentTeam: prefs.favoriteMotoTeam,
+                                        uid: uid,
+                                        strings: strings,
+                                      );
+                                    },
                                   ),
                                 ),
                               ],
@@ -1280,15 +1225,152 @@ class _ProfileScreenState extends State<ProfileScreen> {
                                   ),
                                 ),
                                 Divider(height: 1, color: palette.border),
-                                _SettingsTile(
-                                  icon: Icons.palette_outlined,
-                                  title: strings.appAppearance,
-                                  trailingText:
-                                      strings.appearanceLabel(prefs.appearance),
-                                  onTap: () => _showAppearancePicker(
-                                    currentAppearance: prefs.appearance,
-                                    uid: uid,
-                                    strings: strings,
+                                Padding(
+                                  padding: const EdgeInsets.fromLTRB(
+                                    16,
+                                    12,
+                                    16,
+                                    14,
+                                  ),
+                                  child: Column(
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.start,
+                                    children: [
+                                      Row(
+                                        children: [
+                                          Icon(
+                                            Icons.palette_outlined,
+                                            color: palette.textPrimary,
+                                            size: 20,
+                                          ),
+                                          const SizedBox(width: 16),
+                                          Expanded(
+                                            child: Text(
+                                              strings.appAppearance,
+                                              style: AppTextStyles.bodyMd(
+                                                color: palette.textPrimary,
+                                              ).copyWith(
+                                                fontWeight: FontWeight.w500,
+                                              ),
+                                            ),
+                                          ),
+                                          Text(
+                                            strings.appearanceLabel(
+                                              prefs.appearance,
+                                            ),
+                                            style: AppTextStyles.labelSm(
+                                              color: palette.textSecondary,
+                                            ),
+                                          ),
+                                        ],
+                                      ),
+                                      const SizedBox(height: 10),
+                                      Container(
+                                        padding: const EdgeInsets.all(3),
+                                        decoration: BoxDecoration(
+                                          color: palette.surfaceLow,
+                                          borderRadius:
+                                              BorderRadius.circular(14),
+                                          border: Border.all(
+                                            color: palette.border,
+                                          ),
+                                        ),
+                                        child: Row(
+                                          children: [
+                                            (
+                                              key: 'system',
+                                              icon: Icons
+                                                  .brightness_auto_rounded,
+                                              label: strings.themeSystemShort,
+                                            ),
+                                            (
+                                              key: 'light',
+                                              icon: Icons.light_mode_rounded,
+                                              label: strings.themeLightShort,
+                                            ),
+                                            (
+                                              key: 'dark',
+                                              icon: Icons.dark_mode_rounded,
+                                              label: strings.themeDarkShort,
+                                            ),
+                                          ].map((opt) {
+                                            final normalized =
+                                                AppTheme.normalizeAppearance(
+                                              prefs.appearance,
+                                            );
+                                            final active =
+                                                normalized == opt.key;
+                                            return Expanded(
+                                              child: GestureDetector(
+                                                onTap: () => _updatePrefAndSync(
+                                                  uid: uid,
+                                                  appearance: opt.key,
+                                                ),
+                                                behavior:
+                                                    HitTestBehavior.opaque,
+                                                child: AnimatedContainer(
+                                                  duration: const Duration(
+                                                    milliseconds: 180,
+                                                  ),
+                                                  padding: const EdgeInsets
+                                                      .symmetric(
+                                                    vertical: 8,
+                                                    horizontal: 6,
+                                                  ),
+                                                  decoration: BoxDecoration(
+                                                    color: active
+                                                        ? AppColors.f1Red
+                                                        : Colors.transparent,
+                                                    borderRadius:
+                                                        BorderRadius.circular(
+                                                      11,
+                                                    ),
+                                                  ),
+                                                  child: Row(
+                                                    mainAxisAlignment:
+                                                        MainAxisAlignment
+                                                            .center,
+                                                    children: [
+                                                      Icon(
+                                                        opt.icon,
+                                                        size: 14,
+                                                        color: active
+                                                            ? Colors.white
+                                                            : palette
+                                                                .textSecondary,
+                                                      ),
+                                                      const SizedBox(width: 5),
+                                                      Flexible(
+                                                        child: Text(
+                                                          opt.label,
+                                                          maxLines: 1,
+                                                          overflow: TextOverflow
+                                                              .ellipsis,
+                                                          style: AppTextStyles
+                                                              .labelSm(
+                                                            color: active
+                                                                ? Colors.white
+                                                                : palette
+                                                                    .textSecondary,
+                                                            fontWeight: active
+                                                                ? FontWeight
+                                                                    .w700
+                                                                : FontWeight
+                                                                    .w500,
+                                                          ).copyWith(
+                                                            fontSize: 11,
+                                                          ),
+                                                        ),
+                                                      ),
+                                                    ],
+                                                  ),
+                                                ),
+                                              ),
+                                            );
+                                          }).toList(),
+                                        ),
+                                      ),
+                                    ],
                                   ),
                                 ),
                                 Divider(height: 1, color: palette.border),
@@ -1502,7 +1584,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                                         ),
                                       ),
                                       child: Text(
-                                        'v1.5.1',
+                                        'v1.6.0',
                                         style: AppTextStyles.telemetrySm(
                                           color: AppColors.primary,
                                         ).copyWith(fontSize: 10),
@@ -1591,22 +1673,27 @@ class _PillActionButton extends StatelessWidget {
   final String label;
   final IconData icon;
   final Color? accent;
+  final bool filled;
   final VoidCallback onTap;
 
   const _PillActionButton({
     required this.label,
     required this.icon,
     this.accent,
+    this.filled = false,
     required this.onTap,
   });
 
   @override
   Widget build(BuildContext context) {
-    final palette = PitWallPalette.of(context);
-    final bg = accent != null
-        ? accent!.withValues(alpha: 0.18)
-        : palette.surfaceElevated;
-    final border = accent ?? palette.border;
+    final bg = filled && accent != null
+        ? accent!
+        : (accent != null
+            ? accent!.withValues(alpha: 0.25)
+            : Colors.white.withValues(alpha: 0.14));
+    final border = filled && accent != null
+        ? accent!
+        : (accent ?? Colors.white.withValues(alpha: 0.3));
 
     return Material(
       color: bg,
@@ -1618,17 +1705,17 @@ class _PillActionButton extends StatelessWidget {
       child: InkWell(
         onTap: onTap,
         child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+          padding: const EdgeInsets.symmetric(horizontal: 15, vertical: 9),
           child: Row(
             mainAxisSize: MainAxisSize.min,
             children: [
-              Icon(icon, size: 15, color: palette.textPrimary),
+              Icon(icon, size: 15, color: Colors.white),
               const SizedBox(width: 6),
               Text(
                 label,
                 style: AppTextStyles.labelMd(
-                  color: palette.textPrimary,
-                  fontWeight: FontWeight.w600,
+                  color: Colors.white,
+                  fontWeight: filled ? FontWeight.w700 : FontWeight.w600,
                 ),
               ),
             ],
@@ -1646,6 +1733,8 @@ class _GarageDriverSlot extends StatelessWidget {
   final String? wikiTitle;
   final String code;
   final bool isF1;
+  final bool isLocked;
+  final String lockedSubtitle;
   final Color accentColor;
   final Color badgeBg;
   final Color badgeText;
@@ -1658,6 +1747,8 @@ class _GarageDriverSlot extends StatelessWidget {
     required this.wikiTitle,
     required this.code,
     required this.isF1,
+    this.isLocked = false,
+    this.lockedSubtitle = 'Sign in to unlock',
     required this.accentColor,
     required this.badgeBg,
     required this.badgeText,
@@ -1679,7 +1770,12 @@ class _GarageDriverSlot extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Container(height: 3, color: accentColor),
+            Container(
+              height: 3,
+              color: isLocked
+                  ? accentColor.withValues(alpha: 0.35)
+                  : accentColor,
+            ),
             Padding(
               padding: const EdgeInsets.all(12),
               child: Column(
@@ -1695,10 +1791,10 @@ class _GarageDriverSlot extends StatelessWidget {
                             vertical: 2,
                           ),
                           decoration: BoxDecoration(
-                            color: badgeBg,
+                            color: accentColor.withValues(alpha: 0.14),
                             borderRadius: BorderRadius.circular(999),
                             border: Border.all(
-                              color: accentColor.withValues(alpha: 0.45),
+                              color: accentColor.withValues(alpha: 0.42),
                             ),
                           ),
                           child: Text(
@@ -1706,15 +1802,17 @@ class _GarageDriverSlot extends StatelessWidget {
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
                             style: AppTextStyles.labelSm(
-                              color: badgeText,
+                              color: accentColor,
                               fontWeight: FontWeight.w700,
                             ).copyWith(fontSize: 9),
                           ),
                         ),
                       ),
                       Icon(
-                        Icons.swap_horiz_rounded,
-                        size: 16,
+                        isLocked
+                            ? Icons.lock_outline_rounded
+                            : Icons.swap_horiz_rounded,
+                        size: 15,
                         color: palette.textMuted,
                       ),
                     ],
@@ -1722,29 +1820,57 @@ class _GarageDriverSlot extends StatelessWidget {
                   const SizedBox(height: 10),
                   Row(
                     children: [
-                      DriverPortrait(
-                        name: name,
-                        code: code,
-                        number: number,
-                        wikiTitle: wikiTitle,
-                        isF1: isF1,
-                        accentColor: accentColor,
-                        size: 40,
-                      ),
+                      if (isLocked)
+                        Container(
+                          width: 40,
+                          height: 40,
+                          decoration: BoxDecoration(
+                            color: palette.surfaceLow,
+                            shape: BoxShape.circle,
+                            border: Border.all(color: palette.border),
+                          ),
+                          child: Icon(
+                            Icons.lock_outline_rounded,
+                            size: 18,
+                            color: palette.textMuted,
+                          ),
+                        )
+                      else
+                        DriverPortrait(
+                          name: name,
+                          code: code,
+                          number: number,
+                          wikiTitle: wikiTitle,
+                          isF1: isF1,
+                          accentColor: accentColor,
+                          size: 40,
+                        ),
                       const SizedBox(width: 10),
                       Expanded(
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
                             Text(
-                              name,
+                              isLocked ? 'Unknown' : name,
                               maxLines: 2,
                               overflow: TextOverflow.ellipsis,
                               style: AppTextStyles.titleSm(
-                                color: palette.textPrimary,
+                                color: isLocked
+                                    ? palette.textSecondary
+                                    : palette.textPrimary,
                               ).copyWith(height: 1.15),
                             ),
-                            if (number.isNotEmpty) ...[
+                            if (isLocked) ...[
+                              const SizedBox(height: 2),
+                              Text(
+                                lockedSubtitle,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: AppTextStyles.bodySm(
+                                  color: palette.textMuted,
+                                ).copyWith(fontSize: 10.5),
+                              ),
+                            ] else if (number.isNotEmpty) ...[
                               const SizedBox(height: 2),
                               Text(
                                 '#$number',
@@ -1772,6 +1898,8 @@ class _GarageTeamSlot extends StatelessWidget {
   final String badge;
   final String teamName;
   final bool isMotoGP;
+  final bool isLocked;
+  final String lockedSubtitle;
   final String teamCode;
   final Color teamColor;
   final Color accentColor;
@@ -1783,6 +1911,8 @@ class _GarageTeamSlot extends StatelessWidget {
     required this.badge,
     required this.teamName,
     required this.isMotoGP,
+    this.isLocked = false,
+    this.lockedSubtitle = 'Sign in to unlock',
     required this.teamCode,
     required this.teamColor,
     required this.accentColor,
@@ -1806,7 +1936,12 @@ class _GarageTeamSlot extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Container(height: 3, color: teamColor),
+            Container(
+              height: 3,
+              color: isLocked
+                  ? accentColor.withValues(alpha: 0.35)
+                  : teamColor,
+            ),
             Padding(
               padding: const EdgeInsets.all(12),
               child: Column(
@@ -1822,10 +1957,10 @@ class _GarageTeamSlot extends StatelessWidget {
                             vertical: 2,
                           ),
                           decoration: BoxDecoration(
-                            color: badgeBg,
+                            color: accentColor.withValues(alpha: 0.14),
                             borderRadius: BorderRadius.circular(999),
                             border: Border.all(
-                              color: accentColor.withValues(alpha: 0.45),
+                              color: accentColor.withValues(alpha: 0.42),
                             ),
                           ),
                           child: Text(
@@ -1833,15 +1968,17 @@ class _GarageTeamSlot extends StatelessWidget {
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
                             style: AppTextStyles.labelSm(
-                              color: badgeText,
+                              color: accentColor,
                               fontWeight: FontWeight.w700,
                             ).copyWith(fontSize: 9),
                           ),
                         ),
                       ),
                       Icon(
-                        Icons.swap_horiz_rounded,
-                        size: 16,
+                        isLocked
+                            ? Icons.lock_outline_rounded
+                            : Icons.swap_horiz_rounded,
+                        size: 15,
                         color: palette.textMuted,
                       ),
                     ],
@@ -1849,32 +1986,56 @@ class _GarageTeamSlot extends StatelessWidget {
                   const SizedBox(height: 10),
                   Row(
                     children: [
-                      TeamLogoBadge(
-                        teamName: teamName,
-                        isMotoGP: isMotoGP,
-                        fallbackColor: teamColor,
-                        size: 40,
-                        borderRadius: 10,
-                      ),
+                      if (isLocked)
+                        Container(
+                          width: 40,
+                          height: 40,
+                          decoration: BoxDecoration(
+                            color: palette.surfaceLow,
+                            shape: BoxShape.circle,
+                            border: Border.all(color: palette.border),
+                          ),
+                          child: Icon(
+                            Icons.lock_outline_rounded,
+                            size: 18,
+                            color: palette.textMuted,
+                          ),
+                        )
+                      else
+                        TeamLogoBadge(
+                          teamName: teamName,
+                          isMotoGP: isMotoGP,
+                          fallbackColor: teamColor,
+                          size: 40,
+                          borderRadius: 10,
+                        ),
                       const SizedBox(width: 10),
                       Expanded(
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
                             Text(
-                              teamName,
+                              isLocked ? 'Unknown' : teamName,
                               maxLines: 2,
                               overflow: TextOverflow.ellipsis,
                               style: AppTextStyles.titleSm(
-                                color: palette.textPrimary,
+                                color: isLocked
+                                    ? palette.textSecondary
+                                    : palette.textPrimary,
                               ).copyWith(height: 1.15),
                             ),
                             const SizedBox(height: 2),
                             Text(
-                              teamCode,
-                              style: AppTextStyles.telemetrySm(
-                                color: palette.textSecondary,
-                              ).copyWith(fontSize: 10.5),
+                              isLocked ? lockedSubtitle : teamCode,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: isLocked
+                                  ? AppTextStyles.bodySm(
+                                      color: palette.textMuted,
+                                    ).copyWith(fontSize: 10.5)
+                                  : AppTextStyles.telemetrySm(
+                                      color: palette.textSecondary,
+                                    ).copyWith(fontSize: 10.5),
                             ),
                           ],
                         ),

@@ -6,16 +6,19 @@ class PitWallLogo extends StatelessWidget {
   final double iconSize;
   final double fontSize;
   final bool stacked;
+  final Color? textColor;
 
   const PitWallLogo({
     super.key,
     this.iconSize = 24,
     this.fontSize = 19,
     this.stacked = false,
+    this.textColor,
   });
 
   @override
   Widget build(BuildContext context) {
+    final resolvedTextColor = textColor ?? PitWallPalette.of(context).textPrimary;
     final mark = SizedBox(
       width: iconSize,
       height: iconSize * (20 / 24),
@@ -25,7 +28,7 @@ class PitWallLogo extends StatelessWidget {
     final wordmark = Text(
       'PitWall',
       style: GoogleFonts.inter(
-        color: AppColors.textPrimary,
+        color: resolvedTextColor,
         fontSize: fontSize,
         fontWeight: FontWeight.w800,
         fontStyle: FontStyle.italic,

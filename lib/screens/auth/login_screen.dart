@@ -260,13 +260,14 @@ class _LoginScreenState extends State<LoginScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final palette = PitWallPalette.of(context);
     final strings =
         AppStrings.of(UserPreferencesService.instance.current.language);
     final quote = _quotes[_quoteIndex];
     final pwStrength = _passwordStrengthLevel(_passwordController.text);
 
     return Scaffold(
-      backgroundColor: AppColors.background,
+      backgroundColor: palette.background,
       body: SafeArea(
         child: Center(
           child: SingleChildScrollView(
@@ -281,16 +282,19 @@ class _LoginScreenState extends State<LoginScreen> {
                     padding: const EdgeInsets.fromLTRB(16, 18, 16, 16),
                     decoration: BoxDecoration(
                       borderRadius: BorderRadius.circular(22),
-                      border: Border.all(
-                        color: AppColors.border.withValues(alpha: 0.7),
-                      ),
+                      border: Border.all(color: palette.border),
+                      boxShadow: palette.cardShadow,
                       gradient: LinearGradient(
                         begin: Alignment.topLeft,
                         end: Alignment.bottomRight,
                         colors: [
-                          AppColors.f1Red.withValues(alpha: 0.14),
-                          AppColors.surface,
-                          AppColors.motoGpOrange.withValues(alpha: 0.12),
+                          AppColors.f1Red.withValues(
+                            alpha: palette.isLight ? 0.08 : 0.14,
+                          ),
+                          palette.surface,
+                          AppColors.motoGpOrange.withValues(
+                            alpha: palette.isLight ? 0.07 : 0.12,
+                          ),
                         ],
                       ),
                     ),
@@ -327,7 +331,7 @@ class _LoginScreenState extends State<LoginScreen> {
                               : strings.welcomeBack,
                           textAlign: TextAlign.center,
                           style: GoogleFonts.rajdhani(
-                            color: AppColors.textPrimary,
+                            color: palette.textPrimary,
                             fontSize: 28,
                             fontWeight: FontWeight.w700,
                             height: 1.05,
@@ -340,7 +344,7 @@ class _LoginScreenState extends State<LoginScreen> {
                               : strings.authSubtitleSignIn,
                           textAlign: TextAlign.center,
                           style: AppTextStyles.bodySm(
-                            color: AppColors.textSecondary,
+                            color: palette.textSecondary,
                           ).copyWith(height: 1.4),
                         ),
                       ],
@@ -349,13 +353,14 @@ class _LoginScreenState extends State<LoginScreen> {
 
                   const SizedBox(height: 16),
 
-                  // 2. Dark Glassmorphism Auth Card with Segmented Tabs
+                  // 2. Adaptive Auth Card with Segmented Tabs
                   Container(
                     padding: const EdgeInsets.all(18),
                     decoration: BoxDecoration(
-                      color: AppColors.surface.withValues(alpha: 0.92),
+                      color: palette.surface,
                       borderRadius: BorderRadius.circular(20),
-                      border: Border.all(color: AppColors.border),
+                      border: Border.all(color: palette.border),
+                      boxShadow: palette.cardShadow,
                     ),
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -364,9 +369,9 @@ class _LoginScreenState extends State<LoginScreen> {
                         Container(
                           padding: const EdgeInsets.all(4),
                           decoration: BoxDecoration(
-                            color: AppColors.surfaceLow,
+                            color: palette.surfaceLow,
                             borderRadius: BorderRadius.circular(999),
-                            border: Border.all(color: AppColors.border),
+                            border: Border.all(color: palette.border),
                           ),
                           child: Row(
                             children: [
@@ -421,7 +426,7 @@ class _LoginScreenState extends State<LoginScreen> {
                                   child: Text(
                                     _inlineError!,
                                     style: AppTextStyles.bodySm(
-                                      color: AppColors.textPrimary,
+                                      color: palette.textPrimary,
                                     ).copyWith(fontSize: 12),
                                   ),
                                 ),
@@ -545,7 +550,7 @@ class _LoginScreenState extends State<LoginScreen> {
                                     ? 'Lupa Password?'
                                     : 'Forgot Password?',
                                 style: AppTextStyles.labelSm(
-                                  color: AppColors.onPrimaryContainer,
+                                  color: palette.linkAccent,
                                   fontWeight: FontWeight.w600,
                                 ),
                               ),
@@ -600,7 +605,7 @@ class _LoginScreenState extends State<LoginScreen> {
                                   ? strings.haveAccountPrompt
                                   : strings.noAccountPrompt,
                               style: AppTextStyles.bodySm(
-                                color: AppColors.textSecondary,
+                                color: palette.textSecondary,
                               ),
                             ),
                             TextButton(
@@ -613,7 +618,7 @@ class _LoginScreenState extends State<LoginScreen> {
                                     ? strings.signInTab
                                     : strings.createAccountTab,
                                 style: AppTextStyles.labelMd(
-                                  color: AppColors.onPrimaryContainer,
+                                  color: palette.linkAccent,
                                   fontWeight: FontWeight.w700,
                                 ),
                               ),
@@ -631,15 +636,15 @@ class _LoginScreenState extends State<LoginScreen> {
                                 ),
                               );
                             },
-                            icon: const Icon(
+                            icon: Icon(
                               Icons.arrow_forward_rounded,
                               size: 15,
-                              color: AppColors.textMuted,
+                              color: palette.textMuted,
                             ),
                             label: Text(
                               strings.continueAsGuest,
                               style: AppTextStyles.labelSm(
-                                color: AppColors.textSecondary,
+                                color: palette.textSecondary,
                                 fontWeight: FontWeight.w500,
                               ),
                             ),
@@ -680,6 +685,7 @@ class _AuthModeTab extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final palette = PitWallPalette.of(context);
     return GestureDetector(
       onTap: onTap,
       behavior: HitTestBehavior.opaque,
@@ -687,14 +693,14 @@ class _AuthModeTab extends StatelessWidget {
         duration: const Duration(milliseconds: 160),
         padding: const EdgeInsets.symmetric(vertical: 9, horizontal: 12),
         decoration: BoxDecoration(
-          color: isActive ? AppColors.textPrimary : Colors.transparent,
+          color: isActive ? palette.textPrimary : Colors.transparent,
           borderRadius: BorderRadius.circular(999),
         ),
         alignment: Alignment.center,
         child: Text(
           label,
           style: AppTextStyles.labelMd(
-            color: isActive ? AppColors.background : AppColors.textSecondary,
+            color: isActive ? palette.background : palette.textSecondary,
             fontWeight: isActive ? FontWeight.w700 : FontWeight.w500,
           ),
         ),
@@ -714,6 +720,7 @@ class _PasswordStrengthBar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final palette = PitWallPalette.of(context);
     final color = level == 1
         ? AppColors.error
         : (level == 2 ? AppColors.metallicGold : AppColors.success);
@@ -732,7 +739,7 @@ class _PasswordStrengthBar extends StatelessWidget {
               height: 4,
               margin: EdgeInsets.only(right: i == 2 ? 8 : 5),
               decoration: BoxDecoration(
-                color: filled ? color : AppColors.surfaceHighest,
+                color: filled ? color : palette.surfaceHighest,
                 borderRadius: BorderRadius.circular(999),
               ),
             ),
@@ -761,15 +768,16 @@ class _PaddockQuoteCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final palette = PitWallPalette.of(context);
     final isF1 = quote.series == 'F1';
     final accent = isF1 ? AppColors.f1Red : AppColors.motoGpOrange;
 
     return Material(
-      color: AppColors.surface,
+      color: palette.surface,
       clipBehavior: Clip.antiAlias,
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(20),
-        side: const BorderSide(color: AppColors.border),
+        side: BorderSide(color: palette.border),
       ),
       child: InkWell(
         onTap: onRefresh,
@@ -792,7 +800,7 @@ class _PaddockQuoteCard extends StatelessWidget {
                               Text(
                                 headerTitle,
                                 style: AppTextStyles.labelSm(
-                                  color: AppColors.textMuted,
+                                  color: palette.textMuted,
                                   fontWeight: FontWeight.w700,
                                 ).copyWith(fontSize: 9.5, letterSpacing: 0.8),
                               ),
@@ -803,16 +811,16 @@ class _PaddockQuoteCard extends StatelessWidget {
                                   vertical: 2,
                                 ),
                                 decoration: BoxDecoration(
-                                  color: accent.withValues(alpha: 0.18),
+                                  color: accent.withValues(alpha: 0.16),
                                   borderRadius: BorderRadius.circular(999),
                                   border: Border.all(
-                                    color: accent.withValues(alpha: 0.5),
+                                    color: accent.withValues(alpha: 0.45),
                                   ),
                                 ),
                                 child: Text(
                                   quote.series,
                                   style: AppTextStyles.labelSm(
-                                    color: AppColors.textPrimary,
+                                    color: accent,
                                     fontWeight: FontWeight.w700,
                                   ).copyWith(fontSize: 9),
                                 ),
@@ -822,7 +830,7 @@ class _PaddockQuoteCard extends StatelessWidget {
                           Icon(
                             Icons.refresh_rounded,
                             size: 16,
-                            color: AppColors.textSecondary,
+                            color: palette.textSecondary,
                           ),
                         ],
                       ),
@@ -830,7 +838,7 @@ class _PaddockQuoteCard extends StatelessWidget {
                       Text(
                         '"${quote.quote}"',
                         style: AppTextStyles.bodyMd(
-                          color: AppColors.textPrimary.withValues(alpha: 0.94),
+                          color: palette.textPrimary.withValues(alpha: 0.94),
                         ).copyWith(
                           fontStyle: FontStyle.italic,
                           height: 1.45,
@@ -854,7 +862,7 @@ class _PaddockQuoteCard extends StatelessWidget {
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
                               style: AppTextStyles.titleSm(
-                                color: AppColors.textPrimary,
+                                color: palette.textPrimary,
                               ),
                             ),
                           ),
@@ -895,13 +903,14 @@ class _AuthTextField extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final palette = PitWallPalette.of(context);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Text(
           label,
           style: AppTextStyles.labelSm(
-            color: AppColors.textSecondary,
+            color: palette.textSecondary,
             fontWeight: FontWeight.w600,
           ),
         ),
@@ -911,25 +920,25 @@ class _AuthTextField extends StatelessWidget {
           obscureText: obscureText,
           keyboardType: keyboardType,
           onChanged: onChanged,
-          style: AppTextStyles.bodyMd(color: AppColors.textPrimary),
+          style: AppTextStyles.bodyMd(color: palette.textPrimary),
           decoration: InputDecoration(
             hintText: hint,
-            hintStyle: AppTextStyles.bodySm(color: AppColors.textMuted),
-            prefixIcon: Icon(icon, color: AppColors.textSecondary, size: 19),
+            hintStyle: AppTextStyles.bodySm(color: palette.textMuted),
+            prefixIcon: Icon(icon, color: palette.textSecondary, size: 19),
             suffixIcon: suffixIcon,
             filled: true,
-            fillColor: AppColors.surfaceLow,
+            fillColor: palette.surfaceLow,
             contentPadding: const EdgeInsets.symmetric(
               horizontal: 14,
               vertical: 13,
             ),
             border: OutlineInputBorder(
               borderRadius: BorderRadius.circular(14),
-              borderSide: const BorderSide(color: AppColors.border),
+              borderSide: BorderSide(color: palette.border),
             ),
             enabledBorder: OutlineInputBorder(
               borderRadius: BorderRadius.circular(14),
-              borderSide: const BorderSide(color: AppColors.border),
+              borderSide: BorderSide(color: palette.border),
             ),
             focusedBorder: OutlineInputBorder(
               borderRadius: BorderRadius.circular(14),

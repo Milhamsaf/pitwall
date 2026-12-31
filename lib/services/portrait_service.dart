@@ -9,9 +9,11 @@ import 'wikimedia_headers.dart';
 ///
 /// Urutan fallback:
 /// 1. `headshot_url` dari OpenF1Service (khusus pembalap F1 aktif)
-/// 2. Wikipedia REST API `thumbnail.source` (format bitmap PNG/JPG, hindari SVG)
-/// 3. MediaWiki API `pageimages` (`pithumbsize=400&origin=*`)
-/// 4. Auto-search fallback MediaWiki Search API (`<nama> racing driver` / `motorcycle racer`)
+/// 2. Foto potret terkurasi (2025/2026) di Wikimedia Commons via `imageinfo` API
+///    (mengembalikan `thumburl` 400px langsung, aman CORS di Web & Android)
+/// 3. Wikipedia REST API `thumbnail.source` (format bitmap PNG/JPG, hindari SVG)
+/// 4. MediaWiki API `pageimages` (`pithumbsize=400&origin=*`)
+/// 5. Auto-search fallback MediaWiki Search API (`<nama> racing driver` / `motorcycle racer`)
 class PortraitService {
   PortraitService._();
 
@@ -20,15 +22,22 @@ class PortraitService {
   static const Duration _timeout = Duration(seconds: 8);
   final Map<String, String?> _cache = {};
 
+  /// Di Web (Chrome), jangan kirim header `User-Agent` kustom karena memicu
+  /// preflight/blokir CORS; di Android/Mobile wajib sertakan `kWikimediaHeaders`.
+  Map<String, String>? get _requestHeaders => kIsWeb ? null : kWikimediaHeaders;
+
   Future<String?> getPortraitUrl({
     required String name,
     String? code,
     String? wikiTitle,
+    String? commonsFile,
     bool isF1 = false,
   }) async {
     final normalizedName = name.trim();
+    final trimmedCommons = commonsFile?.trim() ?? '';
+    final trimmedWiki = wikiTitle?.trim() ?? '';
     final cacheKey =
-        '${isF1 ? 'f1' : 'gen'}:${(wikiTitle != null && wikiTitle.trim().isNotEmpty) ? wikiTitle.trim() : normalizedName.toLowerCase()}';
+        '${isF1 ? 'f1' : 'gen'}:$trimmedCommons:${trimmedWiki.isNotEmpty ? trimmedWiki : normalizedName.toLowerCase()}';
     if (_cache.containsKey(cacheKey)) {
       return _cache[cacheKey];
     }
@@ -45,9 +54,21 @@ class PortraitService {
       }
     }
 
-    // 2 & 3. Coba wikiTitle langsung (jika disediakan) atau nama terformat
-    final candidateTitle = (wikiTitle != null && wikiTitle.trim().isNotEmpty)
-        ? wikiTitle.trim()
+    // 2. Prioritaskan potret terkurasi (2025/2026) di Wikimedia Commons via imageinfo API
+    if (trimmedCommons.isNotEmpty) {
+      final fromCommons = await _fetchCommonsThumbUrl(
+        trimmedCommons,
+        normalizedName,
+      );
+      if (fromCommons != null) {
+        _cache[cacheKey] = fromCommons;
+        return fromCommons;
+      }
+    }
+
+    // 3 & 4. Coba wikiTitle langsung (jika disediakan) atau nama terformat
+    final candidateTitle = trimmedWiki.isNotEmpty
+        ? trimmedWiki
         : _toTitleCaseUnderscore(normalizedName);
 
     if (candidateTitle.isNotEmpty) {
@@ -58,7 +79,7 @@ class PortraitService {
       }
     }
 
-    // 4. Auto-search fallback lewat MediaWiki Search API untuk rookie / reserve
+    // 5. Auto-search fallback lewat MediaWiki Search API untuk rookie / reserve
     if (normalizedName.isNotEmpty) {
       final fromSearch = await _searchAndFetchPortrait(
         normalizedName,
@@ -71,6 +92,53 @@ class PortraitService {
     }
 
     _cache[cacheKey] = null;
+    return null;
+  }
+
+  Future<String?> _fetchCommonsThumbUrl(
+    String fileName,
+    String debugName,
+  ) async {
+    final normalizedFile =
+        fileName.startsWith('File:') ? fileName : 'File:$fileName';
+    final encoded = Uri.encodeQueryComponent(normalizedFile);
+    final url =
+        'https://commons.wikimedia.org/w/api.php?action=query&titles=$encoded&prop=imageinfo&iiprop=url&iiurlwidth=400&format=json&origin=*';
+    try {
+      final response = await http
+          .get(Uri.parse(url), headers: _requestHeaders)
+          .timeout(_timeout);
+      if (response.statusCode != 200) return null;
+      final decoded = jsonDecode(response.body);
+      if (decoded is! Map<String, dynamic>) return null;
+      final query = decoded['query'];
+      if (query is! Map<String, dynamic>) return null;
+      final pages = query['pages'];
+      if (pages is! Map<String, dynamic>) return null;
+      for (final value in pages.values) {
+        if (value is Map<String, dynamic>) {
+          if (value.containsKey('missing')) continue;
+          final imageinfo = value['imageinfo'];
+          if (imageinfo is List && imageinfo.isNotEmpty) {
+            final first = imageinfo.first;
+            if (first is Map<String, dynamic>) {
+              final thumb = ((first['thumburl'] as String?) ?? '').trim();
+              if (isBitmapImageUrl(thumb)) return thumb;
+              final raw = ((first['url'] as String?) ?? '').trim();
+              if (isBitmapImageUrl(raw)) return raw;
+            }
+          }
+        }
+      }
+    } on TimeoutException {
+      if (kDebugMode) {
+        debugPrint('[PortraitService] Commons timeout for $debugName');
+      }
+    } catch (e) {
+      if (kDebugMode) {
+        debugPrint('[PortraitService] Commons error ($debugName): $e');
+      }
+    }
     return null;
   }
 
@@ -119,7 +187,7 @@ class PortraitService {
         'https://en.wikipedia.org/w/api.php?action=query&list=search&srsearch=$query&srlimit=3&format=json&origin=*';
     try {
       final response = await http
-          .get(Uri.parse(searchUrl), headers: kWikimediaHeaders)
+          .get(Uri.parse(searchUrl), headers: _requestHeaders)
           .timeout(_timeout);
       if (response.statusCode != 200) return null;
       final decoded = jsonDecode(response.body);
@@ -155,7 +223,7 @@ class PortraitService {
   Future<String?> _fetchFromRestSummary(String url, String name) async {
     try {
       final response = await http
-          .get(Uri.parse(url), headers: kWikimediaHeaders)
+          .get(Uri.parse(url), headers: _requestHeaders)
           .timeout(_timeout);
       if (response.statusCode != 200) return null;
       final decoded = jsonDecode(response.body);
@@ -186,7 +254,7 @@ class PortraitService {
   Future<String?> _fetchFromMediaWiki(String url, String name) async {
     try {
       final response = await http
-          .get(Uri.parse(url), headers: kWikimediaHeaders)
+          .get(Uri.parse(url), headers: _requestHeaders)
           .timeout(_timeout);
       if (response.statusCode != 200) return null;
       final decoded = jsonDecode(response.body);

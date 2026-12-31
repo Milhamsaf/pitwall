@@ -358,7 +358,9 @@ class _HeadToHeadScreenState extends State<HeadToHeadScreen> {
       context: context,
       isScrollControlled: true,
       backgroundColor: Colors.transparent,
-      builder: (ctx) => Center(
+      builder: (ctx) {
+        final palette = PitWallPalette.of(ctx);
+        return Center(
         heightFactor: 1,
         child: ConstrainedBox(
           constraints: BoxConstraints(
@@ -366,13 +368,13 @@ class _HeadToHeadScreenState extends State<HeadToHeadScreen> {
             maxHeight: MediaQuery.of(context).size.height * 0.78,
           ),
           child: Container(
-            decoration: const BoxDecoration(
-              color: AppColors.surface,
-              borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+            decoration: BoxDecoration(
+              color: palette.surface,
+              borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
               border: Border(
-                top: BorderSide(color: AppColors.border),
-                left: BorderSide(color: AppColors.border),
-                right: BorderSide(color: AppColors.border),
+                top: BorderSide(color: palette.border),
+                left: BorderSide(color: palette.border),
+                right: BorderSide(color: palette.border),
               ),
             ),
             child: Column(
@@ -383,7 +385,7 @@ class _HeadToHeadScreenState extends State<HeadToHeadScreen> {
                   width: 38,
                   height: 4,
                   decoration: BoxDecoration(
-                    color: AppColors.border,
+                    color: palette.border,
                     borderRadius: BorderRadius.circular(999),
                   ),
                 ),
@@ -398,7 +400,7 @@ class _HeadToHeadScreenState extends State<HeadToHeadScreen> {
                           Text(
                             strings.h2hChooseCompetitor,
                             style: GoogleFonts.rajdhani(
-                              color: AppColors.textPrimary,
+                              color: palette.textPrimary,
                               fontSize: 20,
                               fontWeight: FontWeight.w700,
                               height: 1.0,
@@ -408,23 +410,23 @@ class _HeadToHeadScreenState extends State<HeadToHeadScreen> {
                           Text(
                             '${activeTeams.length} Teams • ${_competitors.length} ${_isMotoGP ? 'Riders' : 'Drivers'}',
                             style: AppTextStyles.bodySm(
-                              color: AppColors.textSecondary,
+                              color: palette.textSecondary,
                             ).copyWith(fontSize: 11.5),
                           ),
                         ],
                       ),
                       IconButton(
                         onPressed: () => Navigator.of(ctx).pop(),
-                        icon: const Icon(
+                        icon: Icon(
                           Icons.close_rounded,
-                          color: AppColors.textSecondary,
+                          color: palette.textSecondary,
                         ),
                       ),
                     ],
                   ),
                 ),
                 Divider(
-                  color: AppColors.border.withValues(alpha: 0.7),
+                  color: palette.border,
                   height: 1,
                 ),
                 Expanded(
@@ -462,7 +464,7 @@ class _HeadToHeadScreenState extends State<HeadToHeadScreen> {
 
                       return Container(
                         decoration: BoxDecoration(
-                          color: AppColors.surfaceLow,
+                          color: palette.surfaceLow,
                           borderRadius: BorderRadius.circular(16),
                           border: Border.all(
                             color: teamColor.withValues(alpha: 0.35),
@@ -483,15 +485,13 @@ class _HeadToHeadScreenState extends State<HeadToHeadScreen> {
                                 ),
                                 gradient: LinearGradient(
                                   colors: [
-                                    teamColor.withValues(alpha: 0.22),
-                                    AppColors.surfaceLow,
+                                    teamColor.withValues(alpha: 0.18),
+                                    palette.surfaceLow,
                                   ],
                                 ),
                                 border: Border(
                                   bottom: BorderSide(
-                                    color: AppColors.border.withValues(
-                                      alpha: 0.65,
-                                    ),
+                                    color: palette.border,
                                   ),
                                 ),
                               ),
@@ -524,7 +524,7 @@ class _HeadToHeadScreenState extends State<HeadToHeadScreen> {
                                           maxLines: 1,
                                           overflow: TextOverflow.ellipsis,
                                           style: AppTextStyles.titleSm(
-                                            color: AppColors.textPrimary,
+                                            color: palette.textPrimary,
                                           ).copyWith(
                                             fontWeight: FontWeight.w700,
                                             fontSize: 13,
@@ -535,7 +535,7 @@ class _HeadToHeadScreenState extends State<HeadToHeadScreen> {
                                           maxLines: 1,
                                           overflow: TextOverflow.ellipsis,
                                           style: AppTextStyles.telemetrySm(
-                                            color: AppColors.textSecondary,
+                                            color: palette.textSecondary,
                                           ).copyWith(fontSize: 9.5),
                                         ),
                                       ],
@@ -581,7 +581,8 @@ class _HeadToHeadScreenState extends State<HeadToHeadScreen> {
             ),
           ),
         ),
-      ),
+      );
+      },
     );
   }
 
@@ -592,10 +593,11 @@ class _HeadToHeadScreenState extends State<HeadToHeadScreen> {
     required bool isLeft,
     required bool isSelected,
   }) {
+    final palette = PitWallPalette.of(ctx);
     return Material(
       color: isSelected
-          ? c.color.withValues(alpha: 0.18)
-          : AppColors.surface,
+          ? c.color.withValues(alpha: 0.16)
+          : palette.surface,
       borderRadius: BorderRadius.circular(12),
       clipBehavior: Clip.antiAlias,
       child: InkWell(
@@ -614,9 +616,7 @@ class _HeadToHeadScreenState extends State<HeadToHeadScreen> {
           decoration: BoxDecoration(
             borderRadius: BorderRadius.circular(12),
             border: Border.all(
-              color: isSelected
-                  ? c.color
-                  : AppColors.border.withValues(alpha: 0.7),
+              color: isSelected ? c.color : palette.border,
             ),
           ),
           child: Row(
@@ -640,13 +640,13 @@ class _HeadToHeadScreenState extends State<HeadToHeadScreen> {
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: AppTextStyles.titleSm(
-                        color: AppColors.textPrimary,
+                        color: palette.textPrimary,
                       ).copyWith(fontSize: 13),
                     ),
                     Text(
                       '#${c.number} • P${c.championshipPos}',
                       style: AppTextStyles.telemetrySm(
-                        color: AppColors.textSecondary,
+                        color: palette.textSecondary,
                       ).copyWith(fontSize: 10),
                     ),
                   ],
@@ -655,7 +655,7 @@ class _HeadToHeadScreenState extends State<HeadToHeadScreen> {
               Text(
                 '${c.points} PTS',
                 style: AppTextStyles.telemetrySm(
-                  color: AppColors.textPrimary,
+                  color: palette.textPrimary,
                 ).copyWith(fontWeight: FontWeight.w700, fontSize: 11),
               ),
               if (isSelected) ...[
@@ -714,6 +714,10 @@ class _HeadToHeadScreenState extends State<HeadToHeadScreen> {
     return ValueListenableBuilder<PitWallPreferences>(
       valueListenable: UserPreferencesService.instance.notifier,
       builder: (context, prefs, _) {
+        final palette = PitWallPalette.of(context);
+        final goldColor = palette.isLight
+            ? const Color(0xFFB45309)
+            : AppColors.metallicGold;
         final strings = AppStrings.of(prefs.language);
 
         final String tapeHeadline;
@@ -728,21 +732,21 @@ class _HeadToHeadScreenState extends State<HeadToHeadScreen> {
           tapeColor = rightColor;
         } else {
           tapeHeadline = '${strings.h2hTied} $leftScore - $rightScore';
-          tapeColor = AppColors.metallicGold;
+          tapeColor = goldColor;
         }
 
         return Scaffold(
-          backgroundColor: AppColors.background,
+          backgroundColor: palette.background,
           body: SafeArea(
             child: Column(
               children: [
                 // Sticky Header
                 Container(
                   decoration: BoxDecoration(
-                    color: AppColors.background.withValues(alpha: 0.96),
+                    color: palette.appBarBackground,
                     border: Border(
                       bottom: BorderSide(
-                        color: AppColors.border.withValues(alpha: 0.6),
+                        color: palette.border,
                         width: 1,
                       ),
                     ),
@@ -760,19 +764,19 @@ class _HeadToHeadScreenState extends State<HeadToHeadScreen> {
                         child: Row(
                           children: [
                             Material(
-                              color: AppColors.surfaceElevated,
-                              shape: const CircleBorder(
-                                side: BorderSide(color: AppColors.border),
+                              color: palette.surfaceElevated,
+                              shape: CircleBorder(
+                                side: BorderSide(color: palette.border),
                               ),
                               clipBehavior: Clip.antiAlias,
                               child: InkWell(
                                 onTap: () => Navigator.of(context).pop(),
-                                child: const SizedBox(
+                                child: SizedBox(
                                   width: 36,
                                   height: 36,
                                   child: Icon(
                                     Icons.arrow_back_rounded,
-                                    color: AppColors.textPrimary,
+                                    color: palette.textPrimary,
                                     size: 19,
                                   ),
                                 ),
@@ -786,7 +790,7 @@ class _HeadToHeadScreenState extends State<HeadToHeadScreen> {
                                   Text(
                                     strings.h2hScreenTitle,
                                     style: GoogleFonts.rajdhani(
-                                      color: AppColors.textPrimary,
+                                      color: palette.textPrimary,
                                       fontSize: 21,
                                       fontWeight: FontWeight.w700,
                                       letterSpacing: 0.6,
@@ -799,7 +803,7 @@ class _HeadToHeadScreenState extends State<HeadToHeadScreen> {
                                         ? 'MotoGP • 2026 Broadcast Telemetry'
                                         : 'Formula 1 • 2026 Broadcast Telemetry',
                                     style: AppTextStyles.bodySm(
-                                      color: AppColors.textSecondary,
+                                      color: palette.textSecondary,
                                     ),
                                   ),
                                 ],
@@ -811,7 +815,7 @@ class _HeadToHeadScreenState extends State<HeadToHeadScreen> {
                                 vertical: 4,
                               ),
                               decoration: BoxDecoration(
-                                color: accentColor.withValues(alpha: 0.16),
+                                color: accentColor.withValues(alpha: 0.14),
                                 borderRadius: BorderRadius.circular(999),
                                 border: Border.all(
                                   color: accentColor.withValues(alpha: 0.5),
@@ -820,7 +824,7 @@ class _HeadToHeadScreenState extends State<HeadToHeadScreen> {
                               child: Text(
                                 _isMotoGP ? 'MOTOGP' : 'F1',
                                 style: AppTextStyles.telemetrySm(
-                                  color: AppColors.textPrimary,
+                                  color: palette.textPrimary,
                                 ).copyWith(
                                   fontSize: 10,
                                   fontWeight: FontWeight.w700,
@@ -861,14 +865,14 @@ class _HeadToHeadScreenState extends State<HeadToHeadScreen> {
                                     _PresetDuelChip(
                                       icon: Icons.groups_rounded,
                                       label: strings.h2hTeammateBattle,
-                                      accent: const Color(0xFF38BDF8),
+                                      accent: const Color(0xFF0284C7),
                                       onTap: _applyTeammatePreset,
                                     ),
                                     const SizedBox(width: 8),
                                     _PresetDuelChip(
                                       icon: Icons.workspace_premium_rounded,
                                       label: strings.h2hChampionsClash,
-                                      accent: AppColors.metallicGold,
+                                      accent: goldColor,
                                       onTap: _applyChampionsPreset,
                                     ),
                                   ],
@@ -915,16 +919,16 @@ class _HeadToHeadScreenState extends State<HeadToHeadScreen> {
                                               end: Alignment.bottomRight,
                                               colors: [
                                                 leftColor.withValues(
-                                                  alpha: 0.35,
+                                                  alpha: 0.25,
                                                 ),
-                                                AppColors.surfaceElevated,
+                                                palette.surfaceElevated,
                                                 rightColor.withValues(
-                                                  alpha: 0.35,
+                                                  alpha: 0.25,
                                                 ),
                                               ],
                                             ),
                                             border: Border.all(
-                                              color: AppColors.metallicGold
+                                              color: goldColor
                                                   .withValues(alpha: 0.7),
                                               width: 1.4,
                                             ),
@@ -932,7 +936,7 @@ class _HeadToHeadScreenState extends State<HeadToHeadScreen> {
                                           child: Text(
                                             'VS',
                                             style: GoogleFonts.rajdhani(
-                                              color: AppColors.metallicGold,
+                                              color: goldColor,
                                               fontSize: 14,
                                               fontWeight: FontWeight.w700,
                                             ),
@@ -942,22 +946,22 @@ class _HeadToHeadScreenState extends State<HeadToHeadScreen> {
                                         Tooltip(
                                           message: 'Swap',
                                           child: Material(
-                                            color: AppColors.surfaceElevated,
-                                            shape: const CircleBorder(
+                                            color: palette.surfaceElevated,
+                                            shape: CircleBorder(
                                               side: BorderSide(
-                                                color: AppColors.border,
+                                                color: palette.border,
                                               ),
                                             ),
                                             clipBehavior: Clip.antiAlias,
                                             child: InkWell(
                                               onTap: _swapCompetitors,
-                                              child: const SizedBox(
+                                              child: SizedBox(
                                                 width: 30,
                                                 height: 30,
                                                 child: Icon(
                                                   Icons.swap_horiz_rounded,
                                                   size: 16,
-                                                  color: AppColors.textPrimary,
+                                                  color: palette.textPrimary,
                                                 ),
                                               ),
                                             ),
@@ -994,16 +998,21 @@ class _HeadToHeadScreenState extends State<HeadToHeadScreen> {
                                   vertical: 11,
                                 ),
                                 decoration: BoxDecoration(
-                                  color: AppColors.surface,
+                                  color: palette.surface,
                                   borderRadius: BorderRadius.circular(16),
                                   border: Border.all(
                                     color: tapeColor.withValues(alpha: 0.45),
                                   ),
+                                  boxShadow: palette.cardShadow,
                                   gradient: LinearGradient(
                                     colors: [
-                                      leftColor.withValues(alpha: 0.14),
-                                      AppColors.surface,
-                                      rightColor.withValues(alpha: 0.14),
+                                      leftColor.withValues(
+                                        alpha: palette.isLight ? 0.08 : 0.14,
+                                      ),
+                                      palette.surface,
+                                      rightColor.withValues(
+                                        alpha: palette.isLight ? 0.08 : 0.14,
+                                      ),
                                     ],
                                   ),
                                 ),
@@ -1017,7 +1026,7 @@ class _HeadToHeadScreenState extends State<HeadToHeadScreen> {
                                           Text(
                                             strings.h2hTaleOfTheTape,
                                             style: AppTextStyles.telemetrySm(
-                                              color: AppColors.textSecondary,
+                                              color: palette.textSecondary,
                                             ).copyWith(
                                               fontSize: 8.8,
                                               letterSpacing: 0.8,
@@ -1030,7 +1039,7 @@ class _HeadToHeadScreenState extends State<HeadToHeadScreen> {
                                             maxLines: 1,
                                             overflow: TextOverflow.ellipsis,
                                             style: GoogleFonts.rajdhani(
-                                              color: AppColors.textPrimary,
+                                              color: palette.textPrimary,
                                               fontSize: 17,
                                               fontWeight: FontWeight.w700,
                                               letterSpacing: 0.4,
@@ -1047,19 +1056,19 @@ class _HeadToHeadScreenState extends State<HeadToHeadScreen> {
                                         vertical: 5,
                                       ),
                                       decoration: BoxDecoration(
-                                        color: AppColors.surfaceLow,
+                                        color: palette.surfaceLow,
                                         borderRadius: BorderRadius.circular(
                                           999,
                                         ),
                                         border: Border.all(
-                                          color: AppColors.metallicGold
-                                              .withValues(alpha: 0.5),
+                                          color:
+                                              goldColor.withValues(alpha: 0.5),
                                         ),
                                       ),
                                       child: Text(
                                         'GAP: +$ptsGap PTS',
                                         style: AppTextStyles.telemetrySm(
-                                          color: AppColors.metallicGold,
+                                          color: goldColor,
                                         ).copyWith(
                                           fontSize: 10,
                                           fontWeight: FontWeight.w700,
@@ -1076,9 +1085,10 @@ class _HeadToHeadScreenState extends State<HeadToHeadScreen> {
                               Container(
                                 padding: const EdgeInsets.all(16),
                                 decoration: BoxDecoration(
-                                  color: AppColors.surface,
+                                  color: palette.surface,
                                   borderRadius: BorderRadius.circular(20),
-                                  border: Border.all(color: AppColors.border),
+                                  border: Border.all(color: palette.border),
+                                  boxShadow: palette.cardShadow,
                                 ),
                                 child: Column(
                                   children: [
@@ -1146,15 +1156,14 @@ class _HeadToHeadScreenState extends State<HeadToHeadScreen> {
                                     ),
                                     const SizedBox(height: 18),
                                     Divider(
-                                      color: AppColors.border
-                                          .withValues(alpha: 0.7),
+                                      color: palette.border,
                                       height: 1,
                                     ),
                                     const SizedBox(height: 14),
                                     Text(
                                       strings.h2hTeamLabel.toUpperCase(),
                                       style: AppTextStyles.telemetrySm(
-                                        color: AppColors.textSecondary,
+                                        color: palette.textSecondary,
                                       ).copyWith(
                                         fontSize: 10,
                                         fontWeight: FontWeight.w700,
@@ -1181,8 +1190,7 @@ class _HeadToHeadScreenState extends State<HeadToHeadScreen> {
                                                   overflow:
                                                       TextOverflow.ellipsis,
                                                   style: AppTextStyles.bodySm(
-                                                    color:
-                                                        AppColors.textPrimary,
+                                                    color: palette.textPrimary,
                                                   ).copyWith(
                                                     fontSize: 11.5,
                                                     fontWeight: FontWeight.w600,
@@ -1206,8 +1214,7 @@ class _HeadToHeadScreenState extends State<HeadToHeadScreen> {
                                                   overflow:
                                                       TextOverflow.ellipsis,
                                                   style: AppTextStyles.bodySm(
-                                                    color:
-                                                        AppColors.textPrimary,
+                                                    color: palette.textPrimary,
                                                   ).copyWith(
                                                     fontSize: 11.5,
                                                     fontWeight: FontWeight.w600,
@@ -1260,8 +1267,9 @@ class _PresetDuelChip extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final palette = PitWallPalette.of(context);
     return Material(
-      color: AppColors.surface,
+      color: palette.surface,
       borderRadius: BorderRadius.circular(999),
       clipBehavior: Clip.antiAlias,
       child: InkWell(
@@ -1280,7 +1288,7 @@ class _PresetDuelChip extends StatelessWidget {
               Text(
                 label,
                 style: AppTextStyles.labelSm(
-                  color: AppColors.textPrimary,
+                  color: palette.textPrimary,
                   fontWeight: FontWeight.w600,
                 ).copyWith(fontSize: 10.5),
               ),
@@ -1315,23 +1323,25 @@ class _BroadcastDuelCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final palette = PitWallPalette.of(context);
     final team = TeamCatalog.findTeam(competitor.team, isMotoGP: isMotoGP);
 
     return Container(
       decoration: BoxDecoration(
-        color: AppColors.surface,
+        color: palette.surface,
         borderRadius: BorderRadius.circular(20),
         border: Border.all(
           color: accentColor.withValues(alpha: 0.52),
           width: 1.2,
         ),
+        boxShadow: palette.cardShadow,
         gradient: LinearGradient(
           begin: isLeft ? Alignment.topLeft : Alignment.topRight,
           end: Alignment.bottomCenter,
           colors: [
-            accentColor.withValues(alpha: 0.24),
-            AppColors.surface,
-            AppColors.surfaceLow,
+            accentColor.withValues(alpha: palette.isLight ? 0.14 : 0.24),
+            palette.surface,
+            palette.surfaceLow,
           ],
         ),
       ),
@@ -1372,11 +1382,13 @@ class _BroadcastDuelCard extends StatelessWidget {
                           padding: const EdgeInsets.all(2.5),
                           decoration: BoxDecoration(
                             shape: BoxShape.circle,
-                            color: AppColors.surface,
+                            color: palette.surface,
                             border: Border.all(color: accentColor, width: 2.2),
                             boxShadow: [
                               BoxShadow(
-                                color: accentColor.withValues(alpha: 0.42),
+                                color: accentColor.withValues(
+                                  alpha: palette.isLight ? 0.25 : 0.42,
+                                ),
                                 blurRadius: 16,
                                 spreadRadius: 0.5,
                               ),
@@ -1414,7 +1426,7 @@ class _BroadcastDuelCard extends StatelessWidget {
                     overflow: TextOverflow.ellipsis,
                     textAlign: TextAlign.center,
                     style: AppTextStyles.titleSm(
-                      color: AppColors.textPrimary,
+                      color: palette.textPrimary,
                     ).copyWith(fontWeight: FontWeight.w700, fontSize: 13),
                   ),
                   const SizedBox(height: 4),
@@ -1438,7 +1450,7 @@ class _BroadcastDuelCard extends StatelessWidget {
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
                           style: AppTextStyles.telemetrySm(
-                            color: AppColors.textSecondary,
+                            color: palette.textSecondary,
                           ).copyWith(fontSize: 9.8, fontWeight: FontWeight.w600),
                         ),
                       ),
@@ -1461,7 +1473,7 @@ class _BroadcastDuelCard extends StatelessWidget {
                               vertical: 4,
                             ),
                             decoration: BoxDecoration(
-                              color: AppColors.surfaceLow,
+                              color: palette.surfaceLow,
                               borderRadius: BorderRadius.circular(999),
                               border: Border.all(
                                 color: accentColor.withValues(alpha: 0.55),
@@ -1476,7 +1488,7 @@ class _BroadcastDuelCard extends StatelessWidget {
                                     maxLines: 1,
                                     overflow: TextOverflow.ellipsis,
                                     style: AppTextStyles.labelSm(
-                                      color: AppColors.textPrimary,
+                                      color: palette.textPrimary,
                                       fontWeight: FontWeight.w700,
                                     ).copyWith(fontSize: 9.5),
                                   ),
@@ -1541,6 +1553,7 @@ class _AnimatedStatComparisonBar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final palette = PitWallPalette.of(context);
     final bool leftWins;
     final bool rightWins;
     if (leftValue == rightValue) {
@@ -1599,7 +1612,7 @@ class _AnimatedStatComparisonBar extends StatelessWidget {
                 Text(
                   leftDisplay,
                   style: GoogleFonts.rajdhani(
-                    color: leftWins ? leftColor : AppColors.textSecondary,
+                    color: leftWins ? leftColor : palette.textSecondary,
                     fontSize: leftWins ? 21 : 18.5,
                     fontWeight: leftWins ? FontWeight.w800 : FontWeight.w600,
                   ),
@@ -1615,7 +1628,7 @@ class _AnimatedStatComparisonBar extends StatelessWidget {
                   overflow: TextOverflow.ellipsis,
                   textAlign: TextAlign.center,
                   style: AppTextStyles.telemetrySm(
-                    color: AppColors.textSecondary,
+                    color: palette.textSecondary,
                   ).copyWith(
                     fontSize: 9.8,
                     fontWeight: FontWeight.w700,
@@ -1630,7 +1643,7 @@ class _AnimatedStatComparisonBar extends StatelessWidget {
                 Text(
                   rightDisplay,
                   style: GoogleFonts.rajdhani(
-                    color: rightWins ? rightColor : AppColors.textSecondary,
+                    color: rightWins ? rightColor : palette.textSecondary,
                     fontSize: rightWins ? 21 : 18.5,
                     fontWeight: rightWins ? FontWeight.w800 : FontWeight.w600,
                   ),
@@ -1669,7 +1682,7 @@ class _AnimatedStatComparisonBar extends StatelessWidget {
                   borderRadius: BorderRadius.circular(999),
                   child: Container(
                     height: 9,
-                    color: AppColors.surfaceLow,
+                    color: palette.surfaceLow,
                     child: Row(
                       children: [
                         if (leftFlex > 0)
